@@ -1967,6 +1967,19 @@ export default function LiveQuiz() {
 
   useEffect(() => {
     if (testPhase !== 'active') return;
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+      const quizRoot = document.querySelector('.live-quiz');
+      if (quizRoot) quizRoot.scrollTop = 0;
+    } catch {
+      window.scrollTo?.(0, 0);
+    }
+  }, [currentIndex, testPhase]);
+
+  useEffect(() => {
+    if (testPhase !== 'active') return;
     const strip = questionStripRef.current;
     if (!strip) return;
     const rafId = requestAnimationFrame(() => {
