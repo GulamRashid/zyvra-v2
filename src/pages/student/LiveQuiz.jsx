@@ -2860,11 +2860,20 @@ export default function LiveQuiz() {
                 const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === idx;
                 const isCurrent = currentIndex === idx;
 
+                const isImmediate = test?.solution_mode === 'immediate';
+                const correctOpt = isImmediate
+                  ? normalizeCorrectAnswer(item?.correct_answer ?? item?.correct_option ?? item?.answer, item?.options)
+                  : '';
+                const chosenOpt = normalizeOptionKey(lockedAnswersRef.current.get(qId) || resp?.selected_option);
+                const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
+
                 let badgeClasses = 'dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 dark:text-slate-400 text-slate-500';
                 if (hasAnswer && isMarked) {
                   badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold relative';
                 } else if (isMarked) {
                   badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold';
+                } else if (isWrongImmediate) {
+                  badgeClasses = 'bg-rose-600 border border-rose-500 text-white font-black shadow-sm';
                 } else if (hasAnswer) {
                   badgeClasses = 'bg-[#22c55e] border border-[#22c55e] text-white font-black shadow-sm';
                 } else if (isVisited) {
@@ -3595,6 +3604,13 @@ export default function LiveQuiz() {
               const isOptionE = response?.selected_option === 'E';
               const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === index;
 
+              const isImmediate = test?.solution_mode === 'immediate';
+              const correctOpt = isImmediate
+                ? normalizeCorrectAnswer(item?.correct_answer ?? item?.correct_option ?? item?.answer, item?.options)
+                : '';
+              const chosenOpt = normalizeOptionKey(lockedAnswersRef.current.get(qId) || response?.selected_option);
+              const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
+
               let stateClass = 'not-visited';
               let stateLabel = 'Not Visited';
 
@@ -3604,6 +3620,9 @@ export default function LiveQuiz() {
               } else if (isMarked) {
                 stateClass = 'marked';
                 stateLabel = 'Marked for Review';
+              } else if (isWrongImmediate) {
+                stateClass = 'answered !bg-rose-600 !border-rose-500 !text-white';
+                stateLabel = 'Incorrect';
               } else if (hasAnswer) {
                 stateClass = 'answered';
                 stateLabel = 'Answered';

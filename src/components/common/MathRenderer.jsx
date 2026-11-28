@@ -52,6 +52,8 @@ function MathMarkupComponent({ formula, display = false, fallback, className = '
 
 const MathMarkup = memo(MathMarkupComponent);
 
+const inlineMarkdown = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+
 function renderFormulaParts(text, keyPrefix = 'math') {
   const parts = [];
   let lastIndex = 0;
@@ -63,6 +65,28 @@ function renderFormulaParts(text, keyPrefix = 'math') {
   }
   if (lastIndex < text.length) parts.push(text.slice(lastIndex));
   return parts.length ? parts : [text];
+}
+
+function renderTextWithMarkdown(text, keyPrefix = 'md') {
+  const segments = text.split(inlineMarkdown);
+  return segments.map((seg, idx) => {
+    if (!seg) return null;
+    if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-bold">
+          {renderFormulaParts(seg.slice(2, -2), `${keyPrefix}-bf-${idx}`)}
+        </strong>
+      );
+    }
+    if (seg.startsWith('`') && seg.endsWith('`') && seg.length > 2) {
+      return (
+        <code key={`${keyPrefix}-c-${idx}`} className="px-1 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[0.9em] font-mono">
+          {seg.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={`${keyPrefix}-t-${idx}`}>{renderFormulaParts(seg, `${keyPrefix}-tf-${idx}`)}</span>;
+  });
 }
 
 function MathRendererComponent({ formula, content, display = false, children, className = '' }) {
@@ -87,7 +111,7 @@ function MathRendererComponent({ formula, content, display = false, children, cl
           const math = part.startsWith('$') ? part.slice(1, -1) : part.slice(2, -2);
           return <MathMarkup key={`inline-${index}`} formula={math} fallback={part} />;
         }
-        return <span key={`text-${index}`}>{renderFormulaParts(part, `bare-${index}`)}</span>;
+        return <span key={`text-${index}`}>{renderTextWithMarkdown(part, `bare-${index}`)}</span>;
       })}
     </span>
   );
