@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
+import BrandLogo from '../common/BrandLogo';
 import CoinBadge from '../common/CoinBadge';
 import LanguageToggle from '../common/LanguageToggle';
 import ThemeToggle from '../common/ThemeToggle';
@@ -173,13 +174,7 @@ export default function StudentLayout() {
       {drawerOpen && <button className="drawer-scrim" aria-label="Close navigation" onClick={closeDrawer} />}
       <aside className={`student-sidebar ${drawerOpen ? 'drawer-open' : ''}`}>
         <div className="sidebar-brand">
-          <img src="/logo-192.png" alt="Zyvra" className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-sm" />
-          <div>
-            <span className="text-[var(--text)] font-extrabold tracking-wider">ZYVRA</span>
-            <span className="text-[var(--muted)] font-semibold tracking-widest text-[9px] block">
-              {language === 'hi' ? 'सटीक अभ्यास · पक्की सफलता' : 'LEARN WITH INTENT'}
-            </span>
-          </div>
+          <BrandLogo />
           <button className="icon-button drawer-close ml-auto" onClick={closeDrawer} aria-label={language === 'hi' ? 'मेनू बंद करें' : 'Close menu'}>
             <X size={19} />
           </button>
@@ -250,9 +245,8 @@ export default function StudentLayout() {
             <button className="icon-button mobile-menu shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center" onClick={() => setDrawerOpen(true)} aria-label="Open menu">
               <Menu size={20} />
             </button>
-            <div className="mobile-brand flex items-center gap-1.5 font-bold text-[var(--text)] tracking-wide shrink-0">
-              <img src="/logo-192.png" alt="Zyvra" className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg object-contain shadow-sm" />
-              <span className="hidden xs:inline text-xs sm:text-sm font-black">ZYVRA</span>
+            <div className="mobile-brand flex items-center shrink-0">
+              <BrandLogo wordmarkClassName="hidden xs:inline" />
             </div>
           </div>
 

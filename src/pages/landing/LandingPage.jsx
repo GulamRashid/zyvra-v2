@@ -14,6 +14,7 @@ import {
   X
 } from 'lucide-react';
 import AuroraHero from '../../components/ui/aurora-hero';
+import BrandLogo from '../../components/common/BrandLogo';
 import InteractiveHoverButton from '../../components/ui/interactive-hover-button';
 import StaggerText from '../../components/ui/stagger-text';
 import { useAuth } from '../../context/AuthContext';
@@ -212,15 +213,8 @@ export default function LandingPage() {
         }`}
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 min-h-[44px] group">
-            <img
-              src="/logo-192.png"
-              alt="ZYVRA"
-              className="w-8 h-8 rounded-xl object-contain border border-slate-200/60 dark:border-slate-700"
-            />
-            <span className={`text-base sm:text-lg font-extrabold tracking-tight ${headingText}`}>
-              ZYVRA
-            </span>
+          <Link to="/" className="flex items-center min-h-[44px] group">
+            <BrandLogo />
           </Link>
 
           <nav className={`hidden md:flex items-center gap-7 text-sm font-medium ${bodyText}`} aria-label="Primary navigation">
@@ -819,10 +813,7 @@ export default function LandingPage() {
       <footer className={`border-t py-10 text-xs ${isDark ? 'border-slate-800 bg-[#070B14] text-slate-400' : 'border-slate-200 bg-white text-slate-600'}`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-slate-200 dark:border-slate-800">
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              <img src="/logo-192.png" alt="ZYVRA" className="w-7 h-7 rounded-lg object-contain" />
-              <span className={`text-sm font-bold ${headingText}`}>ZYVRA</span>
-            </div>
+            <BrandLogo />
             <p className="leading-relaxed">
               {isHindi
                 ? 'एनसीईआरटी व प्रतियोगी परीक्षाओं के लिए स्वच्छ, द्विभाषी कंप्यूटर-आधारित अभ्यास मंच।'

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
+import BrandLogo from '../../components/common/BrandLogo';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import { ensureReferralCode, processReferralAward } from '../../lib/referrals';
 
@@ -569,9 +570,8 @@ export default function AuthPage() {
   return (
     <main className="auth-page">
       <div className="auth-topbar">
-        <a href="/" className="sidebar-brand auth-brand">
-          <img src="/logo-192.png" alt="Zyvra" className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain shadow-sm" />
-          <div>ZYVRA<span>LEARN WITH INTENT</span></div>
+        <a href="/" className="flex items-center min-h-[44px]">
+          <BrandLogo />
         </a>
         <div className="auth-topbar-actions">
           <LanguageToggle compact={true} />
@@ -600,15 +600,7 @@ export default function AuthPage() {
 
         <section className="auth-card">
           <div className="auth-card-heading">
-            <div className="auth-icon">
-              {step === 'mfa' ? (
-                <ShieldCheck size={20} className="text-emerald-400" />
-              ) : mode === 'signup' ? (
-                <UserPlus size={20} />
-              ) : (
-                <ShieldCheck size={20} />
-              )}
-            </div>
+            <BrandLogo markOnly size="lg" />
             <div>
               <h2>
                 {step === 'mfa'
@@ -1226,8 +1218,11 @@ export default function AuthPage() {
         </section>
       </div>
 
-      <footer className="auth-footer">
-        © 2026 ZYVRA <span>·</span> Learn with intent.
+      <footer className="auth-footer flex flex-col sm:flex-row items-center justify-center gap-3">
+        <BrandLogo />
+        <span className="text-slate-600 dark:text-slate-300 text-xs font-medium">
+          © 2026 · Learn with intent.
+        </span>
       </footer>
 
       {/* Device Conflict / 2-Device Limit Warning Modal */}
