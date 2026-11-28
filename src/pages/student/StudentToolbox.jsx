@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Binary, Bookmark, BookOpen, Brain, Calculator, Calendar, CalendarDays, ChevronRight,
+  ArrowLeft, Binary, Bookmark, BookOpen, Brain, Calculator, Calendar, CalendarDays,
   Clock, Clock3, Compass, Dices, Heart, Landmark, ListChecks, LockKeyhole, MapPin, Search,
-  Scale, Shapes, Sigma, Sparkles, StickyNote, Target, Wrench, Zap
+  Scale, Send, Shapes, Sigma, Sparkles, StickyNote, Target, Zap
 } from 'lucide-react';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import useModalBack from '../../hooks/useModalBack';
@@ -81,6 +81,23 @@ const CATEGORY_TOOLS = {
   ]
 };
 
+const getToolIconTint = (categoryId) => {
+  switch (categoryId) {
+    case 'math':
+      return 'dark:bg-amber-500/15 bg-amber-50 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+    case 'reasoning':
+      return 'dark:bg-purple-500/15 bg-purple-50 text-purple-600 dark:text-purple-400 border border-purple-500/20';
+    case 'productivity':
+      return 'dark:bg-sky-500/15 bg-sky-50 text-sky-600 dark:text-sky-400 border border-sky-500/20';
+    case 'general-studies':
+      return 'dark:bg-emerald-500/15 bg-emerald-50 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+    case 'revision':
+      return 'dark:bg-rose-500/15 bg-rose-50 text-rose-600 dark:text-rose-400 border border-rose-500/20';
+    default:
+      return 'dark:bg-indigo-500/15 bg-indigo-50 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20';
+  }
+};
+
 const POMODORO_DEFAULT = { mode: 'focus', remaining: 25 * 60, running: false, completed: 0, focusMinutes: 25, breakMinutes: 5 };
 const readToolList = (key, userId) => {
   try {
@@ -88,6 +105,8 @@ const readToolList = (key, userId) => {
     return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
   } catch { return []; }
 };
+
+const AI_GURU_TOOL = { id: 'zyvra-ai-guru', titleKey: 'tbAiGuru', accessKey: null, isFree: true };
 
 export default function StudentToolbox() {
   const { user } = useAuth();
@@ -116,6 +135,7 @@ export default function StudentToolbox() {
   const [currentView, setCurrentView] = useState('main-menu');
   const [activeCategory, setActiveCategory] = useState(null);
   const [activeTool, setActiveTool] = useState(null);
+  const [aiGuruPrompt, setAiGuruPrompt] = useState('');
   const [unlockTool, setUnlockTool] = useState(null);
   const [pomodoro, setPomodoro, pomodoroSyncState] = useStudentToolboxData('pomodoro', POMODORO_DEFAULT);
   const [userMistakes] = useStudentToolboxData('mistakes', []);
@@ -315,9 +335,6 @@ export default function StudentToolbox() {
     return isPaid && !hasAccess;
   };
   const isToolVisible = (tool) => !tool.accessKey || visibleTools[tool.accessKey] !== false;
-  const openCategory = (categoryId) => {
-    setActiveCategory(categoryId);
-  };
   const openTool = (tool) => {
     recordStudyActivity(supabase, user?.id, 'toolbox_practice');
     const categoryId = categoryForTool(tool.id);
@@ -340,6 +357,10 @@ export default function StudentToolbox() {
     }
     setActiveTool(tool.id);
     setCurrentView('active-tool');
+  };
+  const openAiGuru = (prompt = '') => {
+    setAiGuruPrompt(prompt);
+    openTool(AI_GURU_TOOL);
   };
   const goBack = () => {
     setActiveTool(null);
@@ -378,20 +399,7 @@ export default function StudentToolbox() {
       });
     }
   };
-  const openFullPassCheckout = () => {
-    const hasIncludedItems = fullPassPricing.included_exam_ids.length + fullPassPricing.included_tool_ids.length > 0;
-    if (fullPassPricing.price > 0 && hasIncludedItems && !toolAccess.__full_pass) {
-      setCheckout({
-        itemType: 'full_pass',
-        itemId: 'global',
-        itemTitle: 'Zyvra Full Pass',
-        tier: `${fullPassPricing.validity_days} ${t('tbDays')}`,
-        basePrice: fullPassPricing.price
-      });
-    }
-  };
 
-  const AI_GURU_TOOL = { id: 'zyvra-ai-guru', titleKey: 'tbAiGuru', accessKey: null, isFree: true };
   const currentCategory = CATEGORY_CONFIG.find((category) => category.id === activeCategory);
   const currentTool = allTools.find((tool) => tool.id === activeTool)
     || (CATEGORY_TOOLS[activeCategory] || []).find((tool) => tool.id === activeTool)
@@ -536,7 +544,16 @@ export default function StudentToolbox() {
     if (activeTool === 'blood-relations') return <BloodRelations />;
     if (activeTool === 'direction-compass') return <DirectionCompass />;
     if (activeTool === 'dice-rules') return <DiceRules />;
-    if (activeTool === 'zyvra-ai-guru') return <ZyvraAiGuruModal isOpen={true} onClose={goBack} />;
+    if (activeTool === 'zyvra-ai-guru') return (
+      <ZyvraAiGuruModal
+        isOpen={true}
+        onClose={() => {
+          setAiGuruPrompt('');
+          goBack();
+        }}
+        initialPrompt={aiGuruPrompt}
+      />
+    );
     if (activeTool === 'risk-simulator') return <NegativeMarkingSimulator />;
     if (activeTool === 'geo-map-explorer') return <IndiaGeoMap />;
     if (activeTool === 'constitution-articles') return <ConstitutionArticles />;
@@ -572,318 +589,259 @@ export default function StudentToolbox() {
   return (
     <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
       {/* Top Header / Breadcrumb */}
-        {currentView === 'active-tool' ? (
-          <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl dark:bg-slate-900 bg-white shadow-xs border dark:border-slate-800 border-slate-200 min-w-0">
-            <button
-              type="button"
-              onClick={goBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 text-xs font-bold transition-colors min-h-[40px] shrink-0"
-            >
-              <ArrowLeft size={16} />
-              <span>{language === 'hi' ? 'टूलबॉक्स पर वापस' : 'Back to Tools'}</span>
-            </button>
-            <div className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate text-right min-w-0 flex-1">
-              {currentToolTitle || currentCategoryTitle}
-            </div>
+      {currentView === 'active-tool' ? (
+        <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl dark:bg-slate-900 bg-white shadow-xs border dark:border-slate-800 border-slate-200 min-w-0">
+          <button
+            type="button"
+            onClick={goBack}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 text-xs font-bold transition-colors min-h-[40px] shrink-0"
+          >
+            <ArrowLeft size={16} />
+            <span>{language === 'hi' ? 'टूलबॉक्स पर वापस' : 'Back to Tools'}</span>
+          </button>
+          <div className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate text-right min-w-0 flex-1">
+            {currentToolTitle || currentCategoryTitle}
           </div>
-        ) : (
-          /* Main Hero Banner */
-          <div className="rounded-3xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200/80 p-4 sm:p-5 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500">
-                    <Wrench size={14} className="text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    {language === 'hi' ? 'ज़ीव्रा स्टडी सूट' : 'Zyvra Study Suite'}
-                  </span>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-bold dark:text-white text-slate-900 tracking-tight">
-                  {language === 'hi' ? 'अध्ययन टूलबॉक्स' : 'Study Toolbox'}
-                </h1>
-                <p className="text-xs dark:text-slate-400 text-slate-600 font-medium">
-                  {language === 'hi'
-                    ? 'परीक्षा में सफलता हेतु स्मार्ट टूल्स, कैलकुलेटर, संविधान वॉल्ट और रिवीजन टूल्स'
-                    : 'Smart utilities, calculators & quick reference tools for exam success'}
-                </p>
-              </div>
-
-              <div className="flex flex-row flex-wrap sm:flex-col sm:items-end gap-1.5">
-                {fullPassPricing.price > 0 && fullPassPricing.included_exam_ids.length + fullPassPricing.included_tool_ids.length > 0 && !toolAccess.__full_pass && (
-                  <div className="flex flex-col items-start sm:items-end gap-1">
-                    <button
-                      type="button"
-                      onClick={openFullPassCheckout}
-                      className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-xs transition-transform active:scale-95 inline-flex items-center gap-1.5"
-                    >
-                      <Sparkles size={13} className="text-slate-950 shrink-0" />
-                      <span>{language === 'hi' ? 'फुल पास' : 'Full Pass'} · ₹{fullPassPricing.price}</span>
-                    </button>
-                    <span className="text-[10px] font-medium dark:text-slate-400 text-slate-500">
-                      {language === 'hi' ? 'शामिल:' : 'Includes'} {fullPassPricing.included_exam_titles.slice(0, 3).join(', ') || (language === 'hi' ? 'कोई परीक्षा नहीं' : 'no exams')}{fullPassPricing.included_exam_titles.length > 3 ? ` +${fullPassPricing.included_exam_titles.length - 3}` : ''}{fullPassPricing.included_tool_titles.length ? ` · ${fullPassPricing.included_tool_titles.slice(0, 2).join(', ')}${fullPassPricing.included_tool_titles.length > 2 ? ` +${fullPassPricing.included_tool_titles.length - 2}` : ''}` : ''}
-                    </span>
-                  </div>
-                )}
-                {toolAccess.__full_pass && (
-                  <span className="px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
-                    {language === 'hi' ? 'फुल पास सक्रिय' : 'Full Pass active'}
-                  </span>
-                )}
-                {comboPricing.price > 0 && !toolAccess.__combo && !toolAccess.__full_pass && (
-                  <button
-                    type="button"
-                    onClick={openComboCheckout}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border dark:border-slate-700 border-slate-200 transition-transform active:scale-95 inline-flex items-center gap-1.5"
-                  >
-                    <Zap size={13} className="text-amber-500 shrink-0" />
-                    <span>{language === 'hi' ? 'केवल टूलबॉक्स' : 'Toolbox only'} · ₹{comboPricing.price}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Feedback / Alerts */}
-        {accessError && (
-          <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
-            <LockKeyhole size={15} className="shrink-0" />
-            <span>{accessError}</span>
-          </div>
-        )}
-        {error && (
-          <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold">
-            {error}
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* VIEW: MAIN DASHBOARD (Unified Segmented Modern Layout) */}
-        {/* ======================================================== */}
-        {currentView !== 'active-tool' && (
-          <div className="space-y-4">
-            {/* Zyvra AI Guru Spotlight Banner */}
-            <div className="rounded-2xl p-4 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-amber-500/10 border border-indigo-500/20 dark:border-indigo-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-lg shrink-0 shadow-sm">
-                  ✨
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      {language === 'hi' ? 'स्मार्ट एआई मेंटर' : 'Smart AI Mentor'}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/30">
-                      Instant Help
-                    </span>
-                  </div>
-                  <strong className="block text-sm font-bold dark:text-white text-slate-900 truncate">
-                    Zyvra AI Guru
-                  </strong>
-                  <p className="text-xs dark:text-slate-400 text-slate-600 truncate">
-                    {language === 'hi'
-                      ? 'डाउट समाधान, गणित ट्रिक्स व सूत्र स्पष्टीकरण'
-                      : 'Instant exam doubt solving, formulas & conceptual clarity'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => openTool({ id: 'zyvra-ai-guru', titleKey: 'tbAiGuru', accessKey: null, isFree: true })}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] shadow-xs"
-              >
-                <Sparkles size={14} />
-                <span>{language === 'hi' ? 'सवाल पूछें' : 'Ask AI Guru'}</span>
-              </button>
-            </div>
-
-            {/* Today's Revision Workout Bar (Spaced Repetition due count) */}
-            {dueMistakesCount > 0 && !searchText && (
-              <div className="rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center text-base shrink-0">
-                    ⚡
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-                      {language === 'hi' ? 'आज का दोहराव सत्र' : "Today's Revision"}
-                    </span>
-                    <strong className="block text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
-                      {language === 'hi'
-                        ? `आज दोहराने के लिए ${dueMistakesCount} गलतियां पेंडिंग हैं`
-                        : `${dueMistakesCount} ${dueMistakesCount === 1 ? 'error needs' : 'errors need'} spaced review today`}
-                    </strong>
-                  </div>
-                </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* 2. Search Bar */}
+          <div className="relative">
+            <label className="flex min-h-[44px] sm:min-h-[46px] items-center gap-2.5 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900 bg-white px-3.5 sm:px-4 shadow-xs transition-colors focus-within:border-indigo-500">
+              <Search size={17} className="shrink-0 text-slate-400 dark:text-slate-500" />
+              <input
+                type="search"
+                value={toolSearch}
+                onChange={(event) => setToolSearch(event.target.value)}
+                placeholder={language === 'hi' ? 'टूल्स खोजें...' : 'Search tools...'}
+                aria-label={t('tbSearchTools')}
+                className="min-w-0 flex-1 bg-transparent py-2 text-xs sm:text-sm font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-white text-slate-900"
+              />
+              {toolSearch && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const tool = allTools.find((t) => t.id === 'mistake-notebook');
-                    if (tool) openTool(tool);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0 transition-colors flex items-center justify-center gap-1.5"
+                  onClick={() => setToolSearch('')}
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 hover:underline"
                 >
-                  <span>⚡ {language === 'hi' ? 'दोहराव शुरू करें' : 'Start Recap'}</span>
+                  {language === 'hi' ? 'हटाएं' : 'Clear'}
                 </button>
-              </div>
-            )}
+              )}
+            </label>
+          </div>
 
-            {/* Minimalist Search Bar */}
-            <div className="relative">
-              <label className="flex min-h-11 items-center gap-2 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900 bg-white px-3.5 shadow-xs">
-                <Search size={16} className="shrink-0 text-slate-400 dark:text-slate-500" />
-                <input
-                  type="search"
-                  value={toolSearch}
-                  onChange={(event) => setToolSearch(event.target.value)}
-                  placeholder={t('tbSearchTools')}
-                  aria-label={t('tbSearchTools')}
-                  className="min-w-0 flex-1 bg-transparent py-2.5 text-xs sm:text-sm font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-white text-slate-900"
-                />
-                {toolSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setToolSearch('')}
-                    className="min-h-8 px-2 text-xs font-bold text-indigo-500 hover:text-indigo-400"
-                  >
-                    {t('tbClearSearch')}
-                  </button>
-                )}
-              </label>
-            </div>
-
-            {/* Segmented Category Filter Pills with right-edge scroll fade */}
-            <div className="relative">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pr-8">
+          {/* 3. Category Chips Row with Right-Edge Scroll Fade */}
+          <div className="relative -mx-1 px-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 pr-10 scroll-smooth">
               <button
                 type="button"
                 onClick={() => setActiveCategory(null)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 min-h-[38px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 min-h-[36px] ${
                   activeCategory === null
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
                 }`}
               >
-                <span>{language === 'hi' ? 'सभी टूल्स' : 'All Tools'}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeCategory === null ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
-                  {allTools.filter(isToolVisible).length}
-                </span>
+                <span>{language === 'hi' ? 'सभी टूल्स' : 'All Tools'} · {allTools.filter(isToolVisible).length}</span>
               </button>
               {visibleCategories.map(({ id, titleKey, Icon }) => {
                 const isSelected = activeCategory === id;
-                const count = (CATEGORY_TOOLS[id] || []).filter(isToolVisible).length;
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setActiveCategory(isSelected ? null : id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 min-h-[38px] ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 min-h-[36px] ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
                     }`}
                   >
-                    <Icon size={14} />
+                    <Icon size={13} className={isSelected ? 'text-white' : 'text-slate-400 dark:text-slate-400'} />
                     <span>{t(titleKey)}</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
-                      {count}
-                    </span>
                   </button>
                 );
               })}
-              </div>
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-slate-50 dark:from-[#0B1120] to-transparent" aria-hidden="true" />
             </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-[#0B1120] to-transparent" aria-hidden="true" />
+          </div>
 
-            {/* Unified Flat Tool Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {activeToolPool
-                .filter((tool) => isToolVisible(tool) && matchesToolSearch(tool))
-                .map((tool) => {
-                  const locked = isToolLocked(tool);
-                  const Icon = tool.Icon;
-                  const isFav = favorites.includes(tool.id);
+          {/* 4. Featured Card — Zyvra AI Guru */}
+          {!searchText && (
+            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-4 sm:p-5 shadow-md border border-indigo-400/20">
+              {/* Top: FEATURED label + Free badge */}
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs">
+                  FEATURED
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
+                  {language === 'hi' ? 'मुफ़्त' : 'Free'}
+                </span>
+              </div>
 
-                  return (
-                    <div
-                      key={tool.id}
-                      data-tool-id={tool.id}
-                      className="toolbox-tool-card group rounded-2xl border dark:border-slate-800/80 border-slate-200/90 dark:bg-slate-900/60 bg-white hover:border-indigo-500/40 hover:shadow-xs transition-all p-3.5 flex flex-col justify-between"
-                    >
-                      <div>
-                        {/* Top Bar: Icon + Status Badge + Favorite */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="w-9 h-9 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                            <Icon size={18} />
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {locked ? (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/30 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                                🔒 ₹{getToolConfig(tool).price ?? 49}
-                              </span>
-                            ) : tool.isFreemium ? (
-                              <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">
-                                {language === 'hi' ? 'सीमित मुफ़्त' : 'Freemium'}
-                              </span>
-                            ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                                {language === 'hi' ? 'पास' : 'Pass'}
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">
-                                {language === 'hi' ? 'मुफ़्त' : 'Free'}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => toggleFavorite(tool.id)}
-                              aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
-                              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                            >
-                              <Heart
-                                size={18}
-                                className={isFav ? 'fill-rose-500 text-rose-500' : 'text-slate-400 dark:text-slate-500'}
-                              />
-                            </button>
-                          </div>
+              {/* Middle: Sparkle icon in soft white tile + Title + Subtitle */}
+              <div className="flex items-center gap-3 mt-3">
+                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-xs backdrop-blur-xs">
+                  <Sparkles size={18} className="text-amber-300" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
+                    Zyvra AI Guru
+                  </h2>
+                  <p className="text-xs text-indigo-100/90 font-medium truncate">
+                    {language === 'hi'
+                      ? 'कोई भी डाउट पूछें — तुरंत स्टेप-बाय-स्टेप समाधान पाएं'
+                      : 'Ask any doubt — get instant step-by-step help'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Input-like pill: "Ask a question..." + Send button */}
+              <button
+                type="button"
+                onClick={() => openAiGuru('')}
+                className="w-full mt-3.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-left transition-all group backdrop-blur-xs shadow-xs"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Search size={15} className="text-indigo-200 shrink-0" />
+                  <span className="text-xs text-indigo-100/80 font-medium truncate">
+                    {language === 'hi' ? 'कोई सवाल पूछें...' : 'Ask a question...'}
+                  </span>
+                </div>
+                <div className="w-7 h-7 rounded-lg bg-white text-indigo-700 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                  <Send size={12} className="translate-x-[0.5px]" />
+                </div>
+              </button>
+
+              {/* 2 suggestion chips: "Photosynthesis kya hai?" aur "×11 trick sikhao" */}
+              <div className="flex items-center gap-2 mt-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => openAiGuru('Photosynthesis kya hai?')}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-medium text-white transition-colors"
+                >
+                  💡 Photosynthesis kya hai?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAiGuru('×11 trick sikhao')}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-medium text-white transition-colors"
+                >
+                  ⚡ ×11 trick sikhao
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Feedback / Alerts */}
+          {accessError && (
+            <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+              <LockKeyhole size={15} className="shrink-0" />
+              <span>{accessError}</span>
+            </div>
+          )}
+          {error && (
+            <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold">
+              {error}
+            </div>
+          )}
+
+          {/* 5. Section Header */}
+          <div className="flex items-center justify-between pt-1">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+              {searchText
+                ? (language === 'hi' ? 'खोज परिणाम' : 'Search Results')
+                : (activeCategory ? currentCategoryTitle : (language === 'hi' ? 'सभी टूल्स' : 'All Tools'))}
+            </h2>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {searchResultCount} {language === 'hi' ? 'टूल्स' : 'tools'}
+            </span>
+          </div>
+
+          {/* 6. Grid — 3 columns, compact cards */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {activeToolPool
+              .filter((tool) => isToolVisible(tool) && matchesToolSearch(tool))
+              .map((tool) => {
+                const locked = isToolLocked(tool);
+                const Icon = tool.Icon;
+                const isFav = favorites.includes(tool.id);
+                const categoryId = categoryForTool(tool.id);
+
+                return (
+                  <div
+                    key={tool.id}
+                    data-tool-id={tool.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openTool(tool)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openTool(tool);
+                      }
+                    }}
+                    className="toolbox-tool-card group relative flex flex-col justify-between rounded-2xl border dark:border-slate-800 border-slate-200/90 dark:bg-slate-900 bg-white p-2.5 sm:p-3 hover:border-indigo-500/50 hover:shadow-md transition-all cursor-pointer active:scale-[0.98] select-none min-h-[110px] sm:min-h-[125px]"
+                  >
+                    <div>
+                      {/* Soft tinted icon tile (~36px) */}
+                      <div className="relative inline-block">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${getToolIconTint(categoryId)}`}>
+                          <Icon size={18} />
                         </div>
-
-                        {/* Title & Description */}
-                        <div className="mt-2.5 space-y-0.5">
-                          <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">
-                            {t(tool.titleKey)}
-                          </h3>
-                          <p className="text-xs dark:text-slate-400 text-slate-500 line-clamp-2 leading-relaxed">
-                            {t(tool.subtitleKey)}
-                          </p>
-                        </div>
+                        {tool.id === 'mistake-notebook' && dueMistakesCount > 0 && (
+                          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                        )}
                       </div>
 
-                      {/* Action Button */}
+                      {/* Title (bold, max 2 lines) */}
+                      <h3 className="mt-2 text-xs sm:text-sm font-bold dark:text-white text-slate-900 line-clamp-2 leading-tight">
+                        {t(tool.titleKey)}
+                      </h3>
+                    </div>
+
+                    {/* Bottom row: Free/Pro badge + Heart */}
+                    <div className="flex items-center justify-between gap-1 mt-auto pt-2">
+                      {locked ? (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                          🔒 ₹{getToolConfig(tool).price ?? 49}
+                        </span>
+                      ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
+                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                          Pro
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                          {language === 'hi' ? 'मुफ़्त' : 'Free'}
+                        </span>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => openTool(tool)}
-                        className="mt-3.5 w-full py-2.5 px-3 min-h-[44px] rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white dark:text-slate-200 text-slate-700 text-xs font-bold transition-all flex items-center justify-between"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(tool.id);
+                        }}
+                        aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
+                        className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-rose-500 dark:text-slate-500 dark:hover:text-rose-400 transition-colors"
                       >
-                        <span>
-                          {isToolLocked(tool)
-                            ? (language === 'hi' ? `अनलॉक ₹${getToolConfig(tool)?.price || 29}` : `Unlock ₹${getToolConfig(tool)?.price || 29}`)
-                            : (language === 'hi' ? 'टूल खोलें' : 'Open Tool')}
-                        </span>
-                        <ChevronRight size={14} />
+                        <Heart
+                          size={14}
+                          className={isFav ? 'fill-rose-500 text-rose-500' : ''}
+                        />
                       </button>
                     </div>
-                  );
-                })}
-              {activeToolPool.filter((tool) => isToolVisible(tool) && matchesToolSearch(tool)).length === 0 && (
-                <div className="col-span-full rounded-2xl border border-dashed dark:border-slate-800 border-slate-300 p-8 text-center text-sm text-slate-500">
-                  {t('tbNoSearchResults')}
-                </div>
-              )}
-            </div>
+                  </div>
+                );
+              })}
+
+            {activeToolPool.filter((tool) => isToolVisible(tool) && matchesToolSearch(tool)).length === 0 && (
+              <div className="col-span-full rounded-2xl border border-dashed dark:border-slate-800 border-slate-300 p-8 text-center text-sm text-slate-500">
+                {t('tbNoSearchResults')}
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      )}
 
         {/* ======================================================== */}
         {/* VIEW 3: ACTIVE TOOL (Full Interactive Screen) */}

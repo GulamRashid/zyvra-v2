@@ -18,10 +18,13 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { ensureReferralCode, getReferralSettings } from '../../lib/referrals';
 import { formatCoins, formatDays, formatTests, pluralizeLabel } from '../../lib/formatters';
-import { POPULAR_EXAM_GOALS as POPULAR_EXAMS, normalizeTargetExams } from '../../lib/examGoals';
+import { normalizeTargetExams } from '../../lib/examGoals';
+import { isPublished } from '../../lib/content';
+import useContentCatalog from '../../hooks/useContentCatalog';
 
 export default function StudentProfile() {
   const { user, profile, guest, coinBalance, walletLoaded, accountAccess, supabase, signOut, refreshAccount } = useAuth();
+  const { exams = [] } = useContentCatalog();
   const { language } = useThemeLanguage();
   const isHindi = language === 'hi';
   const {
@@ -271,8 +274,11 @@ export default function StudentProfile() {
   }, [targets, profile?.target_exams]);
 
   const modalExamOptions = useMemo(() => {
-    return Array.from(new Set([...POPULAR_EXAMS, ...normalizeTargetExams(targets)]));
-  }, [targets]);
+    const live = (exams || []).filter(isPublished).map((e) => e.title);
+    const selected = normalizeTargetExams(targets);
+    const legacy = selected.filter((s) => !live.includes(s));
+    return [...live, ...legacy];
+  }, [exams, targets]);
 
   // Avatar upload handler
   const handleAvatarUpload = async (e) => {

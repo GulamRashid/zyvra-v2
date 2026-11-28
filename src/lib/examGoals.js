@@ -1,14 +1,3 @@
-export const POPULAR_EXAM_GOALS = [
-  'SSC CGL / CHSL',
-  'Railway RRB (NTPC/Group D)',
-  'BPSC & State PSC',
-  'Banking (IBPS / SBI)',
-  'State Police & SI',
-  'CTET & Teaching Exams',
-  'Defence (NDA / CDS)',
-  'NCERT Foundation'
-];
-
 const LEGACY_EXAM_ALIAS_MAP = {
   bpsc: 'BPSC & State PSC',
   ssc: 'SSC CGL / CHSL',
