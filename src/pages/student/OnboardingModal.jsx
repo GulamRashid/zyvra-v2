@@ -2,8 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Languages, Moon, Sun, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
+import { normalizeTargetExams } from '../../lib/examGoals';
 
-const exams = ['BPSC', 'SSC', 'CTET', 'NCERT'];
+const exams = [
+  'BPSC & State PSC',
+  'SSC CGL / CHSL',
+  'CTET & Teaching Exams',
+  'NCERT Foundation'
+];
 
 export default function OnboardingModal() {
   const { user, profile, guest, supabase, refreshAccount } = useAuth();
@@ -47,7 +53,7 @@ export default function OnboardingModal() {
 
     // Modal only opens when neither DB nor localStorage marks it done
     if (profile && (profile.onboarding_completed === false || profile.onboarding_completed === null)) {
-      setSelectedExams(profile.target_exams || []);
+      setSelectedExams(normalizeTargetExams(profile.target_exams));
       setOpen(true);
     } else {
       setOpen(false);

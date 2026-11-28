@@ -18,17 +18,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { ensureReferralCode, getReferralSettings } from '../../lib/referrals';
 import { formatCoins, formatDays, formatTests, pluralizeLabel } from '../../lib/formatters';
-
-const POPULAR_EXAMS = [
-  'SSC CGL / CHSL',
-  'Railway RRB (NTPC/Group D)',
-  'BPSC & State PSC',
-  'Banking (IBPS / SBI)',
-  'State Police & SI',
-  'CTET & Teaching Exams',
-  'Defence (NDA / CDS)',
-  'NCERT Foundation'
-];
+import { POPULAR_EXAM_GOALS as POPULAR_EXAMS, normalizeTargetExams } from '../../lib/examGoals';
 
 export default function StudentProfile() {
   const { user, profile, guest, coinBalance, walletLoaded, accountAccess, supabase, signOut, refreshAccount } = useAuth();
@@ -205,7 +195,7 @@ export default function StudentProfile() {
       setFullName(profile.full_name || profile.name || '');
       setAvatarUrl(profile.avatar_url || '');
       setMobile(profile.mobile || '');
-      setTargets(Array.isArray(profile.target_exams) ? profile.target_exams : []);
+      setTargets(normalizeTargetExams(profile.target_exams));
       setDailyTarget(Number(profile.daily_goal_target || 50));
       if (profile.referral_code) {
         setCurrentReferralCode(profile.referral_code);
@@ -271,14 +261,18 @@ export default function StudentProfile() {
     return `ZYV-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
   }, [user?.id]);
 
-  // Target exam display string
+  // Target exam display string (single normalized source of truth)
   const targetExamsList = useMemo(() => {
-    if (targets && targets.length > 0) return targets;
+    if (targets && targets.length > 0) return normalizeTargetExams(targets);
     if (profile?.target_exams && Array.isArray(profile.target_exams) && profile.target_exams.length > 0) {
-      return profile.target_exams;
+      return normalizeTargetExams(profile.target_exams);
     }
     return [];
   }, [targets, profile?.target_exams]);
+
+  const modalExamOptions = useMemo(() => {
+    return Array.from(new Set([...POPULAR_EXAMS, ...normalizeTargetExams(targets)]));
+  }, [targets]);
 
   // Avatar upload handler
   const handleAvatarUpload = async (e) => {
@@ -392,7 +386,7 @@ export default function StudentProfile() {
           .from('profiles')
           .update({
             daily_goal_target: Number(dailyTarget),
-            target_exams: targets
+            target_exams: normalizeTargetExams(targets)
           })
           .eq('id', user.id);
         if (error) throw error;
@@ -547,7 +541,7 @@ export default function StudentProfile() {
                       setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
                       setMobile(profile?.mobile || '');
                       setAvatarUrl(profile?.avatar_url || '');
-                      setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                      setTargets(normalizeTargetExams(profile?.target_exams));
                       setEditProfileOpen(true);
                     }}
                     className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full dark:bg-slate-900 bg-white border dark:border-slate-600 border-slate-300 dark:text-amber-400 text-amber-600 flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
@@ -621,7 +615,7 @@ export default function StudentProfile() {
                           setFullName(profile?.full_name || profile?.name || '');
                           setMobile('');
                           setAvatarUrl(profile?.avatar_url || '');
-                          setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                          setTargets(normalizeTargetExams(profile?.target_exams));
                           setEditProfileOpen(true);
                         }}
                         className="inline-flex items-center gap-1 text-[11px] text-amber-500 hover:text-amber-400 font-bold underline underline-offset-2"
@@ -642,7 +636,7 @@ export default function StudentProfile() {
                     setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
                     setMobile(profile?.mobile || '');
                     setAvatarUrl(profile?.avatar_url || '');
-                    setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                    setTargets(normalizeTargetExams(profile?.target_exams));
                     setEditProfileOpen(true);
                   }}
                   className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 hover:border-amber-400 dark:hover:border-amber-400 text-xs font-bold dark:text-white text-slate-800 flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
@@ -688,7 +682,7 @@ export default function StudentProfile() {
               <button
                 type="button"
                 onClick={() => {
-                  setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                  setTargets(normalizeTargetExams(profile?.target_exams));
                   setDailyTarget(Number(profile?.daily_goal_target || 50));
                   setGoalsModalOpen(true);
                 }}
@@ -1000,7 +994,7 @@ export default function StudentProfile() {
               type="button"
               onClick={() => {
                 setDailyTarget(Number(profile?.daily_goal_target || 50));
-                setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                setTargets(normalizeTargetExams(profile?.target_exams));
                 setGoalsModalOpen(true);
               }}
               className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
@@ -1116,7 +1110,7 @@ export default function StudentProfile() {
                 setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
                 setMobile(profile?.mobile || '');
                 setAvatarUrl(profile?.avatar_url || '');
-                setTargets(Array.isArray(profile?.target_exams) ? profile.target_exams : []);
+                setTargets(normalizeTargetExams(profile?.target_exams));
                 setProfileFeedback('');
                 setEditProfileOpen(true);
               }}
@@ -1527,7 +1521,7 @@ export default function StudentProfile() {
                   <span className="text-[10px] text-indigo-400 font-semibold">Select 1 or more</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200">
-                  {POPULAR_EXAMS.map((exam) => {
+                  {modalExamOptions.map((exam) => {
                     const isSelected = targets.includes(exam);
                     return (
                       <button
@@ -1633,7 +1627,7 @@ export default function StudentProfile() {
                   Select Target Exams (लक्ष्य परीक्षाएं):
                 </label>
                 <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200">
-                  {POPULAR_EXAMS.map((exam) => {
+                  {modalExamOptions.map((exam) => {
                     const isSelected = targets.includes(exam);
                     return (
                       <button
