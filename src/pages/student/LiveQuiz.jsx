@@ -1752,6 +1752,7 @@ export default function LiveQuiz() {
             question.correct_option = ans;
             question.answer = ans;
             if (res.explanation) question.explanation = res.explanation;
+            if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
             if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
             setQuestions((prev) => [...prev]);
           }
@@ -1860,6 +1861,7 @@ export default function LiveQuiz() {
           question.correct_option = ans;
           question.answer = ans;
           if (res.explanation) question.explanation = res.explanation;
+          if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
           if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
           setQuestions((prev) => [...prev]);
         }
@@ -2804,16 +2806,16 @@ export default function LiveQuiz() {
 
           <div className="quiz-header-sub-right">
             <div
-              className={`quiz-timer-pill px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-black tabular-nums transition-all ${
+              className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-all ${
                 remaining < 60
                   ? 'timer-danger bg-rose-500/25 text-rose-500 dark:text-rose-400 border border-rose-500 animate-pulse'
                   : remaining <= 300
                   ? 'timer-warning bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
               }`}
               aria-live="polite"
             >
-              <Clock3 size={15} className="timer-icon" />
+              <Clock3 size={16} className="timer-icon shrink-0" />
               <span className="timer-digits">{formatTime(remaining)}</span>
             </div>
           </div>
@@ -2828,6 +2830,61 @@ export default function LiveQuiz() {
             }}
           />
         </div>
+
+        {/* Slim Sticky Horizontal Question Strip (~58px, 44px touch targets, snap + right-edge fade) */}
+        {Array.isArray(questions) && questions.length > 0 && (
+          <div className="relative w-full px-2 py-1 border-t border-slate-200/70 dark:border-slate-800/80 select-none">
+            <div
+              ref={questionStripRef}
+              className="flex items-center gap-1.5 overflow-x-auto py-1 pl-1 pr-7 snap-x snap-proximity no-scrollbar"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollPaddingInline: '12px' }}
+            >
+              {questions.map((item, idx) => {
+                const qId = item.id;
+                const resp = responses[qId];
+                const hasAnswer = Boolean(resp?.selected_option);
+                const isMarked = Boolean(resp?.marked_for_review);
+                const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === idx;
+                const isCurrent = currentIndex === idx;
+
+                let badgeClasses = 'dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 dark:text-slate-400 text-slate-500';
+                if (hasAnswer && isMarked) {
+                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold relative';
+                } else if (isMarked) {
+                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold';
+                } else if (hasAnswer) {
+                  badgeClasses = 'bg-[#22c55e] border border-[#22c55e] text-white font-black shadow-sm';
+                } else if (isVisited) {
+                  badgeClasses = 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-600 border-slate-300 dark:text-slate-200 text-slate-700 font-bold';
+                }
+
+                const currentRing = isCurrent
+                  ? 'ring-2 ring-indigo-500 dark:ring-indigo-400 ring-offset-2 font-black shadow-md z-10 dark:ring-offset-slate-900 ring-offset-white'
+                  : '';
+
+                return (
+                  <button
+                    key={qId || idx}
+                    type="button"
+                    data-strip-index={idx}
+                    onClick={() => animateToQuestion(idx)}
+                    className={`w-11 h-11 min-w-[44px] min-h-[44px] snap-center rounded-full text-xs flex items-center justify-center shrink-0 transition-colors active:scale-95 ${badgeClasses} ${currentRing}`}
+                    aria-label={`Question ${idx + 1}`}
+                  >
+                    {idx + 1}
+                    {hasAnswer && isMarked && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white/95 dark:from-[#0F172A]/95 to-transparent"
+              aria-hidden="true"
+            />
+          </div>
+        )}
       </header>
 
       {showOnlineToast && (
@@ -2990,55 +3047,6 @@ export default function LiveQuiz() {
             setDragOffset(0);
           }}
         >
-          {/* Slim Horizontal Question Strip (44px touch targets, no duplicate arrows) */}
-          <div className="px-2 py-1 dark:bg-[#1E293B]/90 bg-white backdrop-blur-md rounded-2xl border dark:border-slate-700/60 border-slate-200 mb-2 select-none shadow-sm">
-            <div
-              ref={questionStripRef}
-              className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 flex-1 no-scrollbar"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-              {questions.map((item, idx) => {
-                const qId = item.id;
-                const resp = responses[qId];
-                const hasAnswer = Boolean(resp?.selected_option);
-                const isMarked = Boolean(resp?.marked_for_review);
-                const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === idx;
-                const isCurrent = currentIndex === idx;
-
-                let badgeClasses = 'dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 dark:text-slate-400 text-slate-500';
-                if (hasAnswer && isMarked) {
-                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold relative';
-                } else if (isMarked) {
-                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold';
-                } else if (hasAnswer) {
-                  badgeClasses = 'bg-[#22c55e] border border-[#22c55e] text-white font-black shadow-sm';
-                } else if (isVisited) {
-                  badgeClasses = 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-600 border-slate-300 dark:text-slate-200 text-slate-700 font-bold';
-                }
-
-                const currentRing = isCurrent
-                  ? 'ring-2 ring-indigo-500 dark:ring-indigo-400 ring-offset-2 font-black shadow-md z-10 dark:ring-offset-slate-900 ring-offset-white'
-                  : '';
-
-                return (
-                  <button
-                    key={qId || idx}
-                    type="button"
-                    data-strip-index={idx}
-                    onClick={() => animateToQuestion(idx)}
-                    className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-xs flex items-center justify-center shrink-0 transition-colors active:scale-95 ${badgeClasses} ${currentRing}`}
-                    aria-label={`Question ${idx + 1}`}
-                  >
-                    {idx + 1}
-                    {hasAnswer && isMarked && (
-                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div
             className="quiz-question-slide-stage"
             style={{
@@ -3058,10 +3066,18 @@ export default function LiveQuiz() {
               willChange: 'transform, opacity'
             }}
           >
-          <div className="quiz-question-meta text-sm font-semibold">
-            <span>QUESTION {String(currentIndex + 1).padStart(2, '0')}</span>
-            {question?.subject && <span className="subject-pill text-xs font-semibold">{question.subject}</span>}
-            {question?.topic && <span className="text-xs">{question.topic}</span>}
+          <div className="quiz-question-meta flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden text-xs font-semibold">
+            <span className="shrink-0">Q{currentIndex + 1}</span>
+            {question?.subject && (
+              <span className="truncate">
+                · {question.subject}
+              </span>
+            )}
+            {question?.topic && (
+              <span className="truncate">
+                · {question.topic}
+              </span>
+            )}
           </div>
 
           <div

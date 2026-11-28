@@ -2482,12 +2482,14 @@ body.light .folder-item-footer { border-top-color: rgba(0, 0, 0, .05); }
   flex: 1;
 }
 .quiz-title-truncated strong {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: 700 13px Manrope, sans-serif;
   color: var(--text);
-  white-space: normal;
   line-height: 1.25;
-  overflow-wrap: anywhere;
 }
 .quiz-header-actions-compact {
   display: flex;
