@@ -32,6 +32,7 @@ export default function ChapterDetail() {
   const [chapterTests, setChapterTests] = useState([]);
   const [testAttempts, setTestAttempts] = useState({});
   const [resumeAttempts, setResumeAttempts] = useState({});
+  const [completedAttempts, setCompletedAttempts] = useState({});
   const [testsLoading, setTestsLoading] = useState(true);
   const [testsError, setTestsError] = useState('');
   const [practiceQuestions, setPracticeQuestions] = useState([]);
@@ -349,10 +350,12 @@ export default function ChapterDetail() {
   useEffect(() => {
     let active = true;
     setTestsError('');
-    setTestAttempts({});
     const loadTests = async () => {
       if (!supabase || !chapter?.id || !hasTests || isLocked) {
         setChapterTests([]);
+        setTestAttempts({});
+        setResumeAttempts({});
+        setCompletedAttempts({});
         if (!supabase && chapter?.id && hasTests) setTestsError('Connect to Zyvra to load chapter tests.');
         setTestsLoading(false);
         return;
@@ -366,13 +369,14 @@ export default function ChapterDetail() {
       if (!active) return;
       const availableTests = data || [];
       setChapterTests(availableTests);
-      if (user && availableTests.length) {
+      if (user?.id && availableTests.length) {
         const testIds = availableTests.map((test) => test.id);
         const [attemptsCountResult, pausedAttemptsResult] = await Promise.all([
           supabase.from('test_attempts')
-            .select('test_id')
+            .select('id, test_id, status, completed_at')
             .eq('user_id', user.id)
-            .in('test_id', testIds),
+            .in('test_id', testIds)
+            .order('created_at', { ascending: false }),
           supabase.from('test_attempts')
             .select('id, test_id, status, remaining_seconds, current_question_index, state_json, updated_at')
             .eq('user_id', user.id)
@@ -384,11 +388,21 @@ export default function ChapterDetail() {
         if (attemptsCountResult.error) throw attemptsCountResult.error;
 
         const countMap = {};
+        const completedMap = {};
         testIds.forEach((id) => { countMap[id] = 0; });
         (attemptsCountResult.data || []).forEach((row) => {
           countMap[row.test_id] = (countMap[row.test_id] || 0) + 1;
+          const isDone = Boolean(
+            row.completed_at || ['completed', 'submitted', 'graded', 'finished'].includes(String(row.status || '').toLowerCase())
+          );
+          if (isDone && !completedMap[row.test_id]) {
+            completedMap[row.test_id] = row;
+          }
         });
-        if (active) setTestAttempts(countMap);
+        if (active) {
+          setTestAttempts(countMap);
+          setCompletedAttempts(completedMap);
+        }
 
         const pausedRows = pausedAttemptsResult?.data || [];
         const resumeMap = {};
@@ -417,7 +431,7 @@ export default function ChapterDetail() {
       }
       if (active) setTestsLoading(false);
     };
-    setTestsLoading(true);
+    setTestsLoading((prev) => prev && chapterTests.length === 0);
     loadTests().catch((loadError) => {
       if (active) {
         setTestsError(getFriendlyErrorMessage(loadError, 'Unable to load tests for this chapter.'));
@@ -425,7 +439,7 @@ export default function ChapterDetail() {
       }
     });
     return () => { active = false; };
-  }, [chapter?.id, hasTests, user, isLocked]);
+  }, [chapter?.id, hasTests, user?.id, isLocked]);
 
   return (
     <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
@@ -683,12 +697,19 @@ export default function ChapterDetail() {
                     <strong className="block text-sm dark:text-white text-slate-900">{language === 'hi' ? 'अभ्यास अनलॉक करें' : 'Unlock Practice'}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
                   </div>
-                ) : testsLoading ? (
+                ) : testsLoading && practiceSets.length === 0 ? (
                   <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{language === 'hi' ? 'अभ्यास सेट्स लोड हो रहे हैं...' : 'Loading practice sets...'}</p>
                 ) : practiceSets.length > 0 ? (
                   practiceSets.map((test) => {
                     const pausedInfo = resumeAttempts[test.id];
                     const hasIncomplete = Boolean(pausedInfo);
+                    const completedAttempt = completedAttempts[test.id];
+                    const isRetake = !hasIncomplete && Boolean(completedAttempt);
+                    const targetUrl = !user
+                      ? '#'
+                      : isRetake
+                        ? `/quiz/${test.id}?reattempt=1`
+                        : `/quiz/${test.id}`;
 
                     return (
                       <div
@@ -700,7 +721,7 @@ export default function ChapterDetail() {
                             <Sparkles size={20} />
                           </div>
                           <div>
-                            <div className="flex items-center gap-2 mb-0.5">
+                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                               <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
                                 {test.title}
                               </strong>
@@ -714,32 +735,45 @@ export default function ChapterDetail() {
                           </div>
                         </div>
 
-                        <Link
-                          className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
-                            hasIncomplete
-                              ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                              : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
-                          }`}
-                          onClick={(event) => {
-                            if (!user) {
-                              event.preventDefault();
-                              setNotice(t('signInToStartTest'));
-                              return;
-                            }
-                            sessionStorage.setItem('last_quiz_return_url', location.pathname);
-                          }}
-                          onMouseEnter={warmQuiz}
-                          onTouchStart={warmQuiz}
-                          to={!user ? '#' : `/quiz/${test.id}`}
-                          state={{ returnTo: location.pathname, autoResume: hasIncomplete }}
-                        >
-                          <span>
-                            {hasIncomplete
-                              ? (language === 'hi' ? 'अभ्यास जारी रखें' : 'Resume Practice')
-                              : (language === 'hi' ? 'अभ्यास शुरू करें' : 'Start Practice')}
-                          </span>
-                          <Play size={13} />
-                        </Link>
+                        <div className="w-full sm:w-auto flex items-center gap-2">
+                          {isRetake && completedAttempt?.id && (
+                            <Link
+                              to={`/quiz/result/${completedAttempt.id}`}
+                              state={{ returnTo: location.pathname }}
+                              className="px-3.5 py-2.5 rounded-xl text-xs font-bold border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500/50 min-h-[44px] inline-flex items-center justify-center shrink-0"
+                            >
+                              {language === 'hi' ? 'परिणाम' : 'Result'}
+                            </Link>
+                          )}
+                          <Link
+                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
+                              hasIncomplete
+                                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                                : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
+                            }`}
+                            onClick={(event) => {
+                              if (!user) {
+                                event.preventDefault();
+                                setNotice(t('signInToStartTest'));
+                                return;
+                              }
+                              sessionStorage.setItem('last_quiz_return_url', location.pathname);
+                            }}
+                            onMouseEnter={warmQuiz}
+                            onTouchStart={warmQuiz}
+                            to={targetUrl}
+                            state={{ returnTo: location.pathname, autoResume: hasIncomplete, reattempt: isRetake }}
+                          >
+                            <span>
+                              {hasIncomplete
+                                ? (language === 'hi' ? 'अभ्यास जारी रखें' : 'Resume Practice')
+                                : isRetake
+                                  ? (language === 'hi' ? 'पुनः अभ्यास' : 'Retake Practice')
+                                  : (language === 'hi' ? 'अभ्यास शुरू करें' : 'Start Practice')}
+                            </span>
+                            <Play size={13} />
+                          </Link>
+                        </div>
                       </div>
                     );
                   })
@@ -831,7 +865,7 @@ export default function ChapterDetail() {
                     <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
                   </div>
-                ) : testsLoading ? (
+                ) : testsLoading && mockTests.length === 0 ? (
                   <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{t('loadingTests')}</p>
                 ) : testsError ? (
                   <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
@@ -853,7 +887,14 @@ export default function ChapterDetail() {
                     const limit = Number(test.attempt_limit || 1);
                     const pausedInfo = resumeAttempts[test.id];
                     const hasIncomplete = Boolean(pausedInfo);
+                    const completedAttempt = completedAttempts[test.id];
                     const exhausted = user && !hasIncomplete && attempts >= limit;
+                    const isRetake = !hasIncomplete && !exhausted && Boolean(completedAttempt);
+                    const targetUrl = (exhausted || !user)
+                      ? '#'
+                      : isRetake
+                        ? `/quiz/${test.id}?reattempt=1`
+                        : `/quiz/${test.id}`;
 
                     return (
                       <div
@@ -865,7 +906,7 @@ export default function ChapterDetail() {
                             <Clock3 size={20} />
                           </div>
                           <div>
-                            <div className="flex items-center gap-2 mb-0.5">
+                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                               <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
                                 {test.title}
                               </strong>
@@ -880,30 +921,49 @@ export default function ChapterDetail() {
                           </div>
                         </div>
 
-                        <Link
-                          className={`w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
-                            exhausted
-                              ? 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300 pointer-events-none'
-                              : hasIncomplete
-                                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                                : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
-                          }`}
-                          onClick={(event) => {
-                            if (exhausted || !user) {
-                              event.preventDefault();
-                              setNotice(exhausted ? t('limitReached') : t('signInToStartTest'));
-                              return;
-                            }
-                            sessionStorage.setItem('last_quiz_return_url', location.pathname);
-                          }}
-                          onMouseEnter={warmQuiz}
-                          onTouchStart={warmQuiz}
-                          to={exhausted || !user ? '#' : `/quiz/${test.id}`}
-                          state={{ returnTo: location.pathname, autoResume: hasIncomplete }}
-                        >
-                          <span>{hasIncomplete ? (language === 'hi' ? 'टेस्ट जारी रखें' : 'Resume Test') : exhausted ? t('limitReached') : t('startTest')}</span>
-                          <Play size={13} />
-                        </Link>
+                        <div className="w-full sm:w-auto flex items-center gap-2">
+                          {completedAttempt?.id && !hasIncomplete && (
+                            <Link
+                              to={`/quiz/result/${completedAttempt.id}`}
+                              state={{ returnTo: location.pathname }}
+                              className="px-3.5 py-2 rounded-xl text-xs font-bold border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500/50 min-h-[44px] inline-flex items-center justify-center shrink-0"
+                            >
+                              {language === 'hi' ? 'परिणाम' : 'Result'}
+                            </Link>
+                          )}
+                          <Link
+                            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
+                              exhausted
+                                ? 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300 pointer-events-none'
+                                : hasIncomplete
+                                  ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                                  : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
+                            }`}
+                            onClick={(event) => {
+                              if (exhausted || !user) {
+                                event.preventDefault();
+                                setNotice(exhausted ? t('limitReached') : t('signInToStartTest'));
+                                return;
+                              }
+                              sessionStorage.setItem('last_quiz_return_url', location.pathname);
+                            }}
+                            onMouseEnter={warmQuiz}
+                            onTouchStart={warmQuiz}
+                            to={targetUrl}
+                            state={{ returnTo: location.pathname, autoResume: hasIncomplete, reattempt: isRetake }}
+                          >
+                            <span>
+                              {hasIncomplete
+                                ? (language === 'hi' ? 'टेस्ट जारी रखें' : 'Resume Test')
+                                : exhausted
+                                  ? t('limitReached')
+                                  : isRetake
+                                    ? (language === 'hi' ? 'पुनः प्रयास' : 'Retake Test')
+                                    : t('startTest')}
+                            </span>
+                            <Play size={13} />
+                          </Link>
+                        </div>
                       </div>
                     );
                   })
