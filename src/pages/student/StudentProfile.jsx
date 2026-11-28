@@ -274,7 +274,8 @@ export default function StudentProfile() {
   }, [targets, profile?.target_exams]);
 
   const modalExamOptions = useMemo(() => {
-    const live = (exams || []).filter(isPublished).map((e) => e.title);
+    const rawLive = (exams || []).filter(isPublished).map((e) => e.title);
+    const live = normalizeTargetExams(rawLive);
     const selected = normalizeTargetExams(targets);
     const legacy = selected.filter((s) => !live.includes(s));
     return [...live, ...legacy];
@@ -812,6 +813,7 @@ export default function StudentProfile() {
               type="button"
               onClick={() => {
                 setDailyTarget(Number(profile?.daily_goal_target || 50));
+                setTargets(normalizeTargetExams(profile?.target_exams));
                 setGoalsModalOpen(true);
               }}
               className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-all text-left"

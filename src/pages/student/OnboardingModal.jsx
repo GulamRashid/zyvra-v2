@@ -1,24 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Languages, Moon, Sun, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { normalizeTargetExams } from '../../lib/examGoals';
-
-const exams = [
-  'BPSC & State PSC',
-  'SSC CGL / CHSL',
-  'CTET & Teaching Exams',
-  'NCERT Foundation'
-];
+import { isPublished } from '../../lib/content';
+import useContentCatalog from '../../hooks/useContentCatalog';
 
 export default function OnboardingModal() {
   const { user, profile, guest, supabase, refreshAccount } = useAuth();
+  const { exams: catalogExams = [] } = useContentCatalog();
   const { theme, setTheme, language, setLanguage } = useThemeLanguage();
   const [open, setOpen] = useState(false);
   const [selectedExams, setSelectedExams] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const silentSyncRef = useRef(false);
+
+  const examOptions = useMemo(() => {
+    const rawLive = (catalogExams || []).filter(isPublished).map((e) => e.title);
+    const live = normalizeTargetExams(rawLive);
+    const selected = normalizeTargetExams(selectedExams);
+    const legacy = selected.filter((s) => !live.includes(s));
+    return [...live, ...legacy];
+  }, [catalogExams, selectedExams]);
 
   useEffect(() => {
     if (!user || guest) {
@@ -151,7 +155,7 @@ export default function OnboardingModal() {
         <div className="onboarding-group">
           <div className="onboarding-label">What are you preparing for? <span>OPTIONAL</span></div>
           <div className="exam-chips">
-            {exams.map((exam) => (
+            {examOptions.map((exam) => (
               <button
                 key={exam}
                 type="button"
