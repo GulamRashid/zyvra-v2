@@ -2990,21 +2990,11 @@ export default function LiveQuiz() {
             setDragOffset(0);
           }}
         >
-          {/* Top Horizontal Question Palette (Matching Mockup 1794580723902.png) */}
-          <div className="flex items-center gap-1.5 p-2 dark:bg-[#1E293B]/90 bg-white backdrop-blur-md rounded-2xl border dark:border-slate-700/60 border-slate-200 mb-3 select-none shadow-sm">
-            <button
-              type="button"
-              onClick={() => animateToQuestion(Math.max(0, currentIndex - 1), 'right')}
-              disabled={currentIndex === 0}
-              className="quiz-mobile-nav-button w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
-              aria-label="Previous question"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
+          {/* Slim Horizontal Question Strip (44px touch targets, no duplicate arrows) */}
+          <div className="px-2 py-1 dark:bg-[#1E293B]/90 bg-white backdrop-blur-md rounded-2xl border dark:border-slate-700/60 border-slate-200 mb-2 select-none shadow-sm">
             <div
               ref={questionStripRef}
-              className="flex items-center gap-2 overflow-x-auto py-1.5 px-4 flex-1 no-scrollbar"
+              className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 flex-1 no-scrollbar"
               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             >
               {questions.map((item, idx) => {
@@ -3047,16 +3037,6 @@ export default function LiveQuiz() {
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={() => animateToQuestion(Math.min(questions.length - 1, currentIndex + 1), 'left')}
-              disabled={currentIndex === questions.length - 1}
-              className="quiz-mobile-nav-button w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
-              aria-label="Next question"
-            >
-              <ChevronRight size={18} />
-            </button>
           </div>
 
           <div

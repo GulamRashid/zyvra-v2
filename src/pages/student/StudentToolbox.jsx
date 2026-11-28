@@ -391,8 +391,11 @@ export default function StudentToolbox() {
     }
   };
 
+  const AI_GURU_TOOL = { id: 'zyvra-ai-guru', titleKey: 'tbAiGuru', accessKey: null, isFree: true };
   const currentCategory = CATEGORY_CONFIG.find((category) => category.id === activeCategory);
-  const currentTool = allTools.find((tool) => tool.id === activeTool) || (CATEGORY_TOOLS[activeCategory] || []).find((tool) => tool.id === activeTool);
+  const currentTool = allTools.find((tool) => tool.id === activeTool)
+    || (CATEGORY_TOOLS[activeCategory] || []).find((tool) => tool.id === activeTool)
+    || (activeTool === AI_GURU_TOOL.id ? AI_GURU_TOOL : null);
   const currentCategoryTitle = currentCategory ? t(currentCategory.titleKey) : '';
   const currentToolTitle = currentTool ? t(currentTool.titleKey) : '';
   const visibleCategories = CATEGORY_CONFIG.filter((category) => (CATEGORY_TOOLS[category.id] || []).some(isToolVisible));

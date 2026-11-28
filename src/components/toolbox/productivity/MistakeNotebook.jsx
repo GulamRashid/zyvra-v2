@@ -75,16 +75,16 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
   const locale = language === 'hi' ? 'hi-IN' : 'en-IN';
 
   return (
-    <section className="toolbox-section mini-tool space-y-4">
+    <section className="toolbox-section mini-tool space-y-4 w-full min-w-0 max-w-full grid-cols-1 overflow-hidden">
       {/* Header */}
-      <div className="section-heading flex items-start justify-between gap-2">
-        <div>
+      <div className="section-heading flex flex-wrap items-start justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="eyebrow">{t('tbRevisionEyebrow')}</div>
           <h3 className="text-base sm:text-lg font-black dark:text-white text-slate-900 flex items-center gap-2">
-            <span>📓</span> {t('tbMistakeNotebook')}
+            <span>📓</span> <span className="truncate">{t('tbMistakeNotebook')}</span>
           </h3>
         </div>
-        <span className="text-xs text-slate-500 font-semibold" role="status">
+        <span className="text-xs text-slate-500 font-semibold max-w-full break-words shrink-0" role="status">
           {t(
             syncState === 'syncing'
               ? 'tbSyncing'
@@ -99,18 +99,18 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
 
       {/* Tier Quota & Upgrade Banner */}
       {isPremium ? (
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-transparent p-3.5 border border-amber-500/30">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-500 dark:text-amber-400">
-            <Sparkles size={16} />
-            <span>{isHindi ? 'प्रो मिस्टेक वॉल्ट सक्रिय' : 'Pro Mistake Vault Active'}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-amber-500/15 via-indigo-500/10 to-transparent p-3.5 border border-amber-500/30 min-w-0">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-500 dark:text-amber-400 min-w-0">
+            <Sparkles size={16} className="shrink-0" />
+            <span className="break-words">{isHindi ? 'प्रो मिस्टेक वॉल्ट सक्रिय' : 'Pro Mistake Vault Active'}</span>
           </div>
-          <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300 shrink-0 whitespace-nowrap">
             {items.length} / {PRO_MISTAKES_LIMIT} {isHindi ? 'सहेजे गए' : 'saved'}
           </span>
         </div>
       ) : (
-        <div className="rounded-2xl dark:bg-slate-800/80 bg-slate-100 p-3.5 border dark:border-slate-700/60 border-slate-200 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-bold">
+        <div className="rounded-2xl dark:bg-slate-800/80 bg-slate-100 p-3.5 border dark:border-slate-700/60 border-slate-200 space-y-2.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold min-w-0">
             <span className="dark:text-slate-300 text-slate-700 flex items-center gap-1.5">
               <span>{isHindi ? '🎯 फ्री कोटा:' : '🎯 Free Tier Quota:'}</span>
               <strong className="text-indigo-600 dark:text-indigo-400">
@@ -158,41 +158,41 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
       )}
 
       {/* Due for Review Widget */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 p-3 text-sm">
-        <span className="font-semibold dark:text-indigo-200 text-indigo-900">
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 p-3 text-sm min-w-0">
+        <span className="font-semibold dark:text-indigo-200 text-indigo-900 min-w-0 flex-1 break-words">
           {t('tbDueForReview')}
         </span>
-        <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-black text-xs">
+        <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-black text-xs shrink-0">
           {new Intl.NumberFormat(locale).format(dueItems.length)}
         </span>
       </div>
 
       {/* Add Mistake Form */}
-      <form onSubmit={addMistake} className="grid gap-2.5">
-        <label className="field-label">
+      <form onSubmit={addMistake} className="grid grid-cols-1 gap-2.5 min-w-0 w-full">
+        <label className="field-label min-w-0 w-full">
           {t('tbMistakeTopic')}
           <input
-            className="text-input"
+            className="text-input w-full min-w-0 max-w-full box-border"
             maxLength={80}
             value={topic}
             onChange={(event) => setTopic(event.target.value)}
             placeholder={t('tbMistakeTopicHint')}
           />
         </label>
-        <label className="field-label">
+        <label className="field-label min-w-0 w-full">
           {t('tbWhatWentWrong')}
           <textarea
-            className="sticky-notes-textarea"
+            className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
             maxLength={500}
             value={mistake}
             onChange={(event) => setMistake(event.target.value)}
             placeholder={t('tbMistakeHint')}
           />
         </label>
-        <label className="field-label">
+        <label className="field-label min-w-0 w-full">
           {t('tbCorrectMethod')}
           <textarea
-            className="sticky-notes-textarea"
+            className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
             maxLength={600}
             value={correctAnswer}
             onChange={(event) => setCorrectAnswer(event.target.value)}
@@ -204,30 +204,30 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
           <button
             type="button"
             onClick={onUnlock}
-            className="button bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black min-h-11 shadow-glowGold flex items-center justify-center gap-1.5"
+            className="button w-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black min-h-11 shadow-glowGold flex items-center justify-center gap-1.5"
           >
-            <Zap size={16} /> Unlock Unlimited Mistake Vault
+            <Zap size={16} className="shrink-0" /> <span>Unlock Unlimited Mistake Vault</span>
           </button>
         ) : (
           <button
             type="submit"
             disabled={!mistake.trim() || !correctAnswer.trim()}
-            className="button button-gold min-h-11 flex items-center justify-center gap-1.5"
+            className="button button-gold w-full min-h-11 flex items-center justify-center gap-1.5"
           >
-            <Plus size={15} /> {t('tbSaveMistake')}
+            <Plus size={15} className="shrink-0" /> <span>{t('tbSaveMistake')}</span>
           </button>
         )}
       </form>
 
       {/* List of Saved Mistakes */}
-      <div className="grid gap-3 pt-2">
+      <div className="grid grid-cols-1 gap-3 pt-2 min-w-0 w-full">
         {items.length ? (
           items.map((item) => {
             const due = !item.nextReview || item.nextReview <= today;
             return (
               <article
                 key={item.id}
-                className="grid gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 dark:bg-slate-800/60 bg-white shadow-sm"
+                className="grid grid-cols-1 gap-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 sm:p-4 dark:bg-slate-800/60 bg-white shadow-sm min-w-0 w-full overflow-hidden"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
