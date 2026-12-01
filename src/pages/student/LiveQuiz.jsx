@@ -49,6 +49,7 @@ import {
   normalizeOptionKey,
   normalizeQuizTheme,
   normalizeRpcObject,
+  sanitizeQuizExplanationForDisplay,
   sanitizeLiveQuestion,
   unwrapRpcPayload
 } from '../../lib/tests';
@@ -376,6 +377,7 @@ export default function LiveQuiz() {
   const cloudSyncRevisionRef = useRef(0);
   const [progressSyncState, setProgressSyncState] = useState('idle');
   const activeModalsRef = useRef({});
+  const resumePromptSentinelRef = useRef(false);
   activeModalsRef.current = {
     paletteOpen,
     confirmSubmit,
@@ -617,6 +619,44 @@ export default function LiveQuiz() {
       sessionStorage.setItem('last_quiz_return_url', `/chapter/${test.chapter_id}`);
     }
   }, [location.state?.returnTo, test?.chapter_id]);
+
+  useEffect(() => {
+    if (testPhase !== 'resume_prompt') return undefined;
+
+    const pushResumePromptSentinel = () => {
+      const currentState = window.history.state || {};
+      if (!currentState.zyvraQuizResumePrompt) {
+        window.history.pushState(
+          { ...currentState, zyvraQuizResumePrompt: true },
+          '',
+          window.location.href
+        );
+      }
+      resumePromptSentinelRef.current = true;
+    };
+
+    pushResumePromptSentinel();
+
+    const handlePopState = () => {
+      const modals = activeModalsRef.current;
+      if (modals.confirmSubmit) {
+        setConfirmSubmit(false);
+        pushResumePromptSentinel();
+        return;
+      }
+      if (modals.showInstructionsModal) {
+        setShowInstructionsModal(false);
+        pushResumePromptSentinel();
+        return;
+      }
+
+      resumePromptSentinelRef.current = false;
+      navigate(returnTo, { replace: true });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [testPhase, navigate, returnTo]);
 
   // Synchronous state ref for guaranteed persistence across sudden lifecycle events (unload, hide)
   const stateRef = useRef({
@@ -1459,10 +1499,27 @@ export default function LiveQuiz() {
       recordDropoffEvent('abandon');
     };
 
-    window.history.pushState(null, '', window.location.href);
+    const currentHistoryState = window.history.state || {};
+    if (resumePromptSentinelRef.current || currentHistoryState.zyvraQuizResumePrompt) {
+      const activeHistoryState = { ...currentHistoryState };
+      delete activeHistoryState.zyvraQuizResumePrompt;
+      activeHistoryState.zyvraQuizActiveSentinel = true;
+      window.history.replaceState(activeHistoryState, '', window.location.href);
+      resumePromptSentinelRef.current = false;
+    } else if (!currentHistoryState.zyvraQuizActiveSentinel) {
+      window.history.pushState(
+        { ...currentHistoryState, zyvraQuizActiveSentinel: true },
+        '',
+        window.location.href
+      );
+    }
 
     const handlePopState = () => {
-      window.history.pushState(null, '', window.location.href);
+      window.history.pushState(
+        { ...(window.history.state || {}), zyvraQuizActiveSentinel: true },
+        '',
+        window.location.href
+      );
       const m = activeModalsRef.current;
       if (m.paletteOpen) {
         setPaletteOpen(false);
@@ -2577,7 +2634,19 @@ export default function LiveQuiz() {
             <img src="/logo-192.png" alt="Zyvra" className="w-8 h-8 rounded-xl object-contain shadow-sm" />
             <span>ZYVRA<span>RESUME TEST</span></span>
           </Link>
-          <Link to={returnTo} replace className="button button-outline text-xs min-h-[44px] inline-flex items-center">
+          <Link
+            to={returnTo}
+            replace
+            className="button button-outline text-xs min-h-[44px] inline-flex items-center"
+            onClick={(event) => {
+              event.preventDefault();
+              if (resumePromptSentinelRef.current || window.history.state?.zyvraQuizResumePrompt) {
+                window.history.back();
+              } else {
+                navigate(returnTo, { replace: true });
+              }
+            }}
+          >
             <ArrowLeft size={14} /> Exit to Tests
           </Link>
         </header>
@@ -3580,7 +3649,10 @@ export default function LiveQuiz() {
 
                 {/* Localized Explanation */}
                 {(() => {
-                  const expl = extractLocalizedExplanation(question.explanation, language, question);
+                  const expl = sanitizeQuizExplanationForDisplay(
+                    extractLocalizedExplanation(question.explanation, language, question),
+                    language
+                  );
                   return (
                     <div className="immediate-explanation mt-3 pt-3 border-t border-neutral-200/60 dark:border-neutral-700/60 text-sm leading-relaxed">
                       <strong className="block text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 mb-1">
@@ -3623,7 +3695,10 @@ export default function LiveQuiz() {
                   if (!hasNotes) return null;
 
                   const validEntries = Object.entries(notes)
-                    .map(([optKey, note]) => [optKey, extractLocalizedDistractorNote(note, language)])
+                    .map(([optKey, note]) => [
+                      optKey,
+                      sanitizeQuizExplanationForDisplay(extractLocalizedDistractorNote(note, language), language)
+                    ])
                     .filter(([, locNote]) => Boolean(locNote));
 
                   if (validEntries.length === 0) return null;

@@ -628,6 +628,40 @@ export function extractLocalizedExplanation(rawExplanation, language = 'en', que
   }
 }
 
+export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') {
+  if (typeof explanation !== 'string' || !explanation.trim()) return '';
+
+  const isHindi = language === 'hi';
+  const sectionTitles = {
+    'source citation': isHindi ? 'स्रोत' : 'Source',
+    source: isHindi ? 'स्रोत' : 'Source',
+    'concept breakdown': isHindi ? 'अवधारणा समझें' : 'Concept breakdown',
+    'distractor trap autopsy': isHindi ? 'गलत विकल्पों का विश्लेषण' : 'Why other options are misleading',
+    "topper's exam-hall strategy": isHindi ? 'परीक्षा में ध्यान रखें' : 'Exam strategy'
+  };
+
+  return explanation
+    .replace(/\*{0,2}\s*\[\s*Tier\s+\d+\s*:\s*([^\]\n]+?)\s*\]\s*\*{0,2}/gi, (_match, rawTitle) => {
+      const title = rawTitle.trim();
+      const displayTitle = sectionTitles[title.toLowerCase()] || title;
+      return `\n\n**${displayTitle}**\n`;
+    })
+    .replace(/\bTier\s+(\d+)\s*:\s*/gi, (_match, tier) => (
+      Number(tier) === 1
+        ? `**${isHindi ? 'स्रोत' : 'Source'}:** `
+        : '\n\n'
+    ))
+    .replace(/\bTrap\s*\[\s*TRAP\d+_[A-Z0-9_]+\s*\|\s*([^\]\n]+)\]\s*(:?)\s*/gi, (_match, title, colon) => {
+      return `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}${colon} `;
+    })
+    .replace(/\bTrap\s*\[\s*TRAP\d+_[A-Z0-9_]+\s*\]\s*\|\s*/gi, isHindi ? 'भ्रम: ' : 'Trap: ')
+    .replace(/\[\s*TRAP\d+_[A-Z0-9_]+\s*\]/gi, '')
+    .replace(/^\s*[-*]\s+/gm, '• ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 /**
  * Extracts distractor notes for a specific language
  */
@@ -719,8 +753,13 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
   }
 
   return {
-    mainExplanation: cleanedExplanation || localizedExp,
-    distractorNotes: parsedDistractors,
+    mainExplanation: sanitizeQuizExplanationForDisplay(cleanedExplanation || localizedExp, language),
+    distractorNotes: Object.fromEntries(
+      Object.entries(parsedDistractors).map(([key, note]) => [
+        key,
+        sanitizeQuizExplanationForDisplay(note, language)
+      ])
+    ),
     reference: reference
   };
 }

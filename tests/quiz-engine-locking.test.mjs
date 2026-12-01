@@ -7,6 +7,8 @@ import {
   isQuestionLocked,
   getQuestionPaletteCounts,
   normalizeQuizTheme,
+  sanitizeQuizExplanationForDisplay,
+  parseStructuredExplanation,
   resolveOptionEvaluationState,
   mergeLockedAnswers,
   extractLocalizedExplanation,
@@ -26,6 +28,79 @@ test('Quiz reading theme accepts only supported modes and safely defaults invali
   assert.equal(normalizeQuizTheme('light'), 'light');
   assert.equal(normalizeQuizTheme('invalid'), 'light');
   assert.equal(normalizeQuizTheme(null), 'light');
+});
+
+test('Student explanation display removes tier and trap metadata while preserving prose', () => {
+  const explanation = [
+    '[Tier 2: Concept Breakdown]',
+    '- सही विकल्प (C): कथन 1 गलत है।',
+    '[Tier 3: Distractor Trap Autopsy]',
+    '- विकल्प विश्लेषण: Trap [TRAP01_LUCENT_SURFACE_MEMORIZATION] | **The Lucent Surface Memorization Trap**',
+    '- विकल्प (B): Trap [TRAP05_ASSOCIATESWAPPING | The Co-Movement Historical Associate Trap]: Students confuse northern succession.',
+    '[Tier 4: Topper\'s Exam-Hall Strategy]',
+    '- क्षेत्रीय घटनाक्रम को ध्यान में रखें।'
+  ].join('\n');
+
+  const hindi = sanitizeQuizExplanationForDisplay(explanation, 'hi');
+  assert.match(hindi, /\*\*अवधारणा समझें\*\*/);
+  assert.match(hindi, /सही विकल्प \(C\): कथन 1 गलत है/);
+  assert.match(hindi, /\*\*गलत विकल्पों का विश्लेषण\*\*/);
+  assert.match(hindi, /भ्रम: \*\*The Lucent Surface Memorization Trap\*\*/);
+  assert.match(hindi, /भ्रम: The Co-Movement Historical Associate Trap: Students confuse northern succession/);
+  assert.match(hindi, /\*\*परीक्षा में ध्यान रखें\*\*/);
+  assert.doesNotMatch(hindi, /Tier|TRAP\d+|ASSOCIATESWAPPING/);
+
+  const english = sanitizeQuizExplanationForDisplay(explanation, 'en');
+  assert.match(english, /\*\*Concept breakdown\*\*/);
+  assert.match(english, /\*\*Why other options are misleading\*\*/);
+  assert.match(english, /Trap: \*\*The Lucent Surface Memorization Trap\*\*/);
+  assert.match(english, /Trap: The Co-Movement Historical Associate Trap: Students confuse northern succession/);
+  assert.match(english, /\*\*Exam strategy\*\*/);
+  assert.doesNotMatch(english, /Tier|TRAP\d+|ASSOCIATESWAPPING/);
+
+  const resultExplanation = parseStructuredExplanation(explanation, null, null, 'hi').mainExplanation;
+  assert.match(resultExplanation, /\*\*अवधारणा समझें\*\*/);
+  assert.match(resultExplanation, /भ्रम: The Co-Movement Historical Associate Trap/);
+  assert.doesNotMatch(resultExplanation, /Tier|TRAP\d+|ASSOCIATESWAPPING/);
+});
+
+test('Student explanation display cleans wrapped and inline Tier formats without losing source text', () => {
+  const english = sanitizeQuizExplanationForDisplay([
+    'Tier 1: NCERT Class 6 Ch 1. The meridians form a complete great circle.',
+    'Tier 2: The Earth bulges at the Equator.',
+    'Tier 3: Option A is a common misconception.',
+    'Tier 4: Direct factual elimination.'
+  ].join(' '), 'en');
+
+  assert.match(english, /\*\*Source:\*\* NCERT Class 6 Ch 1/);
+  assert.match(english, /The meridians form a complete great circle\./);
+  assert.match(english, /The Earth bulges at the Equator\./);
+  assert.match(english, /Option A is a common misconception\./);
+  assert.match(english, /Direct factual elimination\./);
+  assert.doesNotMatch(english, /Tier\s*\d+\s*:/);
+
+  const hindi = sanitizeQuizExplanationForDisplay(
+    '**[Tier 1: स्रोत]** NCERT कक्षा 6। **[Tier 2: गणितीय विश्लेषण]** गणना से उत्तर स्पष्ट होता है।',
+    'hi'
+  );
+
+  assert.match(hindi, /\*\*स्रोत\*\*/);
+  assert.match(hindi, /NCERT कक्षा 6/);
+  assert.match(hindi, /\*\*गणितीय विश्लेषण\*\*/);
+  assert.match(hindi, /गणना से उत्तर स्पष्ट होता है/);
+  assert.doesNotMatch(hindi, /\*{3,}|Tier\s*\d+\s*:/);
+});
+
+test('Parsed distractor notes also hide internal trap identifiers', () => {
+  const parsed = parseStructuredExplanation(
+    'The answer follows from the source.',
+    { B: 'Trap [TRAP05_ASSOCIATESWAPPING | Associate swapping]: The events are unrelated.' },
+    null,
+    'en'
+  );
+
+  assert.equal(parsed.distractorNotes.B, 'Trap: Associate swapping: The events are unrelated.');
+  assert.doesNotMatch(parsed.distractorNotes.B, /TRAP05|ASSOCIATESWAPPING/);
 });
 
 test('Quiz reading theme overrides global dark classes and restores them on exit', () => {

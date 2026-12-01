@@ -25,6 +25,7 @@ import {
   hasLatin,
   normalizeCorrectAnswer,
   normalizeOptionKey,
+  sanitizeQuizExplanationForDisplay,
   sanitizeLiveQuestion
 } from '../../lib/tests';
 import { supabase } from '../../lib/supabase';
@@ -293,13 +294,19 @@ export default function QuestionPracticeModal({
   const isExplanationShown = showExplanationMap[currentQId] || isAnswered;
 
   // Explanation text
-  const displayedExplanation = extractLocalizedExplanation(
-    parseSerializedValue(currentQ?.explanation),
-    language,
-    currentQ
+  const displayedExplanation = sanitizeQuizExplanationForDisplay(
+    extractLocalizedExplanation(
+      parseSerializedValue(currentQ?.explanation),
+      language,
+      currentQ
+    ),
+    language
   );
   const localizedDistractorNotes = Object.entries(currentQ?.distractor_notes || {})
-    .map(([key, note]) => [key, extractLocalizedDistractorNote(note, language)])
+    .map(([key, note]) => [
+      key,
+      sanitizeQuizExplanationForDisplay(extractLocalizedDistractorNote(note, language), language)
+    ])
     .filter(([, note]) => note);
 
   const handleSelectOption = (key) => {
