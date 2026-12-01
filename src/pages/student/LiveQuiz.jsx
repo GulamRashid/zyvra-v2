@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -37,6 +37,7 @@ import MathRenderer from '../../components/common/MathRenderer';
 import QuestionFormatter from '../../components/common/QuestionFormatter';
 import {
   TEST_PATTERNS,
+  applyQuizDocumentTheme,
   extractLocalizedDistractorNote,
   extractLocalizedExplanation,
   getOptionEntries,
@@ -500,6 +501,7 @@ export default function LiveQuiz() {
   const [quizTheme, setQuizTheme] = useState(() => {
     try { return normalizeQuizTheme(localStorage.getItem('zyvra_quiz_theme')); } catch { return 'light'; }
   });
+  useLayoutEffect(() => applyQuizDocumentTheme(quizTheme, document), [quizTheme]);
   const [focusWidth, setFocusWidth] = useState(false);
   const cycleQuizTheme = () => {
     setQuizTheme((prev) => (prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light'));

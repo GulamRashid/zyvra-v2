@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   normalizeCorrectAnswer,
   normalizeOptionKey,
+  applyQuizDocumentTheme,
   isQuestionLocked,
   getQuestionPaletteCounts,
   normalizeQuizTheme,
@@ -25,6 +26,40 @@ test('Quiz reading theme accepts only supported modes and safely defaults invali
   assert.equal(normalizeQuizTheme('light'), 'light');
   assert.equal(normalizeQuizTheme('invalid'), 'light');
   assert.equal(normalizeQuizTheme(null), 'light');
+});
+
+test('Quiz reading theme overrides global dark classes and restores them on exit', () => {
+  const createElement = (classes) => {
+    const names = new Set(classes);
+    return {
+      classList: {
+        contains: (name) => names.has(name),
+        toggle: (name, force) => {
+          if (force) names.add(name);
+          else names.delete(name);
+        }
+      },
+      style: { colorScheme: 'dark' }
+    };
+  };
+  const documentRef = {
+    documentElement: createElement(['dark']),
+    body: createElement(['dark'])
+  };
+
+  const restore = applyQuizDocumentTheme('light', documentRef);
+  assert.equal(documentRef.documentElement.classList.contains('dark'), false);
+  assert.equal(documentRef.body.classList.contains('dark'), false);
+  assert.equal(documentRef.documentElement.classList.contains('light'), true);
+  assert.equal(documentRef.body.classList.contains('light'), true);
+  assert.equal(documentRef.documentElement.style.colorScheme, 'light');
+
+  restore();
+  assert.equal(documentRef.documentElement.classList.contains('dark'), true);
+  assert.equal(documentRef.body.classList.contains('dark'), true);
+  assert.equal(documentRef.documentElement.classList.contains('light'), false);
+  assert.equal(documentRef.body.classList.contains('light'), false);
+  assert.equal(documentRef.documentElement.style.colorScheme, 'dark');
 });
 
 test('Question palette counts match the selected subject and its answer/review filters', () => {

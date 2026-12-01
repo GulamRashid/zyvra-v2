@@ -8,6 +8,32 @@ export function normalizeQuizTheme(theme) {
   return ['light', 'sepia', 'dark'].includes(theme) ? theme : 'light';
 }
 
+export function applyQuizDocumentTheme(theme, documentRef) {
+  const root = documentRef.documentElement;
+  const body = documentRef.body;
+  const elements = [root, body];
+  const previousClasses = elements.map((element) => ({
+    dark: element.classList.contains('dark'),
+    light: element.classList.contains('light')
+  }));
+  const previousColorScheme = root.style.colorScheme;
+  const isDark = normalizeQuizTheme(theme) === 'dark';
+
+  elements.forEach((element) => {
+    element.classList.toggle('dark', isDark);
+    element.classList.toggle('light', !isDark);
+  });
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+
+  return () => {
+    elements.forEach((element, index) => {
+      element.classList.toggle('dark', previousClasses[index].dark);
+      element.classList.toggle('light', previousClasses[index].light);
+    });
+    root.style.colorScheme = previousColorScheme;
+  };
+}
+
 export function getQuestionPaletteCounts(questions, responses, subjectFilter = 'ALL') {
   const filteredQuestions = (Array.isArray(questions) ? questions : []).filter((question) => {
     if (subjectFilter === 'ALL') return true;
