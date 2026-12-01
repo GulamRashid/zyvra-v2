@@ -1,6 +1,17 @@
 // Prompts & postamble regex (English & Hindi)
 export const POSTAMBLE_REGEX = /(?:^|[\s.\n|।;])(Select the correct|Which of the|Choose the|Correct code|Codes?:?|Options?:?|उपर्युक्त|सही कूट|सही कथन|कूट:?|कोड:?|नीचे दिए गए|सही मिलान)[\s\S]*$/i;
 
+/**
+ * Strips trailing embedded A) ... B) ... C) ... D) ... option blocks from a question stem
+ * so options are rendered exclusively from the structured options array.
+ */
+export function stripEmbeddedOptions(text) {
+  if (!text || typeof text !== 'string') return text || '';
+  return text
+    .replace(/\n*\s*A\)\s+[^\n]+(?:\n|\s)+B\)\s+[^\n]+(?:\n|\s)+C\)\s+[^\n]+(?:\n|\s)+D\)\s+[^\n]+(?:\n|\s)*(?:E\)\s+[^\n]+)?\s*$/is, '')
+    .trim();
+}
+
 export function cleanPunctuation(str) {
   if (!str) return '';
   return str.replace(/^[.\n|।;:\s]+/, '').replace(/[.\n|।;:\s]+$/, '').trim();
@@ -264,7 +275,9 @@ export function parseMatchingQuestion(text) {
 export function parseStatementQuestion(text) {
   if (!text || typeof text !== 'string') return null;
 
-  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण)\s*(?:\([AR]\))?[:：]?|\([AR]\)[:：]))(?=\s+\S)/gi;
+  // Require explicit colon after Assertion/Reason/अभिकथन/कारण so ordinary prose ("...के कारण...")
+  // or intro sentences ("एक को अभिकथन (A) और दूसरे को कारण (R) कहा गया है:") are never split into badges.
+  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण)\s*(?:\([AR]\))?\s*[:：]|\([AR]\)\s*[:：]))(?=\s+\S)/gi;
   let match;
   const tokens = [];
   while ((match = tokenRegex.exec(text)) !== null) {

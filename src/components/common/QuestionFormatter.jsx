@@ -1,8 +1,8 @@
 import React from 'react';
 import MathRenderer from './MathRenderer';
-import { parseMatchingQuestion, parseStatementQuestion } from '../../lib/question-parser';
+import { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions } from '../../lib/question-parser';
 
-export { parseMatchingQuestion, parseStatementQuestion };
+export { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions };
 
 /**
  * QuestionFormatter:
@@ -12,7 +12,7 @@ export { parseMatchingQuestion, parseStatementQuestion };
  */
 export default function QuestionFormatter({ text, language, className = '' }) {
   if (!text) return null;
-  const rawInput = typeof text === 'string' ? text : String(text || '');
+  const rawInput = stripEmbeddedOptions(typeof text === 'string' ? text : String(text || ''));
   // Ensure inline trailing questions after list items always start on a new line
   const rawText = rawInput.replace(
     /([^\n])\s+((?:How many of the above|Which of the statements|Which of the above|Select the correct|Choose the correct|Find the correct|उपरोक्त में से|नीचे दिए गए)[^\n]*)/gi,

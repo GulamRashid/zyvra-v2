@@ -3397,32 +3397,19 @@ export default function LiveQuiz() {
               (lockedAnswersRef.current.get(question.id) || responses[question.id]?.selected_option) ? (
                 <div className="flex items-center gap-1.5">
                   <div
-                    className="quiz-mobile-action-button px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-full dark:bg-emerald-950/40 bg-emerald-50 border dark:border-emerald-500/25 border-emerald-200 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5 min-h-[40px] select-none"
+                    className="quiz-mobile-action-button px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-full dark:bg-emerald-950/40 bg-emerald-50 border dark:border-emerald-500/25 border-emerald-200 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5 min-h-[40px] select-none whitespace-nowrap"
                   >
-                    <Check size={13} className="text-emerald-600 dark:text-emerald-400" />
+                    <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <span>{language === 'hi' ? 'उत्तर दिया' : 'Answered'}</span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => toggleGuess(question.id)}
-                    className={`quiz-mobile-action-button px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-xs font-bold border transition-all flex items-center gap-1 min-h-[44px] select-none cursor-pointer ${
-                      guessedQuestions.has(question.id)
-                        ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50 ring-1 ring-amber-500/30'
-                        : 'dark:bg-slate-800/80 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-amber-500/40'
-                    }`}
-                    title={language === 'hi' ? '50-50 / तुक्का चिह्नित करें' : 'Mark as 50-50 Guess'}
-                  >
-                    <Target size={12} className="shrink-0" />
-                    <span>{guessedQuestions.has(question.id) ? (language === 'hi' ? 'तुक्का ✓' : 'Guess ✓') : (language === 'hi' ? 'तुक्का?' : 'Guess?')}</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={clearResponse}
                     disabled={submitting || pausing}
-                    className="quiz-mobile-action-button px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-full dark:bg-rose-950/30 bg-rose-50 border dark:border-rose-800/40 border-rose-200 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-xs font-bold flex items-center gap-1 min-h-[44px] transition-colors"
+                    className="quiz-mobile-action-button px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-full dark:bg-rose-950/30 bg-rose-50 border dark:border-rose-800/40 border-rose-200 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-xs font-bold flex items-center gap-1 min-h-[44px] transition-colors whitespace-nowrap"
                     title={language === 'hi' ? 'उत्तर हटाएं' : 'Clear Response'}
                   >
-                    <RotateCcw size={12} />
+                    <RotateCcw size={12} className="shrink-0" />
                     <span>{language === 'hi' ? 'उत्तर हटाएं' : 'Clear Response'}</span>
                   </button>
                 </div>
@@ -3447,15 +3434,15 @@ export default function LiveQuiz() {
             ) : (
               <button
                 type="button"
-                className="quiz-mobile-action-button px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm transition-colors flex items-center gap-1 min-h-[44px] shadow-xs"
+                className="quiz-mobile-action-button px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm transition-colors flex items-center justify-center gap-1 min-h-[44px] shadow-xs whitespace-nowrap shrink-0"
                 onClick={() => animateToQuestion(Math.min(questions.length - 1, currentIndex + 1), 'left')}
               >
                 <span>
                   {responses[question?.id]?.selected_option
-                    ? (language === 'hi' ? 'सेव करें और आगे' : 'Save & Next')
+                    ? (language === 'hi' ? 'सेव करें →' : 'Save & Next')
                     : (language === 'hi' ? 'आगे' : 'Next')}
                 </span>
-                <ChevronRight size={16} />
+                {!responses[question?.id]?.selected_option && <ChevronRight size={16} />}
               </button>
             )}
           </div>

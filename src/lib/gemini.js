@@ -356,11 +356,12 @@ CORE PHILOSOPHY & EXAMINER RULES:
    Option E MUST be strictly:
    {"en": "None of the above / More than one of the above", "hi": "उपर्युक्त में से कोई नहीं / उपर्युक्त में से एक से अधिक"}
    - Option E can be the correct answer if appropriate.` : `- Provide exactly 4 options (A, B, C, D) with distinct plausible choices.`}
-5. QUESTION FORMAT MIX:
-   ${questionMix === 'statements' ? '- Use Multi-statement format: "Consider the following statements... 1, 2, 3... Which of the statements given above is/are correct? (A) 1 only (B) 2 only (C) 1 and 2 (D) Neither 1 nor 2"' :
-   questionMix === 'assertion_reason' ? '- Use Assertion-Reason format: "Assertion (A): ... Reason (R): ... Codes: (A) Both A and R are true and R is the correct explanation of A..."' :
+5. QUESTION FORMAT MIX & CONCISENESS:
+   ${questionMix === 'statements' ? '- Use Multi-statement format: "Consider the following statements... 1, 2, 3... Which of the statements given above is/are correct?"' :
+   questionMix === 'assertion_reason' ? '- Use Assertion-Reason format: "Assertion (A): ... | Reason (R): ... | Choose the correct code:"' :
    questionMix === 'match_columns' ? '- Use Match the Following: "Match List-I with List-II and select the correct answer using the codes given below..."' :
-   '- Create a rich mix of Multi-Statement evaluation ("कथनों पर विचार कीजिए"), Assertion-Reason, and analytical single questions.'}
+   '- Keep Statement + Matching questions combined at 10-15% (max 50% only if essential), and make the rest crisp, high-cognition direct MCQs. Interleave types (max 2 consecutive same-type). Keep stems concise (1-3 short lines).'}
+   - NEVER embed options ("A) ... B) ... C) ... D) ...") inside "question_text" or "question_text_hi". Options belong ONLY in the "options" array.
 6. DISTRACTOR (TRAP) ENGINEERING:
    - The incorrect options must be realistic traps that test student vigilance against common misconceptions, near-miss years, swapped terms, or partial truths.
    - For each incorrect option, include a brief note in "distractor_notes" explaining why an aspirant might mistakenly choose it and why it is wrong.
@@ -459,9 +460,12 @@ Ensure all ${count} questions are deep, rigorous, authentically phrased, and for
         throw new Error('AI failed to format questions as a valid JSON array.');
       }
 
-      // Attach chapter_id if provided
+      // Guard: strip any accidentally embedded A) B) C) D) options from stems and attach chapter_id
+      const embeddedOptPattern = /\n*\s*A\)\s+[^\n]+(?:\n|\s)+B\)\s+[^\n]+(?:\n|\s)+C\)\s+[^\n]+(?:\n|\s)+D\)\s+[^\n]+(?:\n|\s)*(?:E\)\s+[^\n]+)?\s*$/is;
       return questions.map((q) => ({
         ...q,
+        question_text: typeof q.question_text === 'string' ? q.question_text.replace(embeddedOptPattern, '').trim() : q.question_text,
+        question_text_hi: typeof q.question_text_hi === 'string' ? q.question_text_hi.replace(embeddedOptPattern, '').trim() : q.question_text_hi,
         chapter_id: chapterId || null,
         status: 'published',
         usage_scope: 'both'

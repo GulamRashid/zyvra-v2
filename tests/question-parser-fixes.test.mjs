@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseStatementQuestion, stripEmbeddedOptions } from '../src/lib/question-parser.js';
+
+test('stripEmbeddedOptions removes trailing A/B/C/D options from bilingual/Hindi stems', () => {
+  const raw = `ऋग्वैदिक सूक्तों में स्तुति किए गए देवताओं के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:
+
+1. अग्नि को अग्नि के देवता के रूप में पूजा जाता था।
+2. इंद्र युद्ध के प्रमुख देवता थे।
+
+उपर्युक्त कथनों में से कौन-से सही हैं?
+
+A) केवल 1 और 2
+B) केवल 2 और 3
+C) केवल 1 और 3
+D) 1, 2 और 3`;
+
+  const cleaned = stripEmbeddedOptions(raw);
+  assert.ok(!cleaned.includes('A) केवल'), 'should strip embedded options');
+  assert.ok(cleaned.includes('उपर्युक्त कथनों में से कौन-से सही हैं?'), 'should preserve question postamble');
+});
+
+test('parseStatementQuestion does not split intro sentence on अभिकथन (A) or कारण (R) without colon', () => {
+  const arStem = `नीचे दो कथन दिए गए हैं, एक को अभिकथन (A) और दूसरे को कारण (R) कहा गया है:
+अभिकथन (A): ऋग्वेद में 'ऋत' (Rta) ब्रह्मांडीय व्यवस्था को दर्शाता है।
+कारण (R): वरुण देवता को 'ऋतस्य गोपा' कहा जाता था।
+नीचे दिए गए कूट का प्रयोग कर सही उत्तर चुनिए:`;
+
+  const parsed = parseStatementQuestion(arStem);
+  assert.ok(parsed, 'should parse AR statements');
+  assert.equal(parsed.statements.length, 2, 'should only have 2 statements (A and R), not split intro');
+  assert.equal(parsed.preamble, 'नीचे दो कथन दिए गए हैं, एक को अभिकथन (A) और दूसरे को कारण (R) कहा गया है');
+  assert.equal(parsed.statements[0].badge, 'अभिकथन (A):');
+  assert.equal(parsed.statements[1].badge, 'कारण (R):');
+});
+
+test('parseStatementQuestion does not split mid-sentence "के कारण" into a कारण badge', () => {
+  const stem = `हिमालयी पर्वतीय पारिस्थितिकी तंत्र की भू-पर्यावरणीय संवेदनशीलता के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:
+1. एक युवा वलित पर्वत श्रृंखला होने के कारण हिमालय विवर्तनिक रूप से अत्यधिक सक्रिय है।
+2. ग्लोबल वार्मिंग के कारण हिमनदों के तेजी से पिघलने से GLOF का खतरा पैदा होता है।
+3. गहरी जड़ों वाली वनस्पति बाढ़ के खतरे को पूरी तरह समाप्त कर देती है।
+उपर्युक्त कथनों में से कौन-से सही हैं?`;
+
+  const parsed = parseStatementQuestion(stem);
+  assert.ok(parsed, 'should parse 3 numbered statements');
+  assert.equal(parsed.statements.length, 3, 'should have exactly 3 statements');
+  assert.ok(parsed.statements[0].text.includes('होने के कारण हिमालय'), 'statement 1 should remain intact');
+  assert.ok(parsed.statements[1].text.includes('ग्लोबल वार्मिंग के कारण हिमनदों'), 'statement 2 should remain intact');
+});
