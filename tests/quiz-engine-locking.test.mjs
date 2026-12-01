@@ -4,6 +4,8 @@ import {
   normalizeCorrectAnswer,
   normalizeOptionKey,
   isQuestionLocked,
+  getQuestionPaletteCounts,
+  normalizeQuizTheme,
   resolveOptionEvaluationState,
   mergeLockedAnswers,
   extractLocalizedExplanation,
@@ -16,6 +18,46 @@ import {
   normalizeRemainingSeconds,
   withTimeout
 } from '../src/lib/examAttempt.js';
+
+test('Quiz reading theme accepts only supported modes and safely defaults invalid values', () => {
+  assert.equal(normalizeQuizTheme('dark'), 'dark');
+  assert.equal(normalizeQuizTheme('sepia'), 'sepia');
+  assert.equal(normalizeQuizTheme('light'), 'light');
+  assert.equal(normalizeQuizTheme('invalid'), 'light');
+  assert.equal(normalizeQuizTheme(null), 'light');
+});
+
+test('Question palette counts match the selected subject and its answer/review filters', () => {
+  const questions = [
+    { id: 'math-1', subject: 'Math' },
+    { id: 'math-2', section: 'Math' },
+    { id: 'science-1', subject: 'Science' }
+  ];
+  const responses = {
+    'math-1': { selected_option: 'B', marked_for_review: true },
+    'math-2': { marked_for_review: true },
+    'science-1': { selected_option: 'A' }
+  };
+
+  assert.deepEqual(getQuestionPaletteCounts(questions, responses, 'Math'), {
+    total: 2,
+    answered: 1,
+    unanswered: 1,
+    marked: 2
+  });
+  assert.deepEqual(getQuestionPaletteCounts(questions, responses), {
+    total: 3,
+    answered: 2,
+    unanswered: 1,
+    marked: 2
+  });
+  assert.deepEqual(getQuestionPaletteCounts(questions, responses, 'History'), {
+    total: 0,
+    answered: 0,
+    unanswered: 0,
+    marked: 0
+  });
+});
 
 test('Hindi explanation selection never silently falls back to English', () => {
   assert.equal(extractLocalizedExplanation('This explanation is only in English.', 'hi'), '');

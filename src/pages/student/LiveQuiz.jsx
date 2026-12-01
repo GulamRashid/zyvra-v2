@@ -40,11 +40,13 @@ import {
   extractLocalizedDistractorNote,
   extractLocalizedExplanation,
   getOptionEntries,
+  getQuestionPaletteCounts,
   getQuestionText,
   hasDevanagari,
   hasLatin,
   normalizeCorrectAnswer,
   normalizeOptionKey,
+  normalizeQuizTheme,
   normalizeRpcObject,
   sanitizeLiveQuestion,
   unwrapRpcPayload
@@ -496,16 +498,15 @@ export default function LiveQuiz() {
   const hasWarned1MinRef = useRef(false);
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('ALL');
   const [quizTheme, setQuizTheme] = useState(() => {
-    try { return localStorage.getItem('zyvra_quiz_theme') || 'light'; } catch { return 'light'; }
+    try { return normalizeQuizTheme(localStorage.getItem('zyvra_quiz_theme')); } catch { return 'light'; }
   });
   const [focusWidth, setFocusWidth] = useState(false);
   const cycleQuizTheme = () => {
-    setQuizTheme((prev) => {
-      const next = prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light';
-      try { localStorage.setItem('zyvra_quiz_theme', next); } catch {}
-      return next;
-    });
+    setQuizTheme((prev) => (prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light'));
   };
+  useEffect(() => {
+    try { localStorage.setItem('zyvra_quiz_theme', quizTheme); } catch {}
+  }, [quizTheme]);
   const [timeExpired, setTimeExpired] = useState(false);
   const [language, setLanguage] = useState('en');
   const [translatedData, setTranslatedData] = useState({});
@@ -520,6 +521,12 @@ export default function LiveQuiz() {
   const paletteGridRef = useRef(null);
   const paletteOpenerRef = useRef(null);
   const paletteWasOpenRef = useRef(false);
+
+  useEffect(() => {
+    setPaletteFilter('all');
+    setSelectedSubjectFilter('ALL');
+    setPaletteOpen(false);
+  }, [testId]);
 
   useEffect(() => {
     if (!overflowOpen) return undefined;
@@ -1914,6 +1921,10 @@ export default function LiveQuiz() {
 
   const attemptedCount = stats.totalAnswered;
   const markedCount = stats.markedOnly + stats.answeredAndMarked;
+  const paletteCounts = useMemo(
+    () => getQuestionPaletteCounts(questions, responses, selectedSubjectFilter),
+    [questions, responses, selectedSubjectFilter]
+  );
 
   const answer = async (option) => {
     if (!question?.id || !option || submitting || pausing) return;
@@ -3150,7 +3161,7 @@ export default function LiveQuiz() {
                 } else if (isWrongImmediate) {
                   badgeClasses = 'bg-rose-600 border border-rose-500 text-white font-black shadow-sm';
                 } else if (hasAnswer) {
-                  badgeClasses = 'bg-[#22c55e] border border-[#22c55e] text-white font-black shadow-sm';
+                  badgeClasses = 'bg-[#047857] border border-[#047857] text-white font-black shadow-sm';
                 } else if (isVisited) {
                   badgeClasses = 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-600 border-slate-300 dark:text-slate-200 text-slate-700 font-bold';
                 }
@@ -3783,7 +3794,8 @@ export default function LiveQuiz() {
               <button
                 type="button"
                 onClick={() => setSelectedSubjectFilter('ALL')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors ${
+                aria-pressed={selectedSubjectFilter === 'ALL'}
+                className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                   selectedSubjectFilter === 'ALL'
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'dark:bg-slate-800 bg-slate-100 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -3796,7 +3808,8 @@ export default function LiveQuiz() {
                   key={subj}
                   type="button"
                   onClick={() => setSelectedSubjectFilter(subj)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors ${
+                  aria-pressed={selectedSubjectFilter === subj}
+                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                     selectedSubjectFilter === subj
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'dark:bg-slate-800 bg-slate-100 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -3809,55 +3822,64 @@ export default function LiveQuiz() {
           )}
 
           {/* Quick Palette Filter Tabs */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
+          <div className="quiz-palette-filter-bar grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
             <button
               type="button"
               onClick={() => setPaletteFilter('all')}
-              className={`py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap ${
+              aria-pressed={paletteFilter === 'all'}
+              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 paletteFilter === 'all'
                   ? 'bg-indigo-600 text-white font-black'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              {language === 'hi' ? 'सभी' : 'All'} ({questions.length})
+              {language === 'hi' ? 'सभी' : 'All'} ({paletteCounts.total})
             </button>
             <button
               type="button"
               onClick={() => setPaletteFilter('answered')}
-              className={`py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap ${
+              aria-pressed={paletteFilter === 'answered'}
+              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 paletteFilter === 'answered'
-                  ? 'bg-emerald-600 text-white font-black'
+                  ? 'bg-emerald-800 text-white font-black'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              {language === 'hi' ? 'उत्तर' : 'Ans'} ({attemptedCount})
+              {language === 'hi' ? 'उत्तर' : 'Ans'} ({paletteCounts.answered})
             </button>
             <button
               type="button"
               onClick={() => setPaletteFilter('unanswered')}
-              className={`py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap ${
+              aria-pressed={paletteFilter === 'unanswered'}
+              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 paletteFilter === 'unanswered'
-                  ? 'bg-rose-600 text-white font-black'
+                  ? 'bg-rose-700 text-white font-black'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              {language === 'hi' ? 'बाकी' : 'Unans'} ({questions.length - attemptedCount})
+              {language === 'hi' ? 'बाकी' : 'Unans'} ({paletteCounts.unanswered})
             </button>
             <button
               type="button"
               onClick={() => setPaletteFilter('marked')}
-              className={`py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap ${
+              aria-pressed={paletteFilter === 'marked'}
+              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 paletteFilter === 'marked'
-                  ? 'bg-purple-600 text-white font-black'
+                  ? 'bg-violet-800 text-white font-black'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
-              {language === 'hi' ? 'चिह्नित' : 'Marked'} ({markedCount})
+              {language === 'hi' ? 'चिह्नित' : 'Marked'} ({paletteCounts.marked})
             </button>
           </div>
 
           {/* Question Grid */}
           <div ref={paletteGridRef} className="palette-grid">
+            {(paletteFilter === 'all' ? paletteCounts.total : paletteCounts[paletteFilter]) === 0 && (
+              <p className="palette-empty-state" role="status">
+                {language === 'hi' ? 'इन फ़िल्टर से कोई प्रश्न नहीं मिला।' : 'No questions match these filters.'}
+              </p>
+            )}
             {questions.map((item, index) => {
               const qId = item.id;
               const response = responses[qId];
@@ -3893,7 +3915,7 @@ export default function LiveQuiz() {
                 stateClass = 'marked';
                 stateLabel = 'Marked for Review';
               } else if (isWrongImmediate) {
-                stateClass = 'answered !bg-rose-600 !border-rose-500 !text-white';
+                stateClass = 'answered !bg-rose-800 !border-rose-700 !text-white';
                 stateLabel = 'Incorrect';
               } else if (hasAnswer) {
                 stateClass = 'answered';

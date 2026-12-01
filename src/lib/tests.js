@@ -4,6 +4,32 @@ export const TEST_PATTERNS = [
   { value: 'bpsc-mandatory-e', label: 'BPSC Mandatory Option E Rule', optionCount: 5 }
 ];
 
+export function normalizeQuizTheme(theme) {
+  return ['light', 'sepia', 'dark'].includes(theme) ? theme : 'light';
+}
+
+export function getQuestionPaletteCounts(questions, responses, subjectFilter = 'ALL') {
+  const filteredQuestions = (Array.isArray(questions) ? questions : []).filter((question) => {
+    if (subjectFilter === 'ALL') return true;
+    return String(question?.subject || question?.section || '').trim() === subjectFilter;
+  });
+  let answered = 0;
+  let marked = 0;
+
+  filteredQuestions.forEach((question) => {
+    const response = responses?.[question?.id] || {};
+    if (response.selected_option) answered += 1;
+    if (response.marked_for_review) marked += 1;
+  });
+
+  return {
+    total: filteredQuestions.length,
+    answered,
+    unanswered: filteredQuestions.length - answered,
+    marked
+  };
+}
+
 export function normalizeRpcObject(data) {
   if (Array.isArray(data)) return data[0] || {};
   return data || {};
