@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowLeft, ArrowRight, BarChart3, Bookmark, BookOpen,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  CircleX, Clock3, Coins, Filter, Flame, Headphones, Lightbulb, MinusCircle, Pause, Play, Plus, Printer, RotateCcw, Share2, Sparkles, Square, Swords, Target, Trophy, Volume2, X
+  CircleX, Clock3, Coins, Filter, Flame, Headphones, Lightbulb, MinusCircle, Pause, Play, Plus, Printer, RefreshCw, RotateCcw, Share2, Sparkles, Square, Swords, Target, Trophy, Volume2, X
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -26,6 +26,9 @@ import {
   unwrapRpcPayload
 } from '../../lib/tests';
 import { playRealisticSpeech, preloadAudio, stopSpeech } from '../../lib/hybridVoicePlayer';
+import { withTimeout } from '../../lib/examAttempt';
+
+const RESULT_REQUEST_TIMEOUT_MS = 12000;
 
 const TOPIC_LABEL_MAP = {
   statement: 'Statement-Based Analysis',
@@ -443,13 +446,24 @@ export default function QuizResult() {
           ? 'मुफ्त सीमा समाप्त (5/5)। असीमित टेस्ट गलतियां सहेजने के लिए Toolbox में Pro अनलॉक करें!'
           : 'Free Limit Reached (5/5). Unlock Pro in Toolbox for unlimited mistake saves!'
       });
+    } else if (!res.success) {
+      setToastMessage({
+        type: 'warning',
+        text: language === 'hi'
+          ? 'नोटबुक में सेव नहीं हो सका। कृपया फिर प्रयास करें।'
+          : 'Could not save this item to the notebook. Please retry.'
+      });
     } else {
       setMistakeSavedIds((prev) => new Set([...prev, qId]));
       setToastMessage({
-        type: 'success',
-        text: language === 'hi'
-          ? '✓ गलती नोटबुक में जोड़ा गया! अंतराल पर दोहराने के लिए तैयार।'
-          : '✓ Saved to Mistake Notebook for Spaced Repetition!'
+        type: res.cloudSynced ? 'success' : 'warning',
+        text: res.cloudSynced
+          ? (language === 'hi'
+              ? '✓ गलती नोटबुक में जोड़ा गया! अंतराल पर दोहराने के लिए तैयार।'
+              : '✓ Saved to Mistake Notebook for Spaced Repetition!')
+          : (language === 'hi'
+              ? 'डिवाइस पर सेव हुआ; क्लाउड सिंक लंबित है।'
+              : 'Saved on this device; cloud sync is pending.')
       });
     }
   };
@@ -463,9 +477,13 @@ export default function QuizResult() {
       let answerRows = [];
 
       try {
-        const { data, error: rpcError } = await supabase.rpc('get_test_attempt_result', {
-          p_attempt_id: attemptId
-        });
+        const { data, error: rpcError } = await withTimeout(
+          supabase.rpc('get_test_attempt_result', {
+            p_attempt_id: attemptId
+          }),
+          RESULT_REQUEST_TIMEOUT_MS,
+          'Loading the test result timed out. Check your connection and retry.'
+        );
         if (rpcError) throw rpcError;
 
         const payload = unwrapRpcPayload(data);
@@ -474,11 +492,15 @@ export default function QuizResult() {
       } catch (rpcErr) {
         console.warn('get_test_attempt_result RPC error, attempting direct attempt fallback:', rpcErr);
         // Direct attempt query fallback for student accounts
-        const { data: directAttempt, error: attemptErr } = await supabase
-          .from('test_attempts')
-          .select('*, tests(*)')
-          .eq('id', attemptId)
-          .maybeSingle();
+        const { data: directAttempt, error: attemptErr } = await withTimeout(
+          supabase
+            .from('test_attempts')
+            .select('*, tests(*)')
+            .eq('id', attemptId)
+            .maybeSingle(),
+          RESULT_REQUEST_TIMEOUT_MS,
+          'Loading the saved attempt timed out. Check your connection and retry.'
+        );
 
         if (attemptErr || !directAttempt) {
           throw rpcErr || attemptErr || new Error('No result returned for this test attempt.');
@@ -504,6 +526,20 @@ export default function QuizResult() {
 
       if (!resultData || !Object.keys(resultData).length) {
         throw new Error('No result returned for this test attempt.');
+      }
+
+      if (resultData.test_id && !resultData.chapter_id) {
+        try {
+          const { data: testMeta, error: testMetaError } = await withTimeout(
+            supabase.from('tests').select('chapter_id').eq('id', resultData.test_id).maybeSingle(),
+            RESULT_REQUEST_TIMEOUT_MS,
+            'Loading chapter details timed out.'
+          );
+          if (testMetaError) throw testMetaError;
+          resultData.chapter_id = testMeta?.chapter_id || null;
+        } catch (testMetaError) {
+          console.warn('Unable to load result chapter details:', testMetaError);
+        }
       }
 
       answerRows =
@@ -557,20 +593,29 @@ export default function QuizResult() {
     setLoadingPeerStats(true);
     const fetchPeerStats = async () => {
       try {
-        const { data: rpcStats, error: rpcErr } = await supabase.rpc('get_test_peer_benchmarks', {
-          p_attempt_id: attemptId
-        });
+        const { data: rpcStats, error: rpcErr } = await withTimeout(
+          supabase.rpc('get_test_peer_benchmarks', {
+            p_attempt_id: attemptId
+          }),
+          RESULT_REQUEST_TIMEOUT_MS,
+          'Loading comparison data timed out.'
+        );
         if (!rpcErr && rpcStats) {
           if (active) setPeerStats(rpcStats);
           return;
         }
 
         // Direct table query fallback
-        const { data: attempts, error: fetchErr } = await supabase
-          .from('test_attempts')
-          .select('id, user_id, score, status, submitted_at, completed_at, created_at')
-          .eq('test_id', testId)
-          .in('status', ['submitted', 'completed', 'graded', 'finished']);
+        const { data: attempts, error: fetchErr } = await withTimeout(
+          supabase
+            .from('test_attempts')
+            .select('id, user_id, score, status, submitted_at, completed_at, created_at')
+            .eq('test_id', testId)
+            .in('status', ['submitted', 'completed', 'graded', 'finished']),
+          RESULT_REQUEST_TIMEOUT_MS,
+          'Loading comparison data timed out.'
+        );
+        if (fetchErr) throw fetchErr;
 
         if (!fetchErr && Array.isArray(attempts) && attempts.length > 0) {
           const userScore = Number(valueOf(scorecard, 'score', 'total_score', 'final_score')) || 0;
@@ -638,20 +683,48 @@ export default function QuizResult() {
 
     return { correctCount, incorrectCount, unattemptedCount };
   }, [solutions, scorecard, totalQuestions]);
+  const attemptedCount = stats.correctCount + stats.incorrectCount;
+  const accuracyPercentage = attemptedCount > 0
+    ? Math.round((stats.correctCount / attemptedCount) * 100)
+    : 0;
+  const negativeMarksDeducted = useMemo(() => {
+    if (Number.isFinite(Number(scorecard?.negative_marks_deducted))) {
+      return Number(scorecard.negative_marks_deducted);
+    }
+    if (!solutions.length || !solutions.some((item) => item?.marks_obtained !== null && item?.marks_obtained !== undefined)) {
+      return null;
+    }
+    return solutions.reduce((total, item) => {
+      const marks = Number(item?.marks_obtained);
+      return Number.isFinite(marks) && marks < 0 ? total + Math.abs(marks) : total;
+    }, 0);
+  }, [scorecard, solutions]);
 
   // Guesswork Risk Analyzer Report
   const guessworkReport = useMemo(() => {
     if (!guesses.size || !solutions.length) return null;
     let guessedCorrect = 0;
     let guessedIncorrect = 0;
+    let exactGainedMarks = 0;
+    let exactLostMarks = 0;
+    let hasExactMarkDetails = true;
 
     solutions.forEach((item, idx) => {
       const qId = String(item.question?.id || item.id || item.question_id || `q-${idx}`);
       if (!guesses.has(qId)) return;
 
       const status = resolveSolutionStatus(item);
-      if (status.isCorrect) guessedCorrect += 1;
-      else if (status.isIncorrect) guessedIncorrect += 1;
+      const marks = Number(item.marks_obtained);
+      if (item.marks_obtained === null || item.marks_obtained === undefined || !Number.isFinite(marks)) {
+        hasExactMarkDetails = false;
+      }
+      if (status.isCorrect) {
+        guessedCorrect += 1;
+        if (Number.isFinite(marks) && marks > 0) exactGainedMarks += marks;
+      } else if (status.isIncorrect) {
+        guessedIncorrect += 1;
+        if (Number.isFinite(marks) && marks < 0) exactLostMarks += Math.abs(marks);
+      }
     });
 
     const totalGuessed = guessedCorrect + guessedIncorrect;
@@ -659,8 +732,8 @@ export default function QuizResult() {
 
     const marksPerQuestion = totalMarks > 0 && totalQuestions > 0 ? totalMarks / totalQuestions : 1;
     const penaltyPerQuestion = marksPerQuestion / 3;
-    const gainedMarks = Math.round((guessedCorrect * marksPerQuestion + Number.EPSILON) * 10) / 10;
-    const lostMarks = Math.round((guessedIncorrect * penaltyPerQuestion + Number.EPSILON) * 10) / 10;
+    const gainedMarks = Math.round(((hasExactMarkDetails ? exactGainedMarks : guessedCorrect * marksPerQuestion) + Number.EPSILON) * 10) / 10;
+    const lostMarks = Math.round(((hasExactMarkDetails ? exactLostMarks : guessedIncorrect * penaltyPerQuestion) + Number.EPSILON) * 10) / 10;
     const netMarks = Math.round((gainedMarks - lostMarks + Number.EPSILON) * 10) / 10;
     const accuracy = Math.round((guessedCorrect / totalGuessed) * 100);
 
@@ -682,18 +755,43 @@ export default function QuizResult() {
         const qId = String(question.id || item.question_id || `q-${idx}`);
         const status = resolveSolutionStatus(item);
 
-        await saveMistakeToNotebook({
+        const saveResult = await saveMistakeToNotebook({
           userId: user.id,
           topic: question.subject || result?.title || 'Exam Revision',
           mistake: `Selected: Option ${status.chosenKey || 'None'}\nQ: ${(question.question_text || question.text || '').slice(0, 150)}`,
           correctAnswer: `Correct: Option ${status.correctKey || 'N/A'}\n${(item.explanation || '').slice(0, 150)}`,
           questionId: qId,
           testTitle: result?.test_title || 'Mock Test'
-        }).catch(() => {});
+        });
 
-        return qId;
+        return { qId, saveResult };
       })).then((savedIds) => {
-        setMistakeSavedIds((prev) => new Set([...prev, ...savedIds.filter(Boolean)]));
+        const saved = savedIds.filter(({ saveResult }) => saveResult.success);
+        const failed = savedIds.filter(({ saveResult }) => !saveResult.success);
+        const cloudPending = saved.filter(({ saveResult }) => !saveResult.cloudSynced && !saveResult.alreadySaved).length;
+        setMistakeSavedIds((prev) => new Set([...prev, ...saved.map(({ qId }) => qId)]));
+        if (failed.some(({ saveResult }) => saveResult.limitReached)) {
+          setToastMessage({
+            type: 'warning',
+            text: 'Some mistakes could not be added because the free notebook limit has been reached.'
+          });
+        } else if (failed.length > 0) {
+          setToastMessage({
+            type: 'warning',
+            text: 'Some mistakes could not be saved. Review them below and retry from the Mistake Notebook action.'
+          });
+        } else if (cloudPending > 0) {
+          setToastMessage({
+            type: 'warning',
+            text: `${saved.length} mistake${saved.length === 1 ? '' : 's'} saved on this device; cloud sync is pending.`
+          });
+        }
+      }).catch((saveError) => {
+        console.error('Automatic Mistake Notebook save failed:', saveError);
+        setToastMessage({
+          type: 'warning',
+          text: 'Mistake Notebook could not save your answers automatically. Retry from the review actions.'
+        });
       });
     }
   }, [solutions, user?.id, result]);
@@ -877,9 +975,14 @@ export default function QuizResult() {
           <AlertCircle size={28} className="mx-auto text-red-500 mb-2" />
           <h2 className="text-lg font-bold">Result Unavailable</h2>
           <p className="text-xs dark:text-slate-400 text-slate-600 mt-1 mb-4">{error}</p>
-          <Link to="/tests" replace className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5">
+          <div className="flex items-center justify-center gap-2">
+          <button type="button" onClick={() => navigate(0)} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 min-h-[44px]">
+            <RefreshCw size={14} /> Retry
+          </button>
+          <Link to="/tests" replace className="px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 min-h-[44px]">
             <ArrowLeft size={14} /> Back to Tests
           </Link>
+          </div>
         </div>
       </main>
     );
@@ -1262,6 +1365,31 @@ export default function QuizResult() {
                 </div>
                 <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.unattemptedCount}</div>
                 <div className="text-[9px] sm:text-[10px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'छोड़े गए' : 'Skipped'}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="p-3 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 text-center">
+                <div className="text-[10px] font-bold dark:text-slate-400 text-slate-500 uppercase">
+                  {appLanguage === 'hi' ? 'प्रयास की सटीकता' : 'Attempt Accuracy'}
+                </div>
+                <div className="mt-1 text-lg font-black dark:text-white text-slate-900">{accuracyPercentage}%</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {stats.correctCount} / {attemptedCount} {appLanguage === 'hi' ? 'प्रयास सही' : 'attempts correct'}
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 text-center">
+                <div className="text-[10px] font-bold dark:text-slate-400 text-slate-500 uppercase">
+                  {appLanguage === 'hi' ? 'नेगेटिव अंक कटे' : 'Negative Marks Deducted'}
+                </div>
+                <div className="mt-1 text-lg font-black text-rose-600 dark:text-rose-400">
+                  {negativeMarksDeducted === null ? '—' : `-${formatScore(negativeMarksDeducted)}`}
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {negativeMarksDeducted === null
+                    ? (appLanguage === 'hi' ? 'विवरण उपलब्ध नहीं' : 'Details unavailable')
+                    : (appLanguage === 'hi' ? 'गलत उत्तर व खाली दंड' : 'Wrong answers and blank penalties')}
+                </div>
               </div>
             </div>
 
@@ -2086,6 +2214,15 @@ export default function QuizResult() {
                     <span>{item.correct} of {item.total} Solved Correctly</span>
                     <span>{item.incorrect} Incorrect • {item.unattempted} Skipped</span>
                   </div>
+                  {item.accuracy < 60 && result?.chapter_id && (
+                    <Link
+                      to={`/syllabus?chapterId=${encodeURIComponent(result.chapter_id)}`}
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/25 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 transition-colors"
+                    >
+                      <BookOpen size={14} />
+                      {language === 'hi' ? 'सिलेबस ट्रैकर में रिवीजन खोलें' : 'Open chapter revision in Syllabus Tracker'}
+                    </Link>
+                  )}
                 </div>
               ))}
               {topicAnalysis.length === 0 && (

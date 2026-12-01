@@ -1,4 +1,7 @@
 import { supabase } from './supabase';
+import { withTimeout } from './examAttempt';
+
+const MISTAKE_SYNC_TIMEOUT_MS = 12000;
 
 export const FREE_MISTAKES_LIMIT = 5;
 export const FREE_FLASHCARDS_LIMIT = 10;
@@ -44,7 +47,7 @@ export function isQuestionInMistakeNotebook(userId, questionId) {
 
 /**
  * Save a question / mistake directly into the student's Mistake Notebook
- * Returns { success: boolean, count: number, limitReached: boolean, error?: string }
+ * Returns local-save and cloud-sync outcomes separately.
  */
 export async function saveMistakeToNotebook({
   userId,
@@ -63,7 +66,7 @@ export async function saveMistakeToNotebook({
   // Check if already saved
   const existingIdx = current.findIndex((item) => String(item.questionId || item.id) === String(questionId));
   if (existingIdx >= 0) {
-    return { success: true, count: current.length, alreadySaved: true };
+    return { success: true, count: current.length, alreadySaved: true, cloudSynced: false };
   }
 
   // Check freemium limit
@@ -94,9 +97,11 @@ export async function saveMistakeToNotebook({
 
   const updated = [newEntry, ...current];
 
+  let localSaved = false;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(key, JSON.stringify(updated));
+      localSaved = true;
       if (typeof window.CustomEvent === 'function') {
         window.dispatchEvent(new window.CustomEvent('zyvra:mistakes-updated', { detail: { mistakes: updated } }));
       }
@@ -105,30 +110,51 @@ export async function saveMistakeToNotebook({
     console.warn('Local storage write failed for mistake notebook:', err);
   }
 
+  let cloudSynced = false;
+  let syncError = null;
   // Cloud sync if authenticated
   if (userId && supabase) {
     try {
-      const { data: row } = await supabase
-        .from('student_toolbox_data')
-        .select('data')
-        .eq('user_id', userId)
-        .maybeSingle();
+      const { data: row, error: readError } = await withTimeout(
+        supabase
+          .from('student_toolbox_data')
+          .select('data')
+          .eq('user_id', userId)
+          .maybeSingle(),
+        MISTAKE_SYNC_TIMEOUT_MS,
+        'Reading the Mistake Notebook timed out.'
+      );
+      if (readError) throw readError;
 
       const existingData = row?.data && typeof row.data === 'object' ? row.data : {};
-      await supabase
-        .from('student_toolbox_data')
-        .upsert(
-          {
-            user_id: userId,
-            data: { ...existingData, mistakes: updated },
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: 'user_id' }
-        );
+      const { error: writeError } = await withTimeout(
+        supabase
+          .from('student_toolbox_data')
+          .upsert(
+            {
+              user_id: userId,
+              data: { ...existingData, mistakes: updated },
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: 'user_id' }
+          ),
+        MISTAKE_SYNC_TIMEOUT_MS,
+        'Writing the Mistake Notebook timed out.'
+      );
+      if (writeError) throw writeError;
+      cloudSynced = true;
     } catch (syncErr) {
       console.warn('Cloud sync error saving mistake:', syncErr);
+      syncError = syncErr;
     }
   }
 
-  return { success: true, count: updated.length, limitReached: false };
+  return {
+    success: localSaved || cloudSynced,
+    count: updated.length,
+    limitReached: false,
+    localSaved,
+    cloudSynced,
+    error: syncError?.message || null
+  };
 }

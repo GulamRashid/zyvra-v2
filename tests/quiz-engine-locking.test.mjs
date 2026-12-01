@@ -9,6 +9,11 @@ import {
   extractLocalizedExplanation,
   extractLocalizedDistractorNote
 } from '../src/lib/tests.js';
+import {
+  createMonotonicDeadline,
+  getRemainingSeconds,
+  withTimeout
+} from '../src/lib/examAttempt.js';
 
 test('Hindi explanation selection never silently falls back to English', () => {
   assert.equal(extractLocalizedExplanation('This explanation is only in English.', 'hi'), '');
@@ -289,4 +294,23 @@ test('Language Switching: Language change does not modify locked answers', () =>
   // Student switches back to English
   currentLanguage = 'en';
   assert.equal(responses['q-1'].selected_option, 'B');
+});
+
+test('Exam timer uses a monotonic deadline and is independent of wall-clock changes', () => {
+  const deadline = createMonotonicDeadline(90, 5000);
+
+  assert.equal(getRemainingSeconds(deadline, 5000), 90);
+  assert.equal(getRemainingSeconds(deadline, 6500), 89);
+  assert.equal(getRemainingSeconds(deadline, 95001), 0);
+});
+
+test('Exam requests reject with a clear timeout instead of waiting indefinitely', async () => {
+  let aborted = false;
+  await assert.rejects(
+    withTimeout(new Promise(() => {}), 5, 'Exam request timed out.', () => {
+      aborted = true;
+    }),
+    /Exam request timed out\./
+  );
+  assert.equal(aborted, true);
 });

@@ -15,7 +15,7 @@ import {
   Sparkles,
   X
 } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import useSyllabusProgress from '../../hooks/useSyllabusProgress';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { SYLLABUS_STATUS } from '../../lib/syllabusProgress';
@@ -69,6 +69,7 @@ function getStatusMeta(status, isComingSoon, language) {
 export default function SyllabusTracker() {
   const { examSlug } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { language } = useThemeLanguage();
   const hi = language === 'hi';
   const { exams, loading, error, refresh } = useSyllabusProgress();
@@ -77,6 +78,7 @@ export default function SyllabusTracker() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedSubjects, setExpandedSubjects] = useState({});
+  const targetChapterId = searchParams.get('chapterId');
 
   useEffect(() => {
     if (examSlug) {
@@ -109,6 +111,18 @@ export default function SyllabusTracker() {
       return target ? { [target.id]: true } : {};
     });
   }, [activeExam]);
+
+  useEffect(() => {
+    if (!activeExam || !targetChapterId) return;
+    for (const subject of activeExam.subjects) {
+      const chapter = subject.chapters.find((item) => String(item.chapterId) === String(targetChapterId));
+      if (!chapter) continue;
+      setSearchQuery(chapter.title || '');
+      setStatusFilter('all');
+      setExpandedSubjects((prev) => ({ ...prev, [subject.id]: true }));
+      break;
+    }
+  }, [activeExam, targetChapterId]);
 
   const firstPlayableChapter = useMemo(() => {
     if (!activeExam) return null;

@@ -51,6 +51,12 @@ import {
 } from '../../lib/tests';
 import { translateText } from '../../lib/translator';
 import { recordStudyActivity } from '../../lib/streak';
+import {
+  createMonotonicDeadline,
+  getMonotonicNow,
+  getRemainingSeconds,
+  withTimeout
+} from '../../lib/examAttempt';
 
 const SUBMIT_MODAL_STRINGS = {
   en: {
@@ -69,7 +75,9 @@ const SUBMIT_MODAL_STRINGS = {
     submittingBtn: 'Submitting…',
     unansweredWarning: 'You have {count} unanswered question(s). Are you sure you want to submit?',
     offlineBanner: 'Offline Mode: Your selections are saved locally on this device. Cloud sync will automatically resume when internet reconnects.',
-    onlineToast: 'Back online! Your progress has been automatically synced to the cloud.'
+    onlineToast: 'Back online! Your progress has been automatically synced to the cloud.',
+    syncFailed: 'Your answers are saved on this device, but cloud sync failed.',
+    retrySync: 'Retry sync'
   },
   hi: {
     title: 'टेस्ट सबमिशन की पुष्टि',
@@ -87,12 +95,16 @@ const SUBMIT_MODAL_STRINGS = {
     submittingBtn: 'सबमिट हो रहा है…',
     unansweredWarning: 'आपके {count} प्रश्न अनुत्तरित हैं। क्या आप वाकई सबमिट करना चाहते हैं?',
     offlineBanner: 'ऑफलाइन मोड: आपके उत्तर इस डिवाइस पर सुरक्षित हैं। इंटरनेट पुनः कनेक्ट होने पर यह अपने आप सिंक हो जाएंगे।',
-    onlineToast: 'इंटरनेट पुनः कनेक्ट हुआ! आपकी प्रगति सर्वर पर सिंक हो गई है।'
+    onlineToast: 'इंटरनेट पुनः कनेक्ट हुआ! आपकी प्रगति सर्वर पर सिंक हो गई है।',
+    syncFailed: 'आपके उत्तर इस डिवाइस पर सुरक्षित हैं, लेकिन क्लाउड सिंक विफल हुआ।',
+    retrySync: 'फिर सिंक करें'
   }
 };
 
 const pendingAttemptStarts = new Map();
 const QUIZ_CACHE_VERSION = 1;
+const QUIZ_REQUEST_TIMEOUT_MS = 12000;
+const PROGRESS_REQUEST_TIMEOUT_MS = 10000;
 
 function getQuizCacheKey(userId, testId) {
   return `zyvra-quiz-cache-${userId}-${testId}`;
@@ -147,10 +159,6 @@ function startAttemptOnce(supabase, testId, userId) {
   pendingAttemptStarts.set(key, request);
   request.then(() => pendingAttemptStarts.delete(key), () => pendingAttemptStarts.delete(key));
   return request;
-}
-
-function getRemaining(deadline) {
-  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 
 function getStoredHindi(value) {
@@ -350,6 +358,7 @@ export default function LiveQuiz() {
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [declared, setDeclared] = useState(false);
   const [startingTest, setStartingTest] = useState(false);
+  const [resumingAttempt, setResumingAttempt] = useState(false);
   const [testPhase, setTestPhase] = useState('loading'); // 'loading' | 'instructions' | 'resume_prompt' | 'active'
 
   const [toast, setToast] = useState('');
@@ -363,6 +372,12 @@ export default function LiveQuiz() {
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [showOnlineToast, setShowOnlineToast] = useState(false);
   const saveProgressSnapshotRef = useRef();
+  const latestSnapshotRef = useRef(null);
+  const submitRef = useRef();
+  const retrySubmitOnReconnectRef = useRef(false);
+  const cloudSyncChainRef = useRef(Promise.resolve());
+  const cloudSyncRevisionRef = useRef(0);
+  const [progressSyncState, setProgressSyncState] = useState('idle');
   const activeModalsRef = useRef({});
   activeModalsRef.current = {
     paletteOpen,
@@ -428,12 +443,20 @@ export default function LiveQuiz() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
-      setShowOnlineToast(true);
       if (typeof saveProgressSnapshotRef.current === 'function') {
-        saveProgressSnapshotRef.current({ status: 'in_progress' }, 'immediate');
+        const syncStatus = stateRef.current.testPhase === 'active' ? 'in_progress' : 'paused';
+        Promise.resolve(saveProgressSnapshotRef.current({ status: syncStatus }, 'immediate'))
+          .then((result) => {
+            if (result?.synced) {
+              setShowOnlineToast(true);
+              if (onlineToastTimerRef.current) clearTimeout(onlineToastTimerRef.current);
+              onlineToastTimerRef.current = setTimeout(() => setShowOnlineToast(false), 4500);
+            }
+          });
       }
-      if (onlineToastTimerRef.current) clearTimeout(onlineToastTimerRef.current);
-      onlineToastTimerRef.current = setTimeout(() => setShowOnlineToast(false), 4500);
+      if (retrySubmitOnReconnectRef.current) {
+        window.setTimeout(() => submitRef.current?.(true), 0);
+      }
     };
     const handleOffline = () => {
       setIsOnline(false);
@@ -637,6 +660,7 @@ export default function LiveQuiz() {
     const resp = overrides.responses ?? cur.responses;
     const currIdx = overrides.currentIndex ?? cur.currentIndex;
     const remSecs = overrides.remaining ?? cur.remaining;
+    const status = overrides.status || (cur.testPhase === 'active' ? 'in_progress' : 'paused');
     const lang = overrides.language ?? cur.language;
     const dropoffEvents = overrides.dropoffEvents ?? cur.dropoffEvents ?? dropoffEventsRef.current;
     const visitedArr = overrides.visited
@@ -660,7 +684,7 @@ export default function LiveQuiz() {
       attemptId: activeAttId,
       testId: tId,
       userId: uid,
-      status: overrides.status || 'paused',
+      status,
       currentIndex: currIdx,
       answers: answersMap,
       responses: resp,
@@ -673,6 +697,7 @@ export default function LiveQuiz() {
       language: lang,
       updatedAt: new Date().toISOString()
     };
+    latestSnapshotRef.current = snapshot;
 
     // 1. Instant synchronous dual localStorage persistence (0ms overhead)
     try {
@@ -687,42 +712,94 @@ export default function LiveQuiz() {
 
     // 2. Supabase Cloud Sync (Immediate on pause/unload, debounced during rapid question selection)
     if (syncCloud && supabase && activeAttId) {
-      const isImmediate = overrides.status === 'paused' || syncCloud === 'immediate';
+      const isImmediate = status === 'paused' || syncCloud === 'immediate';
+      const revision = ++cloudSyncRevisionRef.current;
+      const performCloudSync = async () => {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setProgressSyncState('pending');
+          return { synced: false, offline: true };
+        }
 
-      const performCloudSync = () => {
         const cloudPayload = {
-          status: overrides.status || 'paused',
+          status,
           remaining_seconds: remSecs,
           current_question_index: currIdx,
           state_json: snapshot,
           updated_at: new Date().toISOString()
         };
-        if (overrides.status === 'paused') {
+        if (status === 'paused') {
           cloudPayload.paused_at = new Date().toISOString();
         }
-        supabase
-          .rpc('save_test_attempt_progress', {
-            p_attempt_id: activeAttId,
-            p_status: cloudPayload.status,
-            p_remaining_seconds: cloudPayload.remaining_seconds,
-            p_current_question_index: cloudPayload.current_question_index,
-            p_state_json: cloudPayload.state_json,
-            p_violation_count: snapshot.violationCount
-          })
-          .then(({ error: syncErr }) => {
-            if (syncErr) {
-              console.warn('Database attempt update error:', syncErr?.message || syncErr);
+
+        setProgressSyncState('syncing');
+        let lastError = null;
+        for (let retry = 0; retry < 3; retry += 1) {
+          try {
+            const requestStartedAt = getMonotonicNow();
+            const requestController = new globalThis.AbortController();
+            const { data, error: syncError } = await withTimeout(
+              supabase.rpc('save_test_attempt_progress', {
+                  p_attempt_id: activeAttId,
+                  p_status: cloudPayload.status,
+                  p_remaining_seconds: cloudPayload.remaining_seconds,
+                  p_current_question_index: cloudPayload.current_question_index,
+                  p_state_json: cloudPayload.state_json,
+                  p_violation_count: snapshot.violationCount
+                })
+                .abortSignal(requestController.signal),
+              PROGRESS_REQUEST_TIMEOUT_MS,
+              'Progress sync timed out. Your latest answers remain saved on this device.',
+              () => requestController.abort()
+            );
+            if (syncError) throw syncError;
+
+            const serverProgress = normalizeRpcObject(data);
+            const serverRemaining = Number(serverProgress.remaining_seconds);
+            if (!Number.isFinite(serverRemaining) || serverRemaining < 0) {
+              throw new Error('The server did not return valid remaining time for this attempt.');
             }
-          })
-          .catch((e) => console.warn('Cloud sync error:', e));
+            const adjustedRemaining = Math.max(0, serverRemaining - ((getMonotonicNow() - requestStartedAt) / 1000));
+            stateRef.current.remaining = adjustedRemaining;
+            setRemaining(Math.ceil(adjustedRemaining));
+            if (cloudPayload.status === 'in_progress') {
+              setDeadline(createMonotonicDeadline(adjustedRemaining));
+            }
+
+            if (revision === cloudSyncRevisionRef.current) {
+              setProgressSyncState('synced');
+            }
+            return { synced: true, remainingSeconds: adjustedRemaining };
+          } catch (syncError) {
+            lastError = syncError;
+            if (retry < 2) {
+              await new Promise((resolve) => setTimeout(resolve, 500 * (retry + 1)));
+            }
+          }
+        }
+
+        console.warn('Cloud progress sync failed:', lastError);
+        if (revision === cloudSyncRevisionRef.current) {
+          setProgressSyncState('error');
+        }
+        return { synced: false, error: lastError };
       };
 
       if (isImmediate) {
         if (cloudSyncTimeoutRef.current) clearTimeout(cloudSyncTimeoutRef.current);
-        performCloudSync();
+        const queuedSync = cloudSyncChainRef.current
+          .catch(() => undefined)
+          .then(performCloudSync);
+        cloudSyncChainRef.current = queuedSync;
+        return queuedSync;
       } else {
         if (cloudSyncTimeoutRef.current) clearTimeout(cloudSyncTimeoutRef.current);
-        cloudSyncTimeoutRef.current = setTimeout(performCloudSync, 1800);
+        setProgressSyncState('pending');
+        cloudSyncTimeoutRef.current = setTimeout(() => {
+          const queuedSync = cloudSyncChainRef.current
+            .catch(() => undefined)
+            .then(performCloudSync);
+          cloudSyncChainRef.current = queuedSync;
+        }, 1800);
       }
     }
 
@@ -730,7 +807,33 @@ export default function LiveQuiz() {
   }, [supabase]);
   saveProgressSnapshotRef.current = saveProgressSnapshot;
 
-  const recordDropoffEvent = useCallback((type, details = {}) => {
+  const retryProgressSync = useCallback(async () => {
+    const status = stateRef.current.testPhase === 'active' ? 'in_progress' : 'paused';
+    const result = await saveProgressSnapshot({ status }, 'immediate');
+    if (result?.synced) {
+      setProgressSyncState('synced');
+    }
+  }, [saveProgressSnapshot]);
+
+  const progressSyncBanner = (
+    <>
+      {progressSyncState === 'syncing' && (
+        <div className="px-4 py-2 text-xs font-semibold text-center bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200">
+          {language === 'hi' ? 'आपकी प्रगति सुरक्षित की जा रही है…' : 'Saving your progress…'}
+        </div>
+      )}
+      {progressSyncState === 'error' && (
+        <div className="px-4 py-2 text-xs font-semibold text-center bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200 flex items-center justify-center gap-3">
+          <span>{language === 'hi' ? 'उत्तर इस डिवाइस पर सुरक्षित हैं; क्लाउड सिंक विफल हुआ।' : 'Answers are saved on this device, but cloud sync failed.'}</span>
+          <button type="button" className="underline min-h-[44px] px-2" onClick={retryProgressSync}>
+            {language === 'hi' ? 'फिर प्रयास करें' : 'Retry sync'}
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  const recordDropoffEvent = useCallback((type, details = {}, syncCloud = true) => {
     const cur = stateRef.current;
     if (!cur.userId || !cur.testId || !cur.attemptId) return null;
     const currentQuestion = questions[cur.currentIndex];
@@ -746,7 +849,20 @@ export default function LiveQuiz() {
     const nextEvents = [...dropoffEventsRef.current, event].slice(-50);
     dropoffEventsRef.current = nextEvents;
     stateRef.current.dropoffEvents = nextEvents;
-    return saveProgressSnapshot({ status: 'paused', dropoffEvents: nextEvents }, true);
+    const latest = latestSnapshotRef.current;
+    return saveProgressSnapshot({
+      ...(latest ? {
+        responses: latest.responses,
+        currentIndex: latest.currentIndex,
+        remaining: latest.remainingSeconds,
+        language: latest.language,
+        visited: latest.visited,
+        violationCount: latest.violationCount,
+        timeSpent: latest.timeSpent
+      } : {}),
+      status: type === 'pause' ? 'paused' : 'in_progress',
+      dropoffEvents: nextEvents
+    }, syncCloud ? 'immediate' : false);
   }, [questions, saveProgressSnapshot]);
 
   // Track visited questions automatically
@@ -790,24 +906,29 @@ export default function LiveQuiz() {
 
       // 1. Concurrently fetch test metadata, question count, and latest attempt in parallel
       try {
-        const [testResult, countResult, attemptResult] = await Promise.all([
-          supabase
-            .from('tests')
-            .select('id,title,chapter_id,instructions,pattern,duration_minutes,attempt_limit,positive_marks,negative_marks,mandatory_option_e_penalty,coin_reward_enabled,solution_mode,status')
-            .eq('id', testId)
-            .maybeSingle(),
-          supabase
-            .rpc('get_published_test_question_counts', { p_test_ids: [testId] }),
-          supabase
-            .from('test_attempts')
-            .select('id, test_id, user_id, status, started_at, completed_at, remaining_seconds, current_question_index, state_json, paused_at, created_at, updated_at')
-            .eq('user_id', user.id)
-            .eq('test_id', testId)
-            .order('created_at', { ascending: false })
-            .limit(1)
-        ]);
+        const [testResult, countResult, attemptResult] = await withTimeout(
+          Promise.all([
+            supabase
+              .from('tests')
+              .select('id,title,chapter_id,instructions,pattern,duration_minutes,attempt_limit,positive_marks,negative_marks,mandatory_option_e_penalty,coin_reward_enabled,solution_mode,status')
+              .eq('id', testId)
+              .maybeSingle(),
+            supabase
+              .rpc('get_published_test_question_counts', { p_test_ids: [testId] }),
+            supabase
+              .from('test_attempts')
+              .select('id, test_id, user_id, status, started_at, completed_at, remaining_seconds, current_question_index, state_json, paused_at, created_at, updated_at')
+              .eq('user_id', user.id)
+              .eq('test_id', testId)
+              .order('created_at', { ascending: false })
+              .limit(1)
+          ]),
+          QUIZ_REQUEST_TIMEOUT_MS,
+          'Loading the test timed out. Check your connection and retry.'
+        );
 
         if (testResult.error && !cachedQuiz?.test) throw testResult.error;
+        if (attemptResult.error && !cachedQuiz?.test) throw attemptResult.error;
         testData = testResult.data || cachedQuiz?.test;
         const rpcCountRow = Array.isArray(countResult?.data) ? countResult.data[0] : countResult?.data;
         totalCount = Number(rpcCountRow?.question_count ?? testData?.question_count ?? 0) || 0;
@@ -837,7 +958,7 @@ export default function LiveQuiz() {
       const isAttemptCompleted = Boolean(
         latestAttempt && (
           latestAttempt.completed_at ||
-          ['completed', 'submitted'].includes(String(latestAttempt.status || '').toLowerCase())
+          ['completed', 'submitted', 'graded', 'finished'].includes(String(latestAttempt.status || '').toLowerCase())
         )
       );
 
@@ -876,8 +997,7 @@ export default function LiveQuiz() {
             || localStorage.getItem(`zyvra-paused-attempt-${user.id}-${testId}`);
           if (rawLocal) {
             const parsed = JSON.parse(rawLocal);
-            const matchesCompleted = isAttemptCompleted && parsed?.attemptId && latestAttempt?.id && parsed.attemptId === latestAttempt.id;
-            if (matchesCompleted) {
+            if (isAttemptCompleted) {
               localStorage.removeItem(`zyvra_test_progress_${user.id}_${testId}`);
               localStorage.removeItem(`zyvra-paused-attempt-${user.id}-${testId}`);
             } else {
@@ -887,7 +1007,7 @@ export default function LiveQuiz() {
         } catch { /* fullscreen ignore */ }
       }
 
-      const validCachedAttemptId = (!isReattempt && !(isAttemptCompleted && cachedQuiz?.attemptId === latestAttempt?.id))
+      const validCachedAttemptId = (!isReattempt && !isAttemptCompleted)
         ? cachedQuiz?.attemptId
         : null;
 
@@ -900,10 +1020,14 @@ export default function LiveQuiz() {
         const activeAttemptId = dbIncomplete?.id || localSnapshot?.attemptId || validCachedAttemptId;
         let safeQuestions = [];
         try {
-          const { data: questionData, error: questionError } = await supabase.rpc('get_live_test_questions', {
-            p_test_id: testId,
-            p_attempt_id: activeAttemptId
-          });
+          const { data: questionData, error: questionError } = await withTimeout(
+            supabase.rpc('get_live_test_questions', {
+              p_test_id: testId,
+              p_attempt_id: activeAttemptId
+            }),
+            QUIZ_REQUEST_TIMEOUT_MS,
+            'Loading questions timed out. Check your connection and retry.'
+          );
           if (questionError) throw questionError;
           const payload = unwrapRpcPayload(questionData);
           const questionRows = Array.isArray(payload) ? payload : payload?.questions;
@@ -916,6 +1040,26 @@ export default function LiveQuiz() {
         }
 
         if (active) {
+          if (!activeAttemptId) {
+            throw new Error('The saved attempt is missing its attempt ID and cannot be resumed safely.');
+          }
+          const progressRequestStartedAt = getMonotonicNow();
+          const { data: progressData, error: progressError } = await withTimeout(
+            supabase.rpc('get_test_attempt_progress', { p_attempt_id: activeAttemptId }),
+            PROGRESS_REQUEST_TIMEOUT_MS,
+            'Verifying the saved timer timed out. Check your connection before resuming.'
+          );
+          if (progressError) throw progressError;
+          const serverProgress = normalizeRpcObject(progressData);
+          const serverRemainingRaw = Number(serverProgress.remaining_seconds);
+          if (!Number.isFinite(serverRemainingRaw) || serverRemainingRaw < 0) {
+            throw new Error('The server did not return a valid remaining time for this attempt.');
+          }
+          const serverRemaining = Math.max(
+            0,
+            serverRemainingRaw - ((getMonotonicNow() - progressRequestStartedAt) / 1000)
+          );
+
           let finalQuestions = safeQuestions;
           if (isMistakesMode) {
             try {
@@ -937,7 +1081,10 @@ export default function LiveQuiz() {
           writeQuizCache(user.id, testId, { test: testData, attemptId: activeAttemptId, questions: finalQuestions });
 
           // Restore state cleanly from DB and LocalStorage
-          const stateJson = dbIncomplete?.state_json || {};
+          const progressState = normalizeRpcObject(serverProgress.state_json);
+          const stateJson = Object.keys(progressState).length
+            ? progressState
+            : dbIncomplete?.state_json || {};
           const rawResponses = localSnapshot?.responses || stateJson.responses || {};
           const rawAnswers = localSnapshot?.answers || stateJson.answers || {};
           const rawMarked = localSnapshot?.markedForReview || stateJson.markedForReview || [];
@@ -968,6 +1115,7 @@ export default function LiveQuiz() {
 
           const restoredIndex = localSnapshot?.currentIndex
             ?? dbIncomplete?.current_question_index
+            ?? serverProgress.current_question_index
             ?? stateJson.currentIndex
             ?? 0;
 
@@ -979,10 +1127,7 @@ export default function LiveQuiz() {
             || (finalQuestions[0]?.id ? [finalQuestions[0].id] : [])
           );
 
-          const restoredRemaining = localSnapshot?.remainingSeconds
-            ?? dbIncomplete?.remaining_seconds
-            ?? stateJson.remainingSeconds
-            ?? (Number(testData.duration_minutes || 60) * 60);
+          const restoredRemaining = serverRemaining;
           timeSpentRef.current = localSnapshot?.timeSpent || stateJson.timeSpent || {};
           const restoredViolations = Number(localSnapshot?.violationCount ?? stateJson.violationCount ?? 0);
           violationCountRef.current = restoredViolations;
@@ -998,32 +1143,35 @@ export default function LiveQuiz() {
           setCurrentIndex(isMistakesMode ? 0 : Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)));
           setVisitedQuestions(restoredVisited);
 
-          // Dead-attempt guard: never resume or auto-submit an expired attempt
-          if (Number(restoredRemaining) <= 5) {
-            try {
-              localStorage.removeItem(`zyvra_test_progress_${user.id}_${testId}`);
-              localStorage.removeItem(`zyvra-paused-attempt-${user.id}-${testId}`);
-              sessionStorage.removeItem(`zyvra-active-attempt-${user.id}-${testId}`);
-            } catch {}
-            const freshSecs = Number(testData.duration_minutes || 60) * 60;
-            setRemaining(freshSecs);
-            setExpiredAttemptInfo({
-              answeredCount: Object.values(restoredResponses).filter((r) => Boolean(r?.selected_option)).length,
-              durationMinutes: Number(testData.duration_minutes || 60),
-              questionCount: finalQuestions.length
-            });
-            setTestPhase('resume_prompt');
-            setLoading(false);
-            return;
-          }
-
           setExpiredAttemptInfo(null);
           setRemaining(restoredRemaining);
 
-          // If navigated with autoResume (e.g. from ChapterDetail Resume button), start immediately
-          if (location.state?.autoResume) {
-            const endAt = Date.now() + Math.max(10, restoredRemaining) * 1000;
-            setDeadline(endAt);
+          // Expired attempts must submit automatically even after a refresh.
+          const shouldStartImmediately = Boolean(location.state?.autoResume) || restoredRemaining <= 0;
+          if (shouldStartImmediately) {
+            if (String(serverProgress.status || '').toLowerCase() === 'paused' || restoredRemaining <= 0) {
+              const resumeSync = await saveProgressSnapshot({
+                attemptId: activeAttemptId,
+                responses: restoredResponses,
+                currentIndex: isMistakesMode ? 0 : Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)),
+                remaining: restoredRemaining,
+                visited: restoredVisited,
+                status: 'in_progress',
+                violationCount: restoredViolations,
+                dropoffEvents: dropoffEventsRef.current,
+                language: restoredLang
+              }, 'immediate');
+              if (!resumeSync?.synced) {
+                throw resumeSync?.error || new Error('The attempt could not be resumed on the server.');
+              }
+              const remainingNow = resumeSync.remainingSeconds ?? restoredRemaining;
+              setRemaining(remainingNow);
+              setDeadline(createMonotonicDeadline(remainingNow));
+            } else {
+              setDeadline(createMonotonicDeadline(restoredRemaining));
+            }
+            autoSubmitTriggeredRef.current = false;
+            setTimeExpired(false);
             setTestPhase('active');
           } else {
             setTestPhase('resume_prompt');
@@ -1054,7 +1202,19 @@ export default function LiveQuiz() {
     return () => {
       active = false;
     };
-  }, [testId, user, supabase, location.state?.reattempt, location.state?.autoResume, location.search, navigate, returnTo]);
+  }, [
+    testId,
+    user,
+    supabase,
+    location.state?.reattempt,
+    location.state?.autoResume,
+    location.state?.mistakeIds,
+    location.search,
+    navigate,
+    returnTo,
+    isMistakesMode,
+    saveProgressSnapshot
+  ]);
 
   // Start fresh test attempt after declaration
   const handleStartTest = async () => {
@@ -1063,7 +1223,11 @@ export default function LiveQuiz() {
     setError(null);
 
     try {
-      const attemptData = await startAttemptOnce(supabase, testId, user.id);
+      const attemptData = await withTimeout(
+        startAttemptOnce(supabase, testId, user.id),
+        QUIZ_REQUEST_TIMEOUT_MS,
+        'Starting the test timed out. Check your connection before retrying.'
+      );
       const activeAttemptId = getAttemptId(attemptData);
       const attemptResponse = normalizeRpcObject(attemptData);
       const attempt = attemptResponse.attempt || attemptResponse;
@@ -1072,10 +1236,14 @@ export default function LiveQuiz() {
         throw new Error('The server did not return an attempt ID. No quiz was started.');
       }
 
-      const { data: questionData, error: questionError } = await supabase.rpc('get_live_test_questions', {
-        p_test_id: testId,
-        p_attempt_id: activeAttemptId
-      });
+      const { data: questionData, error: questionError } = await withTimeout(
+        supabase.rpc('get_live_test_questions', {
+          p_test_id: testId,
+          p_attempt_id: activeAttemptId
+        }),
+        QUIZ_REQUEST_TIMEOUT_MS,
+        'Loading questions timed out. Your attempt has been preserved; retry the page.'
+      );
 
       if (questionError) throw questionError;
 
@@ -1083,6 +1251,26 @@ export default function LiveQuiz() {
       const questionRows = Array.isArray(payload) ? payload : payload?.questions;
       const safeRows = Array.isArray(questionRows) ? questionRows : [];
       const safeQuestions = safeRows.map(sanitizeLiveQuestion);
+      if (safeQuestions.length === 0) {
+        throw new Error('This test has no available questions, so the attempt cannot start.');
+      }
+
+      const progressRequestStartedAt = getMonotonicNow();
+      const { data: progressData, error: progressError } = await withTimeout(
+        supabase.rpc('get_test_attempt_progress', { p_attempt_id: activeAttemptId }),
+        PROGRESS_REQUEST_TIMEOUT_MS,
+        'Verifying the server timer timed out. Your attempt has been preserved; retry the page.'
+      );
+      if (progressError) throw progressError;
+      const serverProgress = normalizeRpcObject(progressData);
+      const serverRemaining = Number(serverProgress.remaining_seconds);
+      if (!Number.isFinite(serverRemaining) || serverRemaining < 0) {
+        throw new Error('The server did not return a valid timer for this attempt.');
+      }
+      const totalSecs = Math.max(
+        0,
+        serverRemaining - ((getMonotonicNow() - progressRequestStartedAt) / 1000)
+      );
 
       let finalQuestions = safeQuestions;
       if (isMistakesMode) {
@@ -1106,6 +1294,8 @@ export default function LiveQuiz() {
       writeQuizCache(user.id, testId, { test, attemptId: activeAttemptId, questions: finalQuestions });
       lockedAnswersRef.current.clear();
       autoSubmitTriggeredRef.current = false;
+      retrySubmitOnReconnectRef.current = false;
+      setTimeExpired(false);
       hasWarned5MinRef.current = false;
       hasWarned1MinRef.current = false;
       setResponses({});
@@ -1114,10 +1304,7 @@ export default function LiveQuiz() {
         setVisitedQuestions(new Set([finalQuestions[0].id]));
       }
 
-      const durationMinutes = Number(test.duration_minutes || 60);
-      const totalSecs = durationMinutes * 60;
-      const endAt = Date.now() + totalSecs * 1000;
-      setDeadline(endAt);
+      setDeadline(createMonotonicDeadline(totalSecs));
       setRemaining(totalSecs);
 
       // Save session marker
@@ -1130,6 +1317,7 @@ export default function LiveQuiz() {
         responses: {},
         currentIndex: 0,
         remaining: totalSecs,
+        visited: new Set(finalQuestions[0]?.id ? [finalQuestions[0].id] : []),
         status: 'in_progress'
       }, true);
 
@@ -1146,20 +1334,64 @@ export default function LiveQuiz() {
   };
 
   // Resume paused test
-  const handleResumeTest = () => {
-    if (!questions.length) return;
-    if (remaining <= 5 || expiredAttemptInfo) {
-      setExpiredAttemptInfo(null);
-      handleStartTest();
-      return;
-    }
+  const handleResumeTest = async () => {
+    if (!questions.length || resumingAttempt) return;
+    setResumingAttempt(true);
     setError(null);
     autoSubmitTriggeredRef.current = false;
     hasWarned5MinRef.current = false;
     hasWarned1MinRef.current = false;
-    const endAt = Date.now() + Math.max(10, remaining) * 1000;
-    setDeadline(endAt);
-    setTestPhase('active');
+    try {
+      const progressRequestStartedAt = getMonotonicNow();
+      const { data, error: progressError } = await withTimeout(
+        supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
+        PROGRESS_REQUEST_TIMEOUT_MS,
+        'Checking the server timer timed out. Connect to the internet to resume.'
+      );
+      if (progressError) throw progressError;
+      const progress = normalizeRpcObject(data);
+      const serverRemainingRaw = Number(progress.remaining_seconds);
+      if (!Number.isFinite(serverRemainingRaw) || serverRemainingRaw < 0) {
+        throw new Error('The server did not return valid remaining time for this attempt.');
+      }
+      const serverRemaining = Math.max(
+        0,
+        serverRemainingRaw - ((getMonotonicNow() - progressRequestStartedAt) / 1000)
+      );
+      if (serverRemaining <= 0) {
+        const expireSync = await saveProgressSnapshot({
+          status: 'in_progress',
+          remaining: 0
+        }, 'immediate');
+        if (!expireSync?.synced) {
+          throw expireSync?.error || new Error('The expired attempt could not be activated for automatic submission.');
+        }
+        setRemaining(expireSync.remainingSeconds ?? 0);
+        setDeadline(createMonotonicDeadline(expireSync.remainingSeconds ?? 0));
+        setTestPhase('active');
+        setToast(language === 'hi' ? 'समय समाप्त — टेस्ट स्वतः सबमिट हो रहा है।' : 'Time is up — submitting your test automatically.');
+        return;
+      }
+      const resumeResult = await saveProgressSnapshot({
+        status: 'in_progress',
+        remaining: serverRemaining
+      }, 'immediate');
+      if (!resumeResult?.synced) {
+        throw resumeResult?.error || new Error('The attempt could not be resumed on the server.');
+      }
+      const remainingNow = resumeResult.remainingSeconds ?? serverRemaining;
+      setRemaining(remainingNow);
+      setDeadline(createMonotonicDeadline(remainingNow));
+      setTestPhase('active');
+    } catch (resumeError) {
+      console.error('Unable to resume attempt:', resumeError);
+      setError({
+        message: 'Could not verify the saved timer. Connect to the internet and retry resume.',
+        technical: resumeError?.message || String(resumeError)
+      });
+    } finally {
+      setResumingAttempt(false);
+    }
   };
 
   // Pause test & save state
@@ -1169,23 +1401,23 @@ export default function LiveQuiz() {
     setPauseError('');
 
     try {
-      recordDropoffEvent('pause');
-      const snapshot = saveProgressSnapshot({ status: 'paused', remaining }, true);
-      sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
-
-      const { error: updateError } = await supabase.rpc('save_test_attempt_progress', {
-        p_attempt_id: attemptId,
-        p_status: 'paused',
-        p_remaining_seconds: remaining,
-        p_current_question_index: currentIndex,
-        p_state_json: snapshot,
-        p_violation_count: snapshot.violationCount
-      });
-
-      if (updateError) {
-        console.warn('Database update error on pause (proceeding with local save):', updateError);
+      recordDropoffEvent('pause', {}, false);
+      if (cloudSyncTimeoutRef.current) {
+        clearTimeout(cloudSyncTimeoutRef.current);
+        cloudSyncTimeoutRef.current = null;
+      }
+      const remainingAtPause = getRemainingSeconds(deadline);
+      setRemaining(remainingAtPause);
+      const syncResult = await saveProgressSnapshot({
+        status: 'paused',
+        remaining: remainingAtPause,
+        currentIndex
+      }, 'immediate');
+      if (!syncResult?.synced) {
+        throw syncResult?.error || new Error('Could not confirm the paused attempt was saved.');
       }
 
+      sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
       navigate(returnTo, {
         replace: true,
         state: { notice: 'Test paused. Your responses and remaining time have been saved.' }
@@ -1434,10 +1666,16 @@ export default function LiveQuiz() {
     // Retry loop: up to 2 attempts for transient connection drops
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        const { error: submitError } = await supabase.rpc('submit_test_attempt', {
-          p_attempt_id: attemptId,
-          p_responses
-        });
+        const requestController = new globalThis.AbortController();
+        const { error: submitError } = await withTimeout(
+          supabase.rpc('submit_test_attempt', {
+            p_attempt_id: attemptId,
+            p_responses
+          }).abortSignal(requestController.signal),
+          PROGRESS_REQUEST_TIMEOUT_MS,
+          'Submission timed out. Your answers are preserved; reconnect and retry.',
+          () => requestController.abort()
+        );
 
         if (!submitError) {
           submitSuccess = true;
@@ -1463,19 +1701,28 @@ export default function LiveQuiz() {
     // Verify against server state if RPC reported an error
     if (!submitSuccess) {
       try {
-        const { data: verified } = await supabase
-          .from('test_attempts')
-          .select('id, status, completed_at')
-          .eq('id', attemptId)
-          .maybeSingle();
+        const { data: verified, error: verifyError } = await withTimeout(
+          supabase
+            .from('test_attempts')
+            .select('id, status, completed_at')
+            .eq('id', attemptId)
+            .maybeSingle(),
+          PROGRESS_REQUEST_TIMEOUT_MS,
+          'Could not verify whether the timed-out submission completed.'
+        );
+        if (verifyError) throw verifyError;
 
-        if (verified && (verified.completed_at || ['completed', 'submitted'].includes(String(verified.status).toLowerCase()))) {
+        if (verified && (verified.completed_at || ['completed', 'submitted', 'graded', 'finished'].includes(String(verified.status).toLowerCase()))) {
           submitSuccess = true;
         }
-      } catch { /* ignore verification fallback error */ }
+      } catch (verifyError) {
+        console.warn('Unable to verify submission status:', verifyError);
+        lastError = lastError || verifyError;
+      }
     }
 
     if (submitSuccess) {
+      retrySubmitOnReconnectRef.current = false;
       if (user) {
         sessionStorage.removeItem(`zyvra-active-attempt-${user.id}-${testId}`);
         localStorage.removeItem(`zyvra-paused-attempt-${user.id}-${testId}`);
@@ -1515,19 +1762,21 @@ export default function LiveQuiz() {
       submitLock.current = false;
       setSubmitting(false);
       setSubmitFailed(true);
+      retrySubmitOnReconnectRef.current = Boolean(expired || timeExpired);
       setError({
         message: lastError?.message || 'Unable to submit your responses due to a network connection issue. Your answers are safely preserved on this device.',
         technical: lastError?.message || (typeof lastError === 'object' ? JSON.stringify(lastError) : String(lastError))
       });
     }
-  }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language]);
+  }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language, timeExpired]);
+  submitRef.current = submit;
 
   // Countdown timer effect
   useEffect(() => {
     if (testPhase !== 'active' || !deadline || submitting || pausing || timeExpired) return undefined;
 
     const checkTimer = () => {
-      const next = getRemaining(deadline);
+      const next = getRemainingSeconds(deadline);
       setRemaining(next);
 
       // 5-Minute Warning Toast
@@ -1894,7 +2143,7 @@ export default function LiveQuiz() {
       }
     };
     setResponses(nextResponses);
-    saveProgressSnapshot({ responses: nextResponses }, false);
+    saveProgressSnapshot({ responses: nextResponses }, true);
     try {
       const stored = JSON.parse(localStorage.getItem('zyvra_saved_question_bookmarks') || '[]');
       const bookmarks = Array.isArray(stored) ? stored : [];
@@ -1930,7 +2179,26 @@ export default function LiveQuiz() {
   const goTo = (index) => {
     setCurrentIndex(index);
     setPaletteOpen(false);
-    saveProgressSnapshot({ currentIndex: index }, false);
+    const visited = new Set(stateRef.current.visitedQuestions);
+    const questionId = questions[index]?.id;
+    if (questionId) visited.add(questionId);
+    setVisitedQuestions(visited);
+    saveProgressSnapshot({ currentIndex: index, visited }, true);
+  };
+
+  const markForReviewAndNext = () => {
+    if (!question || bookmarkSaving || submitting || pausing) return;
+    if (!responses[question.id]?.marked_for_review) toggleReview();
+    if (currentIndex < questions.length - 1) {
+      animateToQuestion(currentIndex + 1, 'left');
+    } else {
+      confirm();
+    }
+  };
+
+  const changeLanguage = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    if (attemptId) saveProgressSnapshot({ language: nextLanguage }, true);
   };
 
   const animateToQuestion = useCallback((targetIndex, direction) => {
@@ -2070,7 +2338,7 @@ export default function LiveQuiz() {
   }
 
   // Error Screen
-  if (error && !test) {
+  if (error && (!test || testPhase === 'loading')) {
     const isObject = typeof error === 'object' && error !== null;
     const errorMessage = isObject ? error.message : error;
     const technicalError = isObject ? error.technical : '';
@@ -2089,6 +2357,9 @@ export default function LiveQuiz() {
           <Link className="button button-outline" to={!user ? '/auth' : '/tests'}>
             <ArrowLeft size={15} /> {!user ? 'Log in' : 'Back to tests'}
           </Link>
+          <button type="button" className="button button-outline" onClick={() => navigate(0)}>
+            <RefreshCw size={15} /> Retry
+          </button>
         </div>
       </main>
     );
@@ -2121,6 +2392,7 @@ export default function LiveQuiz() {
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
         </div>
       )}
+      {progressSyncBanner}
 
         <div className="instructions-container">
           <div className="instructions-hero">
@@ -2236,14 +2508,14 @@ export default function LiveQuiz() {
                 <button
                   type="button"
                   className={language === 'en' ? 'active' : ''}
-                  onClick={() => setLanguage('en')}
+                  onClick={() => changeLanguage('en')}
                 >
                   English (EN)
                 </button>
                 <button
                   type="button"
                   className={language === 'hi' ? 'active' : ''}
-                  onClick={() => setLanguage('hi')}
+                  onClick={() => changeLanguage('hi')}
                 >
                   Hindi (हिंदी)
                 </button>
@@ -2321,8 +2593,15 @@ export default function LiveQuiz() {
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
         </div>
       )}
+      {progressSyncBanner}
 
         <div className="instructions-container resume-container">
+          {error && (
+            <div className="feedback error-feedback">
+              {typeof error === 'object' ? error.message : error}
+              {error?.technical && <span className="block text-xs mt-1">{error.technical}</span>}
+            </div>
+          )}
           <div className="resume-hero-card">
             <div className="resume-icon-badge">
               <Clock3 size={32} className="text-accent" />
@@ -2365,9 +2644,11 @@ export default function LiveQuiz() {
               <button
                 type="button"
                 className="button resume-btn-large bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black shadow-xs transition-colors"
+                disabled={resumingAttempt}
                 onClick={handleResumeTest}
               >
-                <Play size={18} /> {expiredAttemptInfo ? 'Restart Fresh' : 'Resume Test Now'}
+                {resumingAttempt ? <LoaderCircle size={18} className="animate-spin" /> : <Play size={18} />}
+                {resumingAttempt ? 'Checking saved timer…' : (expiredAttemptInfo ? 'Restart Fresh' : 'Resume Test Now')}
               </button>
 
               <div className="resume-secondary-actions">
@@ -2695,7 +2976,7 @@ export default function LiveQuiz() {
                 type="button"
                 className={language === 'en' ? 'active' : ''}
                 aria-pressed={language === 'en'}
-                onClick={() => setLanguage('en')}
+                onClick={() => changeLanguage('en')}
               >
                 EN
               </button>
@@ -2703,7 +2984,7 @@ export default function LiveQuiz() {
                 type="button"
                 className={language === 'hi' ? 'active' : ''}
                 aria-pressed={language === 'hi'}
-                onClick={() => setLanguage('hi')}
+                onClick={() => changeLanguage('hi')}
               >
                 HI
               </button>
@@ -2922,6 +3203,7 @@ export default function LiveQuiz() {
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
         </div>
       )}
+      {progressSyncBanner}
 
       {/* Note: The inline raw markdown instructions block above Question 1 has been permanently removed */}
 
@@ -3448,7 +3730,7 @@ export default function LiveQuiz() {
           </div>
 
           {/* Bottom Toolbar: Question List | Mark for Review */}
-          <div className="grid grid-cols-2 gap-2 pt-3 mt-3 border-t dark:border-slate-700/60 border-slate-200">
+          <div className="grid grid-cols-3 gap-2 pt-3 mt-3 border-t dark:border-slate-700/60 border-slate-200">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -3458,6 +3740,15 @@ export default function LiveQuiz() {
               <span>
                 {language === 'hi' ? 'प्रश्न सूची' : 'Question List'}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={markForReviewAndNext}
+              disabled={bookmarkSaving || submitting || pausing}
+              className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 hover:bg-amber-200 dark:hover:bg-amber-950/60 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold disabled:opacity-50"
+            >
+              <Bookmark size={15} />
+              <span>{language === 'hi' ? 'चिह्नित व आगे' : 'Mark & Next'}</span>
             </button>
             <button
               type="button"
