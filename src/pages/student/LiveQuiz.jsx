@@ -53,8 +53,10 @@ import { translateText } from '../../lib/translator';
 import { recordStudyActivity } from '../../lib/streak';
 import {
   createMonotonicDeadline,
+  formatRemainingTime,
   getMonotonicNow,
   getRemainingSeconds,
+  normalizeRemainingSeconds,
   withTimeout
 } from '../../lib/examAttempt';
 
@@ -163,14 +165,6 @@ function startAttemptOnce(supabase, testId, userId) {
 
 function getStoredHindi(value) {
   return value && typeof value === 'object' ? value.hi || value.text_hi || '' : '';
-}
-
-function formatTime(seconds) {
-  const safeSecs = Math.max(0, Number(seconds) || 0);
-  const hrs = Math.floor(safeSecs / 3600);
-  const mins = Math.floor((safeSecs % 3600) / 60);
-  const secs = safeSecs % 60;
-  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 function getPatternLabel(patternValue) {
@@ -659,7 +653,7 @@ export default function LiveQuiz() {
 
     const resp = overrides.responses ?? cur.responses;
     const currIdx = overrides.currentIndex ?? cur.currentIndex;
-    const remSecs = overrides.remaining ?? cur.remaining;
+    const remSecs = normalizeRemainingSeconds(overrides.remaining ?? cur.remaining);
     const status = overrides.status || (cur.testPhase === 'active' ? 'in_progress' : 'paused');
     const lang = overrides.language ?? cur.language;
     const dropoffEvents = overrides.dropoffEvents ?? cur.dropoffEvents ?? dropoffEventsRef.current;
@@ -2622,7 +2616,7 @@ export default function LiveQuiz() {
             <div className="resume-stats-grid">
               <div className="resume-stat">
                 <span className="stat-label">{expiredAttemptInfo ? 'Test Duration' : 'Time Remaining'}</span>
-                <strong className="stat-value text-accent">{formatTime(remaining)}</strong>
+                <strong className="stat-value text-accent">{formatRemainingTime(remaining)}</strong>
               </div>
               <div className="resume-stat">
                 <span className="stat-label">{expiredAttemptInfo ? 'Questions' : 'Answered'}</span>
@@ -2722,7 +2716,7 @@ export default function LiveQuiz() {
                     <Clock3 size={13} />
                     <span>
                       {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.timeRemaining : SUBMIT_MODAL_STRINGS.en.timeRemaining}:{' '}
-                      <strong>{formatTime(remaining)}</strong>
+                      <strong>{formatRemainingTime(remaining)}</strong>
                     </span>
                   </div>
                 </div>
@@ -3110,7 +3104,7 @@ export default function LiveQuiz() {
               aria-live="polite"
             >
               <Clock3 size={16} className="timer-icon shrink-0" />
-              <span className="timer-digits">{formatTime(remaining)}</span>
+              <span className="timer-digits">{formatRemainingTime(remaining)}</span>
             </div>
           </div>
         </div>
@@ -3957,8 +3951,8 @@ export default function LiveQuiz() {
             <h2 id="pause-modal-title">{language === 'hi' ? 'टेस्ट रोकें या बाहर निकलें?' : 'Pause or Exit Test?'}</h2>
             <p>
               {language === 'hi'
-                ? `आपके वर्तमान उत्तर, देखे गए प्रश्न और शेष समय (${formatTime(remaining)}) सहेजे जा सकते हैं ताकि आप बाद में फिर शुरू कर सकें।`
-                : `Your current responses, visited questions, and remaining time (${formatTime(remaining)}) can be saved so you can resume later.`}
+                ? `आपके वर्तमान उत्तर, देखे गए प्रश्न और शेष समय (${formatRemainingTime(remaining)}) सहेजे जा सकते हैं ताकि आप बाद में फिर शुरू कर सकें।`
+                : `Your current responses, visited questions, and remaining time (${formatRemainingTime(remaining)}) can be saved so you can resume later.`}
             </p>
 
             <div className="pause-summary-grid">
@@ -4070,7 +4064,7 @@ export default function LiveQuiz() {
                   <Clock3 size={13} />
                   <span>
                     {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.timeRemaining : SUBMIT_MODAL_STRINGS.en.timeRemaining}:{' '}
-                    <strong>{formatTime(remaining)}</strong>
+                    <strong>{formatRemainingTime(remaining)}</strong>
                   </span>
                 </div>
               </div>

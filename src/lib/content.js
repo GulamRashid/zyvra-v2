@@ -114,6 +114,11 @@ export function getChapterAccess(chapter, folder, folders) {
   return pricing.amount > 0 ? { label: `Locked · ${pricing.label}`, amount: pricing.amount } : { label: 'Free', amount: 0 };
 }
 
+export function getChapterVisiblePracticeSets(practiceSets, isLocked) {
+  const sets = Array.isArray(practiceSets) ? practiceSets : [];
+  return isLocked ? sets.filter((test) => test.is_free === true) : sets;
+}
+
 export const EXAM_CATEGORIES = [
   { id: 'all', labelEn: 'All Exams', labelHi: 'सभी परीक्षाएं', icon: '🌟' },
   { id: 'ncert', labelEn: 'NCERT Foundation (Class 6-12)', labelHi: 'NCERT फाउंडेशन (कक्षा 6–12)', icon: '📚' },

@@ -11,7 +11,9 @@ import {
 } from '../src/lib/tests.js';
 import {
   createMonotonicDeadline,
+  formatRemainingTime,
   getRemainingSeconds,
+  normalizeRemainingSeconds,
   withTimeout
 } from '../src/lib/examAttempt.js';
 
@@ -302,6 +304,14 @@ test('Exam timer uses a monotonic deadline and is independent of wall-clock chan
   assert.equal(getRemainingSeconds(deadline, 5000), 90);
   assert.equal(getRemainingSeconds(deadline, 6500), 89);
   assert.equal(getRemainingSeconds(deadline, 95001), 0);
+});
+
+test('Exam timer normalizes fractional seconds for RPC payloads and display', () => {
+  assert.equal(normalizeRemainingSeconds(563.707), 564);
+  assert.equal(normalizeRemainingSeconds(-0.2), 0);
+  assert.equal(normalizeRemainingSeconds(Number.NaN), 0);
+  assert.equal(formatRemainingTime(563.707), '00:09:24');
+  assert.equal(formatRemainingTime(3661.2), '01:01:02');
 });
 
 test('Exam requests reject with a clear timeout instead of waiting indefinitely', async () => {

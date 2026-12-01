@@ -13,6 +13,19 @@ export function getRemainingSeconds(deadline, now = getMonotonicNow()) {
   return Math.max(0, Math.ceil((Number(deadline) - now) / 1000));
 }
 
+export function normalizeRemainingSeconds(seconds) {
+  const numericSeconds = Number(seconds);
+  return Number.isFinite(numericSeconds) ? Math.max(0, Math.ceil(numericSeconds)) : 0;
+}
+
+export function formatRemainingTime(seconds) {
+  const safeSecs = normalizeRemainingSeconds(seconds);
+  const hrs = Math.floor(safeSecs / 3600);
+  const mins = Math.floor((safeSecs % 3600) / 60);
+  const secs = safeSecs % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 export function withTimeout(request, timeoutMs, message, onTimeout) {
   let timeoutId;
   const timeout = new Promise((_, reject) => {

@@ -9,7 +9,14 @@ import PdfReaderModal from '../../components/common/PdfReaderModal';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import QuestionPracticeModal from '../../components/common/QuestionPracticeModal';
 import useContentCatalog from '../../hooks/useContentCatalog';
-import { getChapterAccess, getFolderPath, getFolderPricing, isFolderUnlocked, isPublished } from '../../lib/content';
+import {
+  getChapterAccess,
+  getChapterVisiblePracticeSets,
+  getFolderPath,
+  getFolderPricing,
+  isFolderUnlocked,
+  isPublished
+} from '../../lib/content';
 import useContentAccess from '../../hooks/useContentAccess';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -50,6 +57,11 @@ export default function ChapterDetail() {
   const practiceSets = useMemo(() => {
     return chapterTests.filter((t) => t.solution_mode === 'immediate');
   }, [chapterTests]);
+
+  const visiblePracticeSets = useMemo(
+    () => getChapterVisiblePracticeSets(practiceSets, isLocked),
+    [practiceSets, isLocked]
+  );
 
   const mockTests = useMemo(() => {
     return chapterTests.filter((t) => t.solution_mode !== 'immediate');
@@ -351,7 +363,7 @@ export default function ChapterDetail() {
     let active = true;
     setTestsError('');
     const loadTests = async () => {
-      if (!supabase || !chapter?.id || !hasTests || isLocked) {
+      if (!supabase || !chapter?.id || !hasTests) {
         setChapterTests([]);
         setTestAttempts({});
         setResumeAttempts({});
@@ -361,7 +373,7 @@ export default function ChapterDetail() {
         return;
       }
       const { data, error: loadError } = await supabase.from('tests')
-        .select('id,title,instructions,pattern,duration_minutes,attempt_limit,coin_reward_enabled,status,solution_mode')
+        .select('id,title,instructions,pattern,duration_minutes,attempt_limit,coin_reward_enabled,status,solution_mode,is_free')
         .eq('chapter_id', chapter.id)
         .in('status', ['published', 'live', 'available'])
         .order('created_at', { ascending: true });
@@ -439,7 +451,7 @@ export default function ChapterDetail() {
       }
     });
     return () => { active = false; };
-  }, [chapter?.id, hasTests, user?.id, isLocked]);
+  }, [chapter?.id, hasTests, user?.id]);
 
   return (
     <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
@@ -691,16 +703,16 @@ export default function ChapterDetail() {
                   </div>
                 ) : accessLoading ? (
                   <LoadingSkeleton rows={2} />
-                ) : isLocked ? (
+                ) : testsLoading && visiblePracticeSets.length === 0 ? (
+                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{language === 'hi' ? 'अभ्यास सेट्स लोड हो रहे हैं...' : 'Loading practice sets...'}</p>
+                ) : isLocked && visiblePracticeSets.length === 0 ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
                     <strong className="block text-sm dark:text-white text-slate-900">{language === 'hi' ? 'अभ्यास अनलॉक करें' : 'Unlock Practice'}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
                   </div>
-                ) : testsLoading && practiceSets.length === 0 ? (
-                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{language === 'hi' ? 'अभ्यास सेट्स लोड हो रहे हैं...' : 'Loading practice sets...'}</p>
-                ) : practiceSets.length > 0 ? (
-                  practiceSets.map((test) => {
+                ) : visiblePracticeSets.length > 0 ? (
+                  visiblePracticeSets.map((test) => {
                     const pausedInfo = resumeAttempts[test.id];
                     const hasIncomplete = Boolean(pausedInfo);
                     const completedAttempt = completedAttempts[test.id];
@@ -859,14 +871,14 @@ export default function ChapterDetail() {
                   <LoadingSkeleton rows={2} />
                 ) : accessError ? (
                   <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
+                ) : testsLoading && mockTests.length === 0 ? (
+                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{t('loadingTests')}</p>
                 ) : isLocked ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
                     <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
                   </div>
-                ) : testsLoading && mockTests.length === 0 ? (
-                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{t('loadingTests')}</p>
                 ) : testsError ? (
                   <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
                     {testsError}

@@ -5,6 +5,7 @@ import {
   isChapterUnlocked,
   getFolderPricing,
   getChapterAccess,
+  getChapterVisiblePracticeSets,
   slugify,
   getFolderPath,
   formatDocumentEmbedUrl,
@@ -76,6 +77,16 @@ test('getFolderPricing: properly inherits pricing or uses own price', () => {
   const freePricing = getFolderPricing(folders[2], folders);
   assert.equal(freePricing.amount, 0);
   assert.equal(freePricing.label, 'Free');
+});
+
+test('locked chapters still expose free practice sets but keep paid sets locked', () => {
+  const practiceSets = [
+    { id: 'free', is_free: true },
+    { id: 'paid', is_free: false }
+  ];
+
+  assert.deepEqual(getChapterVisiblePracticeSets(practiceSets, true), [{ id: 'free', is_free: true }]);
+  assert.deepEqual(getChapterVisiblePracticeSets(practiceSets, false), practiceSets);
 });
 
 test('getFolderPath: avoids infinite loops on circular references', () => {
