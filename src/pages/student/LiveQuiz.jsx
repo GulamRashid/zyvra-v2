@@ -820,11 +820,6 @@ export default function LiveQuiz() {
 
   const progressSyncBanner = (
     <>
-      {progressSyncState === 'syncing' && (
-        <div className="px-4 py-2 text-xs font-semibold text-center bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200">
-          {language === 'hi' ? 'आपकी प्रगति सुरक्षित की जा रही है…' : 'Saving your progress…'}
-        </div>
-      )}
       {progressSyncState === 'error' && (
         <div className="px-4 py-2 text-xs font-semibold text-center bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200 flex items-center justify-center gap-3">
           <span>{language === 'hi' ? 'उत्तर इस डिवाइस पर सुरक्षित हैं; क्लाउड सिंक विफल हुआ।' : 'Answers are saved on this device, but cloud sync failed.'}</span>
