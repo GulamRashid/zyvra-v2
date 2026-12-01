@@ -29,6 +29,7 @@ const sections = [
 
 export default function StudentLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const { user, profile, profileError, coinBalance, walletLoaded, isAdmin, guest, signOut, supabase } = useAuth();
@@ -36,6 +37,7 @@ export default function StudentLayout() {
   const { t, language, theme } = useThemeLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  const menuButtonRef = useRef(null);
   const assessmentActive = /^\/(?:quiz|test|exams?)(?:\/|$)/i.test(location.pathname);
   const visibleSections = sections.filter(({ key }) => !(assessmentActive && key === 'toolbox'));
   const name = profile?.full_name || profile?.name || 'Learner';
@@ -90,11 +92,25 @@ export default function StudentLayout() {
   };
   const linkLabel = (item) => item.key ? t(item.key) : t(navKeys[item.to]) || item.label;
   const closeDrawer = () => setDrawerOpen(false);
+  const closeSidebar = () => {
+    closeDrawer();
+    setSidebarCollapsed(true);
+  };
+  const openSidebar = () => {
+    setSidebarCollapsed(false);
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      setDrawerOpen(true);
+    }
+  };
 
   // Never keep the sidebar drawer open across route navigations
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (sidebarCollapsed) menuButtonRef.current?.focus();
+  }, [sidebarCollapsed]);
 
   const logout = async () => {
     try {
@@ -170,12 +186,18 @@ export default function StudentLayout() {
   }, [location.pathname, drawerOpen]);
 
   return (
-    <div className="app-shell student-app-shell min-h-screen">
+    <div className={`app-shell student-app-shell min-h-screen ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {drawerOpen && <button className="drawer-scrim" aria-label="Close navigation" onClick={closeDrawer} />}
-      <aside className={`student-sidebar ${drawerOpen ? 'drawer-open' : ''}`}>
+      <aside id="student-sidebar" className={`student-sidebar ${drawerOpen ? 'drawer-open' : ''}`}>
         <div className="sidebar-brand">
           <BrandLogo />
-          <button className="icon-button drawer-close ml-auto" onClick={closeDrawer} aria-label={language === 'hi' ? 'मेनू बंद करें' : 'Close menu'}>
+          <button
+            type="button"
+            className="icon-button drawer-close ml-auto min-w-[44px] min-h-[44px]"
+            onClick={closeSidebar}
+            aria-label={language === 'hi' ? 'साइडबार बंद करें' : 'Close sidebar'}
+            title={language === 'hi' ? 'साइडबार बंद करें' : 'Close sidebar'}
+          >
             <X size={19} />
           </button>
         </div>
@@ -242,7 +264,15 @@ export default function StudentLayout() {
       <div className="main-column">
         <header className="topbar student-topbar">
           <div className="topbar-left flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <button className="icon-button mobile-menu shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center" onClick={() => setDrawerOpen(true)} aria-label="Open menu">
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="icon-button mobile-menu shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
+              onClick={openSidebar}
+              aria-controls="student-sidebar"
+              aria-label={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
+              title={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
+            >
               <Menu size={20} />
             </button>
             <div className="mobile-brand flex items-center shrink-0">

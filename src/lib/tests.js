@@ -651,11 +651,11 @@ export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') 
         ? `**${isHindi ? 'स्रोत' : 'Source'}:** `
         : '\n\n'
     ))
-    .replace(/\bTrap\s*\[\s*TRAP\d+_[A-Z0-9_]+\s*\|\s*([^\]\n]+)\]\s*(:?)\s*/gi, (_match, title, colon) => {
+    .replace(/\bTrap\s*\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\|\s*([^\]\n]+)\]\s*(:?)\s*/gi, (_match, title, colon) => {
       return `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}${colon} `;
     })
-    .replace(/\bTrap\s*\[\s*TRAP\d+_[A-Z0-9_]+\s*\]\s*\|\s*/gi, isHindi ? 'भ्रम: ' : 'Trap: ')
-    .replace(/\[\s*TRAP\d+_[A-Z0-9_]+\s*\]/gi, '')
+    .replace(/\bTrap\s*\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\]\s*\|\s*/gi, isHindi ? 'भ्रम: ' : 'Trap: ')
+    .replace(/\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\]/gi, '')
     .replace(/^\s*[-*]\s+/gm, '• ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

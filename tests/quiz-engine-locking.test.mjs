@@ -103,6 +103,20 @@ test('Parsed distractor notes also hide internal trap identifiers', () => {
   assert.doesNotMatch(parsed.distractorNotes.B, /TRAP05|ASSOCIATESWAPPING/);
 });
 
+test('Student explanation display removes trap IDs with an underscore before the number', () => {
+  const explanation = [
+    '[Tier 3: Distractor Trap Autopsy]',
+    'Option A: Trap [TRAP_05_ASSOCIATESWAPPING | The Co-Movement Historical Associate Trap]: Physical maps show natural features.',
+    'Option B: Trap [TRAP_01_LUCENTSURFACE | The Lucent Surface Memorization Trap]: The atlas is a collection of maps.'
+  ].join('\n');
+
+  const cleaned = sanitizeQuizExplanationForDisplay(explanation, 'en');
+
+  assert.match(cleaned, /Trap: The Co-Movement Historical Associate Trap: Physical maps show natural features/);
+  assert.match(cleaned, /Trap: The Lucent Surface Memorization Trap: The atlas is a collection of maps/);
+  assert.doesNotMatch(cleaned, /TRAP_?\d+|ASSOCIATESWAPPING|LUCENTSURFACE/);
+});
+
 test('Quiz reading theme overrides global dark classes and restores them on exit', () => {
   const createElement = (classes) => {
     const names = new Set(classes);
