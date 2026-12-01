@@ -58,11 +58,6 @@ export default function ChapterDetail() {
     return chapterTests.filter((t) => t.solution_mode === 'immediate');
   }, [chapterTests]);
 
-  const visiblePracticeSets = useMemo(
-    () => getChapterVisiblePracticeSets(practiceSets, isLocked),
-    [practiceSets, isLocked]
-  );
-
   const mockTests = useMemo(() => {
     return chapterTests.filter((t) => t.solution_mode !== 'immediate');
   }, [chapterTests]);
@@ -99,6 +94,10 @@ export default function ChapterDetail() {
   const hasParentFolderAccess = hasPurchasedExam || (folder ? isFolderUnlocked(folder.id, folders, purchasedFolderIds) : false);
   const isUnlocked = hasParentFolderAccess || access.amount <= 0 || accessByKey[`chapter:${chapter?.id}`] === true;
   const isLocked = !isUnlocked;
+  const visiblePracticeSets = useMemo(
+    () => getChapterVisiblePracticeSets(practiceSets, isLocked),
+    [practiceSets, isLocked]
+  );
   const isComingSoon = access.label === 'Coming Soon';
   const hasTests = folder?.allow_tests !== false;
   const hasPractice = folder?.allow_practice !== false;
