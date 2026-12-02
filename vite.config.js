@@ -43,7 +43,7 @@ export default defineConfig({
     react(),
     devApiPlugin(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['logo-192.png', 'logo-512.png'],
       manifest: {
         name: 'ZYVRA - Exam Prep',

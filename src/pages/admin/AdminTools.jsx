@@ -411,7 +411,6 @@ export default function AdminTools() {
             const updateRes = await supabase
               .from('platform_settings')
               .update({
-                key: settingKey,
                 setting_value: payload,
                 value: payload,
                 updated_at: now
@@ -473,7 +472,7 @@ export default function AdminTools() {
     }
 
     setSaving(false);
-    setTimeout(() => setStatusMessage({ text: '', type: '' }), 4000);
+    setTimeout(() => setStatusMessage({ text: '', type: '' }), 10000);
   };
 
   // Toggle tool active status
