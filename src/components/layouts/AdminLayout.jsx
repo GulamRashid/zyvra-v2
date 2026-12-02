@@ -69,6 +69,9 @@ export default function AdminLayout() {
           <img src="/logo-192.png" alt="Zyvra" className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl object-contain shadow-sm" />
           <div>ZYVRA<span>CONTROL CENTER</span></div>
         </NavLink>
+        <button type="button" className="icon-button admin-sidebar-close" onClick={toggleSidebar} aria-label="Close admin navigation">
+          <X size={20} />
+        </button>
       </div>
       <nav className="side-nav admin-nav space-y-1.5 no-scrollbar">
         {navigationSections.map((section) => (
@@ -94,9 +97,10 @@ export default function AdminLayout() {
       <div className="admin-sidebar-footer shrink-0"><div className="health-dot" /> All systems operational</div>
     </aside>
     <div className={`admin-main ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <header className="admin-topbar"><div>{isSidebarCollapsed
-        ? <button type="button" className="icon-button admin-sidebar-toggle" onClick={toggleSidebar} aria-label="Open admin navigation" aria-expanded="false" aria-controls="admin-navigation"><Menu size={20} /></button>
-        : <button type="button" className="icon-button admin-sidebar-toggle" onClick={toggleSidebar} aria-label="Close admin navigation" aria-expanded="true" aria-controls="admin-navigation"><X size={20} /></button>}
+      <header className="admin-topbar"><div>
+        <button type="button" className="icon-button admin-sidebar-toggle" onClick={toggleSidebar} aria-label={isSidebarCollapsed ? 'Open admin navigation' : 'Toggle admin navigation'} aria-expanded={!isSidebarCollapsed} aria-controls="admin-navigation">
+          <Menu size={20} />
+        </button>
         <span className="eyebrow">ADMIN CONTROL CENTER</span></div><div className="topbar-actions"><ThemeToggle /><button type="button" className="admin-2fa-topbar-btn" title="2FA Security (Google Authenticator)" onClick={() => setIsTwoFaOpen(true)}><ShieldCheck size={15} /><span className="hidden sm:inline">2FA Security</span></button><div className="admin-user"><div className="avatar">{(profile?.full_name || 'A').slice(0, 1).toUpperCase()}</div><span>{profile?.full_name || 'Administrator'}</span></div><button type="button" className="icon-button" title="Sign out" onClick={() => signOut().catch((error) => console.error('Unable to sign out:', error))}><LogOut size={17} /></button></div></header>
       <main className="admin-content"><Outlet /></main>
     </div>

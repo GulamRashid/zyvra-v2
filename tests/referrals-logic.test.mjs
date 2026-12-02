@@ -1,6 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { URL } from 'node:url';
 import { generateReferralCode, processReferralAward } from '../src/lib/referrals.js';
+
+test('Coin reward RPCs write ledger rows using the current coin_ledger schema', async () => {
+  const migration = await readFile(
+    new URL('../supabase/migrations/20261202130000_fix_coin_ledger_lint.sql', import.meta.url),
+    'utf8'
+  );
+  const insertColumns = [...migration.matchAll(
+    /INSERT INTO public\.coin_ledger\s*\(([\s\S]*?)\)\s*VALUES/gi
+  )].map((match) => match[1].toLowerCase());
+
+  assert.equal(insertColumns.length, 3);
+  for (const columns of insertColumns) {
+    assert.match(columns, /\btx_type\b/);
+    assert.match(columns, /\bsource\b/);
+    assert.match(columns, /\bbalance_after\b/);
+    assert.doesNotMatch(columns, /\btransaction_type\b/);
+  }
+
+  const qotdMigration = await readFile(
+    new URL('../supabase/migrations/20261202140000_fix_qotd_ledger_lint.sql', import.meta.url),
+    'utf8'
+  );
+  const qotdLedgerColumns = qotdMigration.match(
+    /INSERT INTO public\.coin_ledger\s*\(([\s\S]*?)\)\s*VALUES/i
+  )?.[1].toLowerCase();
+  assert.ok(qotdLedgerColumns);
+  assert.match(qotdLedgerColumns, /\btx_type\b/);
+  assert.match(qotdLedgerColumns, /\bsource\b/);
+  assert.match(qotdLedgerColumns, /\bbalance_after\b/);
+  assert.doesNotMatch(qotdLedgerColumns, /\bdescription\b|\btransaction_type\b/);
+});
 
 test('generateReferralCode: format and character set constraints', () => {
   const code = generateReferralCode();

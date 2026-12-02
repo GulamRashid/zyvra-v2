@@ -712,11 +712,13 @@ body.light .practice-card { background: linear-gradient(135deg, #EEF2FF, #F8FAFC
 .admin-sidebar.sidebar-collapsed { width: 0; transform: translateX(-105%); overflow: hidden; padding-right: 0; padding-left: 0; border-right: 0; }
 .admin-main { min-width: 0; min-height: 100vh; margin-left: 248px; width: calc(100% - 248px); max-width: calc(100% - 248px); box-sizing: border-box; }
 .admin-main.sidebar-collapsed { margin-left: 0; width: 100%; max-width: 100%; }
-.admin-sidebar-toggle { display: inline-grid; flex: 0 0 auto; }
+.admin-sidebar-toggle { display: inline-grid; flex: 0 0 44px; width: 44px; height: 44px; }
+.admin-sidebar-close { display: inline-grid; flex: 0 0 44px; width: 44px; height: 44px; margin-left: auto; }
 .admin-drawer-scrim { display: none; }
 .delete-confirm-backdrop { position: fixed; z-index: 9999; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
 .delete-confirm-dialog { width: min(100%, 480px); }
 .admin-brand { margin: 0 3px; flex-shrink: 0; }
+.admin-brand > .sidebar-brand { min-width: 0; }
 .admin-nav { flex: 1; min-height: 0; overflow-y: auto; gap: 2px; padding-right: 0; scrollbar-width: none; -ms-overflow-style: none; }
 .admin-nav::-webkit-scrollbar { display: none; }
 .admin-nav .sidebar-caption { margin: 8px 6px 2px !important; padding: 0 !important; font-size: 9px; line-height: 1.2; }

@@ -21,6 +21,38 @@ import {
   normalizeRemainingSeconds,
   withTimeout
 } from '../src/lib/examAttempt.js';
+import {
+  filterMistakeQuestions,
+  getMistakeReattemptDurationSeconds,
+  resolveMistakeQuestionIds
+} from '../src/lib/mistakeReattempt.js';
+
+test('Mistake reattempt uses only validated missed questions and one minute per question', () => {
+  const questions = [
+    { id: 'q-1' },
+    { id: 'q-2' },
+    { id: 'q-3' }
+  ];
+  const ids = resolveMistakeQuestionIds(['q-1', 'q-3'], null);
+
+  assert.deepEqual(filterMistakeQuestions(questions, ids), [questions[0], questions[2]]);
+  assert.equal(getMistakeReattemptDurationSeconds(ids.length), 120);
+  assert.equal(getMistakeReattemptDurationSeconds(5), 300);
+  assert.deepEqual(
+    filterMistakeQuestions([{ id: 'q-1' }, { id: 'q-1' }], ['q-1']),
+    [{ id: 'q-1' }]
+  );
+});
+
+test('Mistake reattempt rejects empty, malformed, or unavailable question lists instead of loading the full test', () => {
+  assert.throws(() => resolveMistakeQuestionIds([], null), /No missed questions/);
+  assert.throws(() => resolveMistakeQuestionIds(undefined, '{bad json'), /saved missed-question list is corrupted/);
+  assert.throws(
+    () => filterMistakeQuestions([{ id: 'q-1' }], ['q-missing']),
+    /full test was not started/
+  );
+  assert.throws(() => getMistakeReattemptDurationSeconds(0), /at least one valid question/);
+});
 
 test('Quiz reading theme accepts only supported modes and safely defaults invalid values', () => {
   assert.equal(normalizeQuizTheme('dark'), 'dark');

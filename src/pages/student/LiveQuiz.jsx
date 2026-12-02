@@ -56,6 +56,11 @@ import {
 import { translateText } from '../../lib/translator';
 import { recordStudyActivity } from '../../lib/streak';
 import {
+  filterMistakeQuestions,
+  getMistakeReattemptDurationSeconds,
+  resolveMistakeQuestionIds
+} from '../../lib/mistakeReattempt';
+import {
   createMonotonicDeadline,
   formatRemainingTime,
   getMonotonicNow,
@@ -155,10 +160,21 @@ function getAttemptId(data) {
   return result.attempt_id || result.id || result.test_attempt_id || result.attempt?.attempt_id || result.attempt?.id || '';
 }
 
-function startAttemptOnce(supabase, testId, userId) {
-  const key = `${userId}:${testId}`;
+function startAttemptOnce(supabase, testId, userId, mistakeAttempt = null) {
+  const key = mistakeAttempt
+    ? `${userId}:${testId}:mistakes:${mistakeAttempt.sourceAttemptId}:${[...mistakeAttempt.questionIds].sort().join(',')}`
+    : `${userId}:${testId}`;
   if (pendingAttemptStarts.has(key)) return pendingAttemptStarts.get(key);
-  const request = supabase.rpc('start_test_attempt', { p_test_id: testId }).then(({ data, error }) => {
+  const request = supabase.rpc(
+    mistakeAttempt ? 'start_mistake_test_attempt' : 'start_test_attempt',
+    mistakeAttempt
+      ? {
+          p_test_id: testId,
+          p_source_attempt_id: mistakeAttempt.sourceAttemptId,
+          p_question_ids: mistakeAttempt.questionIds
+        }
+      : { p_test_id: testId }
+  ).then(({ data, error }) => {
     if (error) throw error;
     return data;
   });
@@ -337,6 +353,7 @@ export default function LiveQuiz() {
   const [questions, setQuestions] = useState([]);
   const [responses, setResponses] = useState({});
   const lockedAnswersRef = useRef(new Map());
+  const mistakeTimerMetadataRef = useRef(null);
   const [evaluatingQuestionIds, setEvaluatingQuestionIds] = useState(new Set());
   const [evaluationErrors, setEvaluationErrors] = useState({});
   const [visitedQuestions, setVisitedQuestions] = useState(new Set());
@@ -409,6 +426,20 @@ export default function LiveQuiz() {
   const isMistakesMode = useMemo(() => {
     return new URLSearchParams(location.search).get('mode') === 'mistakes_only' || location.state?.mode === 'mistakes_only';
   }, [location.search, location.state]);
+  const mistakeSourceAttemptId = useMemo(() => (
+    new URLSearchParams(location.search).get('sourceAttempt') || location.state?.sourceAttemptId || ''
+  ), [location.search, location.state?.sourceAttemptId]);
+  const mistakeQuestionCount = useMemo(() => {
+    if (!isMistakesMode) return 0;
+    try {
+      return resolveMistakeQuestionIds(
+        location.state?.mistakeIds,
+        sessionStorage.getItem('zyvra_mistake_quiz_ids')
+      ).length;
+    } catch {
+      return 0;
+    }
+  }, [isMistakesMode, location.state?.mistakeIds]);
 
   // Guesswork Risk Analyzer State with Session Persistence
   const [guessedQuestions, setGuessedQuestions] = useState(() => {
@@ -738,6 +769,7 @@ export default function LiveQuiz() {
       remainingSeconds: remSecs,
       timeSpent: overrides.timeSpent ?? timeSpentRef.current,
       language: lang,
+      ...(mistakeTimerMetadataRef.current || {}),
       updatedAt: new Date().toISOString()
     };
     latestSnapshotRef.current = snapshot;
@@ -920,6 +952,7 @@ export default function LiveQuiz() {
     let active = true;
 
     const initialize = async () => {
+      mistakeTimerMetadataRef.current = null;
       if (!user) {
         setError({
           message: 'User session not found. Please log in first.',
@@ -999,10 +1032,16 @@ export default function LiveQuiz() {
           ['completed', 'submitted', 'graded', 'finished'].includes(String(latestAttempt.status || '').toLowerCase())
         )
       );
+      const dbIncomplete = (latestAttempt && !isAttemptCompleted) ? latestAttempt : null;
 
       const isReattempt = Boolean(
         location.state?.reattempt
         || new URLSearchParams(location.search || '').get('reattempt') === '1'
+      );
+      const isConfiguredMistakeResume = Boolean(
+        isMistakesMode
+        && dbIncomplete?.state_json?.mistake_timer_source_attempt_id === mistakeSourceAttemptId
+        && dbIncomplete?.state_json?.mistake_timer_configured === true
       );
 
       if (isAttemptCompleted && !isReattempt && !isMistakesMode) {
@@ -1018,8 +1057,6 @@ export default function LiveQuiz() {
           return;
         }
       }
-
-      const dbIncomplete = (latestAttempt && !isAttemptCompleted) ? latestAttempt : null;
 
       // Check localStorage snapshot (never reuse a completed attempt or stale reattempt cache)
       let localSnapshot = null;
@@ -1053,7 +1090,7 @@ export default function LiveQuiz() {
         || localSnapshot
         || validCachedAttemptId;
 
-      if (hasResumeAttempt && !isMistakesMode) {
+      if (hasResumeAttempt && (!isMistakesMode || isConfiguredMistakeResume)) {
         // Paused or in-progress attempt found: pre-load questions and prompt resume
         const activeAttemptId = dbIncomplete?.id || localSnapshot?.attemptId || validCachedAttemptId;
         let safeQuestions = [];
@@ -1100,19 +1137,13 @@ export default function LiveQuiz() {
 
           let finalQuestions = safeQuestions;
           if (isMistakesMode) {
-            try {
-              const stateMistakeIds = location.state?.mistakeIds;
-              const rawIds = Array.isArray(stateMistakeIds)
-                ? stateMistakeIds
-                : (sessionStorage.getItem('zyvra_mistake_quiz_ids') ? JSON.parse(sessionStorage.getItem('zyvra_mistake_quiz_ids')) : null);
-              if (rawIds && Array.isArray(rawIds) && rawIds.length > 0) {
-                const idSet = new Set(rawIds.map(String));
-                const filtered = safeQuestions.filter((q) => idSet.has(String(q.id || q.question_id)));
-                if (filtered.length > 0) finalQuestions = filtered;
-              }
-            } catch (err) {
-              console.warn('Unable to filter mistake questions:', err);
-            }
+            const mistakeIds = resolveMistakeQuestionIds(
+              location.state?.mistakeIds?.length
+                ? location.state.mistakeIds
+                : dbIncomplete?.state_json?.mistake_timer_question_ids,
+              sessionStorage.getItem('zyvra_mistake_quiz_ids')
+            );
+            finalQuestions = filterMistakeQuestions(safeQuestions, mistakeIds);
           }
           setAttemptId(activeAttemptId);
           setQuestions(finalQuestions);
@@ -1123,6 +1154,13 @@ export default function LiveQuiz() {
           const stateJson = Object.keys(progressState).length
             ? progressState
             : dbIncomplete?.state_json || {};
+          if (isMistakesMode && stateJson.mistake_timer_source_attempt_id === mistakeSourceAttemptId) {
+            mistakeTimerMetadataRef.current = {
+              mistake_timer_source_attempt_id: stateJson.mistake_timer_source_attempt_id,
+              mistake_timer_question_ids: stateJson.mistake_timer_question_ids,
+              mistake_timer_configured: true
+            };
+          }
           const rawResponses = localSnapshot?.responses || stateJson.responses || {};
           const rawAnswers = localSnapshot?.answers || stateJson.answers || {};
           const rawMarked = localSnapshot?.markedForReview || stateJson.markedForReview || [];
@@ -1178,7 +1216,7 @@ export default function LiveQuiz() {
           if (restoredLang) setLanguage(restoredLang);
 
           setResponses(restoredResponses);
-          setCurrentIndex(isMistakesMode ? 0 : Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)));
+          setCurrentIndex(Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)));
           setVisitedQuestions(restoredVisited);
 
           setExpiredAttemptInfo(null);
@@ -1191,7 +1229,7 @@ export default function LiveQuiz() {
               const resumeSync = await saveProgressSnapshot({
                 attemptId: activeAttemptId,
                 responses: restoredResponses,
-                currentIndex: isMistakesMode ? 0 : Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)),
+                currentIndex: Math.min(restoredIndex, Math.max(0, finalQuestions.length - 1)),
                 remaining: restoredRemaining,
                 visited: restoredVisited,
                 status: 'in_progress',
@@ -1248,6 +1286,7 @@ export default function LiveQuiz() {
     location.state?.autoResume,
     location.state?.mistakeIds,
     location.search,
+    mistakeSourceAttemptId,
     navigate,
     returnTo,
     isMistakesMode,
@@ -1261,8 +1300,25 @@ export default function LiveQuiz() {
     setError(null);
 
     try {
+      const mistakeIds = isMistakesMode
+        ? resolveMistakeQuestionIds(
+            location.state?.mistakeIds,
+            sessionStorage.getItem('zyvra_mistake_quiz_ids')
+          )
+        : null;
+      if (isMistakesMode && !mistakeSourceAttemptId) {
+        throw new Error('The previous attempt could not be verified. Return to its result and try again.');
+      }
+
       const attemptData = await withTimeout(
-        startAttemptOnce(supabase, testId, user.id),
+        startAttemptOnce(
+          supabase,
+          testId,
+          user.id,
+          isMistakesMode
+            ? { sourceAttemptId: mistakeSourceAttemptId, questionIds: mistakeIds }
+            : null
+        ),
         QUIZ_REQUEST_TIMEOUT_MS,
         'Starting the test timed out. Check your connection before retrying.'
       );
@@ -1305,26 +1361,41 @@ export default function LiveQuiz() {
       if (!Number.isFinite(serverRemaining) || serverRemaining < 0) {
         throw new Error('The server did not return a valid timer for this attempt.');
       }
-      const totalSecs = Math.max(
+      let totalSecs = Math.max(
         0,
         serverRemaining - ((getMonotonicNow() - progressRequestStartedAt) / 1000)
       );
 
       let finalQuestions = safeQuestions;
       if (isMistakesMode) {
-        try {
-          const stateMistakeIds = location.state?.mistakeIds;
-          const rawIds = Array.isArray(stateMistakeIds)
-            ? stateMistakeIds
-            : (sessionStorage.getItem('zyvra_mistake_quiz_ids') ? JSON.parse(sessionStorage.getItem('zyvra_mistake_quiz_ids')) : null);
-          if (rawIds && Array.isArray(rawIds) && rawIds.length > 0) {
-            const idSet = new Set(rawIds.map(String));
-            const filtered = safeQuestions.filter((q) => idSet.has(String(q.id || q.question_id)));
-            if (filtered.length > 0) finalQuestions = filtered;
-          }
-        } catch (err) {
-          console.warn('Unable to filter mistake questions:', err);
+        finalQuestions = filterMistakeQuestions(safeQuestions, mistakeIds);
+
+        const timerRequestStartedAt = getMonotonicNow();
+        const { data: timerData, error: timerError } = await withTimeout(
+          supabase.rpc('configure_mistake_attempt_timer', {
+            p_attempt_id: activeAttemptId,
+            p_source_attempt_id: mistakeSourceAttemptId,
+            p_question_ids: finalQuestions.map((question) => String(question.id || question.question_id))
+          }),
+          PROGRESS_REQUEST_TIMEOUT_MS,
+          'Setting the mistake reattempt timer timed out. Your attempt has not started.'
+        );
+        if (timerError) throw timerError;
+        const timerProgress = normalizeRpcObject(timerData);
+        const timerRemaining = Number(timerProgress.remaining_seconds);
+        const requestedDuration = getMistakeReattemptDurationSeconds(finalQuestions.length);
+        if (!Number.isFinite(timerRemaining) || timerRemaining < 0 || timerRemaining > requestedDuration) {
+          throw new Error('The server did not return a valid mistake reattempt timer.');
         }
+        mistakeTimerMetadataRef.current = {
+          mistake_timer_source_attempt_id: mistakeSourceAttemptId,
+          mistake_timer_question_ids: finalQuestions.map((question) => String(question.id || question.question_id)),
+          mistake_timer_configured: true
+        };
+        totalSecs = Math.max(
+          0,
+          timerRemaining - ((getMonotonicNow() - timerRequestStartedAt) / 1000)
+        );
       }
 
       setAttemptId(activeAttemptId);
@@ -2481,16 +2552,8 @@ export default function LiveQuiz() {
             )}
 
             {(() => {
-              const mistakeStoredCount = (() => {
-                try {
-                  const stateIds = location.state?.mistakeIds;
-                  if (Array.isArray(stateIds)) return stateIds.length;
-                  const raw = sessionStorage.getItem('zyvra_mistake_quiz_ids');
-                  return raw ? JSON.parse(raw).length : 0;
-                } catch { return 0; }
-              })();
               const effectiveCount = isMistakesMode
-                ? (mistakeStoredCount || questions?.length || totalQuestionCount)
+                ? (mistakeQuestionCount || questions.length)
                 : (totalQuestionCount || questions?.length || 0);
 
               return (
@@ -2498,8 +2561,8 @@ export default function LiveQuiz() {
                   <div className="instruction-stat-card">
                     <Clock3 className="stat-icon text-accent" size={20} />
                     <div>
-                      <strong>{test?.duration_minutes || 60} Mins</strong>
-                      <span>Total Duration</span>
+                      <strong>{isMistakesMode ? effectiveCount : test?.duration_minutes || 60} Mins</strong>
+                      <span>{isMistakesMode ? 'Time Limit' : 'Total Duration'}</span>
                     </div>
                   </div>
                   <div className="instruction-stat-card">
