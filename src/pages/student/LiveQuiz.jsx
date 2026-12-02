@@ -1537,27 +1537,35 @@ export default function LiveQuiz() {
       }
 
       sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
-      navigate(returnTo, {
-        replace: true,
-        state: {
-          notice: syncResult?.synced
-            ? 'Test paused. Your responses and remaining time have been saved.'
-            : (language === 'hi'
-              ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर क्लाउड पर सिंक हो जाएगा।'
-              : 'Test paused. Your responses are saved on this device and will sync when online.')
-        }
-      });
+      if (resumePromptSentinelRef.current || window.history.state?.zyvraQuizResumePrompt || window.history.state?.zyvraQuizActiveSentinel) {
+        window.history.back();
+      } else {
+        navigate(returnTo, {
+          replace: true,
+          state: {
+            notice: syncResult?.synced
+              ? 'Test paused. Your responses and remaining time have been saved.'
+              : (language === 'hi'
+                ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर क्लाउड पर सिंक हो जाएगा।'
+                : 'Test paused. Your responses are saved on this device and will sync when online.')
+          }
+        });
+      }
     } catch (err) {
       console.error('Error pausing attempt:', err);
       sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
-      navigate(returnTo, {
-        replace: true,
-        state: {
-          notice: language === 'hi'
-            ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं।'
-            : 'Test paused. Your responses are saved on this device.'
-        }
-      });
+      if (resumePromptSentinelRef.current || window.history.state?.zyvraQuizResumePrompt || window.history.state?.zyvraQuizActiveSentinel) {
+        window.history.back();
+      } else {
+        navigate(returnTo, {
+          replace: true,
+          state: {
+            notice: language === 'hi'
+              ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं।'
+              : 'Test paused. Your responses are saved on this device.'
+          }
+        });
+      }
     }
   };
 
