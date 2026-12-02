@@ -256,7 +256,7 @@ export default function AuthPage() {
         ? await supabase.auth.resetPasswordForEmail(cleanEmail)
         : await supabase.auth.signInWithOtp({
           email: cleanEmail,
-          options: { shouldCreateUser: true }
+          options: { shouldCreateUser: currentMode === 'signup' }
         });
       if (authError) throw authError;
 
@@ -329,18 +329,17 @@ export default function AuthPage() {
         if (mode === 'signup' && password) {
           const { error: passwordError } = await supabase.auth.updateUser({ password });
           if (passwordError) {
-            console.warn('Password save warning on signup:', passwordError);
+            throw passwordError;
           }
         }
         if (mode === 'signup' || mode === 'otp') {
           await ensureReferralCode(supabase, authData.user.id);
         }
-        if ((mode === 'signup' || mode === 'otp') && refCode) {
-          const referralResult = await processReferralAward(supabase, authData.user.id, refCode);
-          if (referralResult && !referralResult.retryable) {
-            sessionStorage.removeItem('zyvra_ref_code');
-            localStorage.removeItem('zyvra_ref_code');
-          }
+        const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (mfaData?.nextLevel === 'aal2' && mfaData?.currentLevel !== 'aal2') {
+          setMfaPending(true);
+          setStep('mfa');
+          return;
         }
         navigate(destination, { replace: true });
       }
@@ -1051,7 +1050,17 @@ export default function AuthPage() {
                           id="auth-referral-input"
                           className="text-input uppercase font-mono tracking-wider"
                           value={refCode}
-                          onChange={(event) => setRefCode(event.target.value.trim().toUpperCase())}
+                          onChange={(event) => {
+                            const val = event.target.value.trim().toUpperCase();
+                            setRefCode(val);
+                            if (val) {
+                              sessionStorage.setItem('zyvra_ref_code', val);
+                              localStorage.setItem('zyvra_ref_code', val);
+                            } else {
+                              sessionStorage.removeItem('zyvra_ref_code');
+                              localStorage.removeItem('zyvra_ref_code');
+                            }
+                          }}
                           placeholder="e.g. ZYVABC"
                           autoComplete="off"
                         />

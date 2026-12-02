@@ -201,8 +201,9 @@ export function AuthProvider({ children }) {
     };
     void initialize();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
+      if (event === 'INITIAL_SESSION') return;
       const nextUserId = nextSession?.user?.id || null;
       const prevUserId = userRef.current;
       userRef.current = nextUserId;

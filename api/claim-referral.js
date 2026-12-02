@@ -152,20 +152,24 @@ export async function handleClaimReferral(req, res) {
       .from('coin_wallets')
       .upsert({ user_id: referrer.id, balance: newRefBal, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
 
-    await adminClient.from('coin_ledger').insert({
-      user_id: referrer.id,
-      amount: referrerCoins,
-      transaction_type: 'credit',
-      reason: 'Referral reward: invited a student',
-      description: `Referral bonus for inviting a student`
-    }).catch(() => {});
+    try {
+      await adminClient.from('coin_ledger').insert({
+        user_id: referrer.id,
+        amount: referrerCoins,
+        transaction_type: 'credit',
+        reason: 'Referral reward: invited a student',
+        description: `Referral bonus for inviting a student`
+      });
+    } catch {}
 
-    await adminClient.from('coin_transactions').insert({
-      user_id: referrer.id,
-      amount: referrerCoins,
-      transaction_type: 'credit',
-      reason: 'Referral reward: invited a student'
-    }).catch(() => {});
+    try {
+      await adminClient.from('coin_transactions').insert({
+        user_id: referrer.id,
+        amount: referrerCoins,
+        transaction_type: 'credit',
+        reason: 'Referral reward: invited a student'
+      });
+    } catch {}
 
     // Credit referred student
     const { data: myWallet } = await adminClient
@@ -179,20 +183,24 @@ export async function handleClaimReferral(req, res) {
       .from('coin_wallets')
       .upsert({ user_id: user.id, balance: newMyBal, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
 
-    await adminClient.from('coin_ledger').insert({
-      user_id: user.id,
-      amount: referredCoins,
-      transaction_type: 'credit',
-      reason: 'Referral bonus: joined with invite code',
-      description: `Welcome bonus for using referral code ${cleanCode}`
-    }).catch(() => {});
+    try {
+      await adminClient.from('coin_ledger').insert({
+        user_id: user.id,
+        amount: referredCoins,
+        transaction_type: 'credit',
+        reason: 'Referral bonus: joined with invite code',
+        description: `Welcome bonus for using referral code ${cleanCode}`
+      });
+    } catch {}
 
-    await adminClient.from('coin_transactions').insert({
-      user_id: user.id,
-      amount: referredCoins,
-      transaction_type: 'credit',
-      reason: 'Referral bonus: joined with invite code'
-    }).catch(() => {});
+    try {
+      await adminClient.from('coin_transactions').insert({
+        user_id: user.id,
+        amount: referredCoins,
+        transaction_type: 'credit',
+        reason: 'Referral bonus: joined with invite code'
+      });
+    } catch {}
 
     return respond(200, {
       success: true,

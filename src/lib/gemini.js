@@ -14,8 +14,8 @@ export const AI_CONFIG_STORAGE_KEY = 'zyvra_ai_tutor_config_cache';
 
 export const DEFAULT_AI_CONFIG = {
   enabled: true,
-  model: 'gemini-3.5-flash-lite',
-  fallbackModels: ['gemini-3.5-flash', 'gemini-flash-lite-latest'],
+  model: 'gemini-2.5-flash-lite',
+  fallbackModels: ['gemini-2.5-flash', 'gemini-flash-lite-latest'],
   freeQuestionsPerDay: 3,
   coinsPerQuestion: 2,
   passUserDailyLimit: 50,

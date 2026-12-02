@@ -85,11 +85,11 @@ export async function handleAiGuru(req, res) {
     let dbSystemPrompt = null;
 
     try {
-      const adminClient = getPaymentAdminClient();
-      const { data: rows } = await adminClient
-        .from('platform_settings')
-        .select('key, setting_key, value, setting_value')
-        .in('setting_key', ['ai_tutor_secret_config', 'ai_tutor_config']);
+      if (adminClient) {
+        const { data: rows } = await adminClient
+          .from('platform_settings')
+          .select('key, setting_key, value, setting_value')
+          .in('setting_key', ['ai_tutor_secret_config', 'ai_tutor_config']);
 
       for (const row of rows || []) {
         const k = row.setting_key || row.key;
@@ -107,6 +107,7 @@ export async function handleAiGuru(req, res) {
           if (val.systemPrompt) dbSystemPrompt = String(val.systemPrompt);
         }
       }
+      }
     } catch (cfgErr) {
       console.warn('AI config lookup warning:', cfgErr?.message);
     }
@@ -116,8 +117,8 @@ export async function handleAiGuru(req, res) {
     }
 
     const modelsToTry = [
-      dbModel || 'gemini-3.5-flash-lite',
-      ...(dbFallbackModels || ['gemini-3.5-flash', 'gemini-flash-lite-latest'])
+      dbModel || 'gemini-2.5-flash-lite',
+      ...(dbFallbackModels || ['gemini-2.5-flash', 'gemini-flash-lite-latest'])
     ];
 
     const systemInstructionText = `${DEFAULT_SYSTEM_GUARDRAIL}\n\n${dbSystemPrompt || ''}`.trim();

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  DEFAULT_TOOL_COIN_CONFIG,
+  TOOL_COIN_MODES,
+  normalizeToolCoinConfig
+} from '../../lib/toolCoins';
+import {
   CheckCircle2,
   ChevronRight,
   ChevronDown,
@@ -284,7 +289,8 @@ export default function AdminTools() {
             validityDays: validityDays,
             active: item.enabled !== false && item.active !== false,
             popular: item.popular ?? (index < 3),
-            order: index + 1
+            order: index + 1,
+            coinUnlock: normalizeToolCoinConfig(pricingInfo.coinUnlock || item.coinUnlock)
           };
         });
 
@@ -318,12 +324,15 @@ export default function AdminTools() {
   }, [tools, selectedToolId]);
 
   // Sync edit form when selectedTool changes
+  const [editCoinUnlock, setEditCoinUnlock] = useState({ ...DEFAULT_TOOL_COIN_CONFIG });
+
   useEffect(() => {
     if (selectedTool) {
       setEditAccessType(selectedTool.accessType || 'free');
       setEditPurchaseType(selectedTool.purchaseType || 'Always Free');
       setEditPrice(selectedTool.price ?? 0);
       setEditValidityDays(selectedTool.validityDays ?? 30);
+      setEditCoinUnlock(normalizeToolCoinConfig(selectedTool.coinUnlock));
     }
   }, [selectedTool]);
 
@@ -333,13 +342,15 @@ export default function AdminTools() {
     const currentPrice = selectedTool.price ?? 0;
     const currentValidity = selectedTool.validityDays ?? 30;
     const currentAccess = selectedTool.accessType || 'free';
+    const currentCoin = normalizeToolCoinConfig(selectedTool.coinUnlock);
 
     return (
       editAccessType !== currentAccess ||
       (editAccessType === 'paid' && Number(editPrice) !== Number(currentPrice)) ||
-      Number(editValidityDays) !== Number(currentValidity)
+      Number(editValidityDays) !== Number(currentValidity) ||
+      JSON.stringify(editCoinUnlock) !== JSON.stringify(currentCoin)
     );
-  }, [selectedTool, editAccessType, editPrice, editValidityDays]);
+  }, [selectedTool, editAccessType, editPrice, editValidityDays, editCoinUnlock]);
 
   // Persist Tools Array & Pricing to Supabase & localStorage
   const persistToolsToDatabase = async (updatedTools) => {
@@ -364,7 +375,8 @@ export default function AdminTools() {
       price: Number(t.price) || 0,
       enabled: t.active,
       popular: t.popular,
-      validity_days: Number(t.validityDays) || 30
+      validity_days: Number(t.validityDays) || 30,
+      coinUnlock: normalizeToolCoinConfig(t.coinUnlock)
     }));
 
     if (supabase) {
@@ -379,7 +391,8 @@ export default function AdminTools() {
             ...(nextPricing.tools[item.id] || {}),
             access_type: item.access_type === 'paid' ? 'premium' : 'free',
             price: Number(item.price) || 0,
-            validity_days: Number(item.validity_days) || 30
+            validity_days: Number(item.validity_days) || 30,
+            coinUnlock: item.coinUnlock
           };
         });
 
@@ -452,7 +465,8 @@ export default function AdminTools() {
           accessType: editAccessType,
           purchaseType: editAccessType === 'free' ? 'Always Free' : editPurchaseType,
           price: finalPrice,
-          validityDays: finalValidity
+          validityDays: finalValidity,
+          coinUnlock: normalizeToolCoinConfig(editCoinUnlock)
         };
       }
       return t;
@@ -1046,6 +1060,96 @@ export default function AdminTools() {
                         className="w-20 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
                       />
                       <span className="text-[10px] text-slate-400">free uses / day</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Coin Unlock Settings (for Paid Tools) */}
+              {editAccessType === 'paid' && (
+                <div className="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/25 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400 block">
+                        🪙 Coin Unlock Option
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Allow students to unlock this tool using earned coins
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditCoinUnlock((prev) => ({ ...prev, enabled: !prev.enabled }))}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                        editCoinUnlock.enabled
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      {editCoinUnlock.enabled ? 'Enabled' : 'Disabled'}
+                    </button>
+                  </div>
+
+                  {editCoinUnlock.enabled && (
+                    <div className="space-y-3 pt-2 border-t border-amber-500/15">
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
+                          Unlock Mode
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: TOOL_COIN_MODES.PASS_24H, label: '24h Pass' },
+                            { id: TOOL_COIN_MODES.PER_USE, label: 'Per-Use' },
+                            { id: TOOL_COIN_MODES.BOTH, label: 'Both' }
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setEditCoinUnlock((prev) => ({ ...prev, mode: opt.id }))}
+                              className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors ${
+                                editCoinUnlock.mode === opt.id
+                                  ? 'bg-amber-500 text-white border-amber-500'
+                                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {(editCoinUnlock.mode === TOOL_COIN_MODES.PASS_24H || editCoinUnlock.mode === TOOL_COIN_MODES.BOTH) && (
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                              24h Pass Coins
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={10000}
+                              value={editCoinUnlock.coins24h}
+                              onChange={(e) => setEditCoinUnlock((prev) => ({ ...prev, coins24h: Math.max(1, Number(e.target.value) || 1) }))}
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                        )}
+                        {(editCoinUnlock.mode === TOOL_COIN_MODES.PER_USE || editCoinUnlock.mode === TOOL_COIN_MODES.BOTH) && (
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                              Per-Use Coins
+                            </label>
+                            <input
+                              type="number"
+                              min={1}
+                              max={10000}
+                              value={editCoinUnlock.coinsPerUse}
+                              onChange={(e) => setEditCoinUnlock((prev) => ({ ...prev, coinsPerUse: Math.max(1, Number(e.target.value) || 1) }))}
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

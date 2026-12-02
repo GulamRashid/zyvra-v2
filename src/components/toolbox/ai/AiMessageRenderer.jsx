@@ -22,7 +22,7 @@ function renderInlineContent(text, lineIdx = 0) {
       const boldText = part.slice(2, -2);
       return (
         <strong key={`b-${lineIdx}-${pIdx}`} className="font-black text-slate-900 dark:text-white">
-          {boldText}
+          <MathRenderer content={boldText} />
         </strong>
       );
     }
@@ -43,7 +43,7 @@ function renderInlineContent(text, lineIdx = 0) {
     if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
       return (
         <em key={`i-${lineIdx}-${pIdx}`} className="italic text-slate-700 dark:text-slate-300">
-          {part.slice(1, -1)}
+          <MathRenderer content={part.slice(1, -1)} />
         </em>
       );
     }

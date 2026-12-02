@@ -143,7 +143,10 @@ export async function handlePhoneLogin(req, res) {
         }
       });
 
-      if (createError && !createError.message.includes('already registered')) {
+      if (createError) {
+        if (createError.message?.toLowerCase().includes('already registered')) {
+          return respond(409, { error: 'This mobile number is already registered with different credentials. Please sign in with your existing method.' });
+        }
         console.error('User creation failed:', createError);
         return respond(500, { error: 'Unable to initialize student account.' });
       }
@@ -153,7 +156,7 @@ export async function handlePhoneLogin(req, res) {
 
       if (userId) {
         // Ensure profile row
-        await supabaseAdmin.from('profiles').upsert({
+        const { error: profileErr } = await supabaseAdmin.from('profiles').upsert({
           id: userId,
           email: syntheticEmail,
           mobile: cleanMobile,
@@ -161,6 +164,7 @@ export async function handlePhoneLogin(req, res) {
           mobile_verified: true,
           updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
+        if (profileErr) console.error('Phone login profile upsert failed:', profileErr);
 
         // Ensure wallet (only if not already exists to prevent resetting student balance)
         const { data: existingWallet } = await supabaseAdmin
@@ -170,11 +174,12 @@ export async function handlePhoneLogin(req, res) {
           .maybeSingle();
 
         if (!existingWallet) {
-          await supabaseAdmin.from('coin_wallets').insert({
+          const { error: walletErr } = await supabaseAdmin.from('coin_wallets').insert({
             user_id: userId,
             balance: 0,
             updated_at: new Date().toISOString()
           });
+          if (walletErr) console.error('Phone login wallet insert failed:', walletErr);
         }
       }
 

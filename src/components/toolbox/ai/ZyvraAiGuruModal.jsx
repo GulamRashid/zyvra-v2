@@ -153,6 +153,16 @@ export default function ZyvraAiGuruModal({
         };
 
         recognitionRef.current = recognition;
+        return () => {
+          try { recognition.abort(); } catch { /* ignore */ }
+          recognition.onresult = null;
+          recognition.onerror = null;
+          recognition.onend = null;
+          if (recognitionRef.current === recognition) {
+            recognitionRef.current = null;
+          }
+          setIsListening(false);
+        };
       }
     }
   }, [voiceLang]);
@@ -229,8 +239,13 @@ export default function ZyvraAiGuruModal({
 
     setErrorMsg('');
 
+    if (!user?.id) {
+      setErrorMsg(isHi ? 'Zyvra AI Guru का उपयोग करने के लिए कृपया साइन इन करें।' : 'Please sign in to use Zyvra AI Guru.');
+      return;
+    }
+
     // Check permission
-    const quota = checkAiPermission(user?.id || 'guest', coinBalance || 0, config, false);
+    const quota = checkAiPermission(user.id, coinBalance || 0, config, false);
     if (!quota.allowed) {
       setErrorMsg(isHi ? quota.messageHi : quota.messageEn);
       return;
@@ -277,16 +292,28 @@ export default function ZyvraAiGuruModal({
       // Deduct coins if not free
       if (!quota.isFree && quota.coinsNeeded > 0 && supabase && user?.id) {
         try {
-          await supabase.from('coin_transactions').insert({
+          const nextBalance = Math.max(0, (Number(coinBalance) || 0) - quota.coinsNeeded);
+          const { error: walletErr } = await supabase
+            .from('coin_wallets')
+            .upsert({ user_id: user.id, balance: nextBalance, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+
+          if (walletErr) {
+            console.warn('Could not update coin wallet:', walletErr.message);
+          }
+
+          const { error: coinInsertErr } = await supabase.from('coin_transactions').insert({
             user_id: user.id,
             amount: -quota.coinsNeeded,
             transaction_type: 'debit',
             description: 'Zyvra AI Guru doubt query',
             source: 'ai_tutor'
           });
-          if (refreshAccount) refreshAccount();
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new window.CustomEvent('zyvra:coins-updated'));
+          if (coinInsertErr) {
+            console.warn('Could not record coin deduction:', coinInsertErr.message);
+          }
+
+          if (!walletErr && refreshAccount) {
+            refreshAccount();
           }
         } catch (coinErr) {
           console.warn('Could not record coin deduction:', coinErr);

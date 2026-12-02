@@ -188,7 +188,8 @@ export default function StudentWallet() {
       const explicitBalance = transaction.__synthetic
         ? null
         : (transaction.balance_after ?? transaction.running_balance ?? transaction.balance);
-      const balance = Number.isFinite(Number(explicitBalance)) ? Number(explicitBalance) : runningBalance;
+      const hasExplicit = explicitBalance !== null && explicitBalance !== undefined && explicitBalance !== '' && Number.isFinite(Number(explicitBalance));
+      const balance = hasExplicit ? Number(explicitBalance) : runningBalance;
       runningBalance = balance - amount;
       return { transaction, amount, balance };
     });

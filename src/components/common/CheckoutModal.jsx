@@ -203,6 +203,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       const activeKeyId = order.keyId || order.key_id || envKeyId;
       const localTestMode = !activeKeyId && import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(window.location.hostname);
       if (localTestMode) {
+        await refreshAccount();
         setSimulated(true);
         setComplete(true);
         setBusy(false);
