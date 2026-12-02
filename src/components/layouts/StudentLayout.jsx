@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, ChartNoAxesColumn, ChevronRight, ClipboardList,
   Compass, Home, Menu, Settings, Wrench, X,
-  Shield, LogOut, Flame, Bookmark, GraduationCap
+  Shield, LogOut, Flame, Bookmark, GraduationCap, Zap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
@@ -253,7 +253,7 @@ export default function StudentLayout() {
           </div>
 
           <div className="sidebar-account flex items-center gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700/60 mt-3">
-            <div className="avatar w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-indigo-800 flex items-center justify-center font-bold text-white text-xs shadow-xs">
+            <div className="avatar w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow-xs">
               {name.slice(0, 1).toUpperCase()}
             </div>
             <div className="account-copy flex-1 min-w-0">
@@ -264,7 +264,12 @@ export default function StudentLayout() {
                 {guest ? (language === 'hi' ? 'अतिथि प्रवेश' : 'Guest access') : (language === 'hi' ? 'छात्र खाता' : 'Student account')}
               </span>
             </div>
-            <button className="icon-button text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 transition-colors" aria-label="Sign out" onClick={logout}>
+            <button
+              type="button"
+              className="icon-button min-w-[44px] min-h-[44px] text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 transition-colors"
+              aria-label="Sign out"
+              onClick={logout}
+            >
               <LogOut size={16} />
             </button>
           </div>
@@ -280,6 +285,7 @@ export default function StudentLayout() {
               className="icon-button mobile-menu shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
               onClick={openSidebar}
               aria-controls="student-sidebar"
+              aria-expanded={drawerOpen || !sidebarCollapsed}
               aria-label={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
               title={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
             >
@@ -334,8 +340,8 @@ export default function StudentLayout() {
             </NavLink>
 
             {isAdmin && (
-              <NavLink className="button admin-shortcut bg-indigo-900/60 hover:bg-indigo-800/80 text-indigo-200 border border-indigo-500/30 text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5" to="/admin" title={t('adminPanel')}>
-                <Shield size={14} className="text-indigo-400" />
+              <NavLink className="button admin-shortcut bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/60 dark:hover:bg-indigo-800/80 dark:text-indigo-200 dark:border-indigo-500/30 text-xs px-2.5 min-h-[44px] rounded-xl flex items-center gap-1.5" to="/admin" title={t('adminPanel')}>
+                <Shield size={14} className="text-indigo-600 dark:text-indigo-400" />
                 <span className="hidden sm:inline">{t('adminPanel')}</span>
               </NavLink>
             )}
@@ -364,7 +370,7 @@ export default function StudentLayout() {
           aria-live="polite"
           className="fixed bottom-20 inset-x-0 mx-auto w-fit max-w-[90vw] z-50 px-4 py-2.5 rounded-full dark:bg-[#1E293B] bg-slate-900 text-white text-xs font-bold shadow-xl border dark:border-slate-700/80 border-slate-700 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-200 pointer-events-none"
         >
-          <span className="text-amber-400 text-sm">⚡</span>
+          <Zap size={14} className="text-amber-400 shrink-0" />
           <span>
             {language === 'hi'
               ? 'ऐप से बाहर निकलने के लिए दोबारा बैक दबाएं'

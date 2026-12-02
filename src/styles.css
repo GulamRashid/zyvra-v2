@@ -372,7 +372,7 @@ a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .app-shell { min-height: 100vh; }
 .admin-shell { min-height: 100vh; position: relative; background: var(--bg); overflow-x: hidden; }
-.student-sidebar { position: fixed; z-index: 25; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 258px; padding: 25px 17px 17px; border-right: 1px solid var(--line); background: var(--panel); }
+.student-sidebar { position: fixed; z-index: 25; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 258px; padding: 25px 17px 17px; border-right: 1px solid var(--line); background: var(--panel); overscroll-behavior: contain; }
 .sidebar-brand { display: flex; align-items: center; gap: 11px; font-family: Manrope, sans-serif; font-size: 15px; font-weight: 800; letter-spacing: .13em; }
 .sidebar-brand > a { display: flex; align-items: center; gap: 11px; }
 .sidebar-brand > div:last-of-type { line-height: 1.25; }
@@ -630,25 +630,25 @@ body.light .practice-card { background: linear-gradient(135deg, #EEF2FF, #F8FAFC
 .resend-row strong { color: var(--gold); }
 
 /* Onboarding and profile */
-.modal-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; align-items: center; justify-items: center; overflow-y: auto; padding: 20px; background: rgba(3, 11, 8, .76); backdrop-filter: blur(7px); }
-.onboarding-modal, .confirm-modal { position: relative; width: min(100%, 480px); padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); }
-.modal-step { display: flex; justify-content: space-between; color: var(--gold); font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.modal-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; align-items: center; justify-items: center; overflow-y: auto; overscroll-behavior: contain; padding: 20px; background: rgba(3, 11, 8, .76); backdrop-filter: blur(7px); }
+.onboarding-modal, .confirm-modal { position: relative; width: min(100%, 480px); padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: var(--shadow); overscroll-behavior: contain; }
+.modal-step { display: flex; justify-content: space-between; color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
 .modal-step span { color: var(--muted); }
 .onboarding-mark { display: flex; justify-content: center; margin: 18px 0 12px; }
 .onboarding-modal > h2, .confirm-modal h2 { margin: 0 0 5px; text-align: center; font: 700 21px Manrope, sans-serif; }
-.onboarding-modal > p, .confirm-modal > p { margin: 0 auto 18px; color: var(--muted); text-align: center; font-size: 10px; }
+.onboarding-modal > p, .confirm-modal > p { margin: 0 auto 18px; color: var(--muted); text-align: center; font-size: 12px; }
 .onboarding-group { margin: 17px 0; }
-.onboarding-label { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; font-size: 10px; font-weight: 700; }
+.onboarding-label { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; font-size: 12px; font-weight: 700; }
 .onboarding-label svg { color: var(--gold); }
-.onboarding-label span { margin-left: auto; color: var(--muted); font-size: 8px; letter-spacing: .1em; }
+.onboarding-label span { margin-left: auto; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
 .preference-options { display: flex; flex-wrap: wrap; gap: 7px; }
-.preference-choice { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 9px; }
+.preference-choice { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; }
 .preference-choice.chosen { border-color: rgba(228, 184, 95, .55); background: rgba(228, 184, 95, .08); color: var(--text); }
 .preference-choice svg:last-child { color: var(--gold); }
-.exam-chips { display: flex; flex-wrap: wrap; gap: 7px; }
-.exam-chip { display: inline-flex; min-height: 30px; align-items: center; gap: 5px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 9px; font-weight: 600; }
+.exam-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-chip { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 600; }
 .exam-chip.selected { border-color: rgba(77, 211, 154, .4); background: rgba(77, 211, 154, .09); color: var(--accent); }
-.skip-onboarding { display: block; margin: 11px auto 0; padding: 6px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 9px; }
+.skip-onboarding { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 140px; margin: 8px auto 0; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; }
 .profile-page, .placeholder-page { display: grid; gap: 22px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
 .page-heading h1 { font-size: 27px; }
@@ -692,7 +692,7 @@ body.light .practice-card { background: linear-gradient(135deg, #EEF2FF, #F8FAFC
 .confirm-modal .setting-symbol { margin: 0 auto 12px; }
 .danger-symbol { background: rgba(234, 117, 103, .1); color: #f19b8f; }
 .confirm-modal .field-label { margin-top: 16px; }
-.modal-close { position: absolute; top: 14px; right: 14px; display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); cursor: pointer; }
+.modal-close { position: absolute; top: 12px; right: 12px; display: grid; width: 44px; height: 44px; min-width: 44px; min-height: 44px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); cursor: pointer; }
 .modal-actions { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; background: var(--panel); }
 
 /* Student module placeholders */
@@ -4291,6 +4291,7 @@ body.light .admin-orders-page .data-table {
   padding: clamp(8px, 2vw, 24px);
   background: rgba(3, 11, 8, 0.88);
   backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
 }
 .practice-runner-modal {
   display: flex;
@@ -4304,6 +4305,7 @@ body.light .admin-orders-page .data-table {
   background: var(--panel);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 .practice-runner-header {
   display: flex;
@@ -4361,16 +4363,17 @@ body.light .admin-orders-page .data-table {
   position: static !important;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel);
   color: var(--muted);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 .practice-modal-close:hover {
   color: var(--text);

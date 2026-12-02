@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   Award,
+  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
@@ -61,7 +62,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overscroll-contain animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="streak-modal-title"
@@ -69,7 +70,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
     >
       <div
         role="presentation"
-        className="relative w-full max-w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl p-4 sm:p-6 text-left dark:text-slate-100 text-slate-800 transition-colors custom-scrollbar"
+        className="relative w-full max-w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl p-4 sm:p-6 text-left dark:text-slate-100 text-slate-800 transition-colors custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -96,12 +97,12 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
             )}
             <div className={`relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center shadow-lg ${
               currentStreak > 0
-                ? 'bg-gradient-to-tr from-orange-500 via-amber-500 to-yellow-400 shadow-orange-500/30'
-                : 'bg-slate-800 border border-slate-700 text-slate-500'
+                ? 'bg-amber-500 shadow-sm'
+                : 'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500'
             }`}>
               <Flame
                 size={48}
-                className={currentStreak > 0 ? 'text-white fill-white' : 'text-slate-500'}
+                className={currentStreak > 0 ? 'text-white fill-white' : 'text-slate-400 dark:text-slate-500'}
               />
             </div>
             {currentStreak > 0 && (
@@ -195,7 +196,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
               <Trophy size={18} />
             </div>
             <div>
-              <div className="text-lg font-black dark:text-white text-slate-900">{longestStreak} {isHi ? 'दिन' : 'days'}</div>
+              <div className="text-lg font-bold tabular-nums dark:text-white text-slate-900">{longestStreak} {isHi ? 'दिन' : 'days'}</div>
               <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 {isHi ? 'सर्वश्रेष्ठ रिकॉर्ड' : 'Longest Streak'}
               </div>
@@ -207,7 +208,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
               <Award size={18} />
             </div>
             <div>
-              <div className="text-lg font-black dark:text-white text-slate-900">{totalActiveDays} {isHi ? 'दिन' : 'days'}</div>
+              <div className="text-lg font-bold tabular-nums dark:text-white text-slate-900">{totalActiveDays} {isHi ? 'दिन' : 'days'}</div>
               <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 {isHi ? 'कुल अध्ययन दिवस' : 'Total Active Days'}
               </div>
@@ -222,7 +223,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
               <Sparkles size={14} className="text-amber-500" />
               {isHi ? 'अगला लक्ष्य' : 'Next Milestone'}: {isHi ? nextMilestone?.labelHi : nextMilestone?.labelEn} ({nextMilestone?.days} {isHi ? 'दिन' : 'days'})
             </span>
-            <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+            <span className="text-xs font-extrabold tabular-nums text-amber-600 dark:text-amber-400 flex items-center gap-1">
               <Coins size={13} /> +{nextMilestone?.bonusCoins} {isHi ? 'सिक्के' : 'Coins'}
             </span>
           </div>
@@ -230,7 +231,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
           {/* Progress Bar */}
           <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-3">
             <div
-              className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full transition-colors duration-500"
+              className="h-full bg-amber-500 rounded-full transition-colors duration-500"
               style={{ width: `${milestonePercent}%` }}
             />
           </div>
@@ -243,15 +244,15 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
                 className={`p-2 rounded-xl border flex flex-col items-center justify-center text-[10px] font-bold transition-colors ${
                   m.unlocked
                     ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                    : 'dark:bg-slate-800/40 bg-white border-slate-200 dark:border-slate-800 text-slate-400 opacity-60'
+                    : 'dark:bg-slate-800/40 bg-white border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 opacity-75'
                 }`}
               >
                 <span className="text-base mb-0.5">{m.icon}</span>
-                <span>{m.days} {isHi ? 'दिन' : 'days'}</span>
+                <span className="tabular-nums">{m.days} {isHi ? 'दिन' : 'days'}</span>
                 {m.unlocked ? (
-                  <span className="text-[9px] text-emerald-500 font-black mt-0.5">✓ {isHi ? 'अनलॉक' : 'Done'}</span>
+                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{isHi ? 'अनलॉक' : 'Done'}</span>
                 ) : (
-                  <span className="text-[9px] text-slate-400 mt-0.5">+{m.bonusCoins}c</span>
+                  <span className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">+{m.bonusCoins}c</span>
                 )}
               </div>
             ))}
@@ -260,7 +261,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
 
         {/* Non-Shaming Philosophy Notice */}
         <div className="mt-4 p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs flex items-start gap-2.5">
-          <span className="text-base shrink-0 mt-0.5">🌱</span>
+          <BookOpen size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
             {isHi
               ? 'बिना किसी तनाव के अपनी गति से तैयारी करें। कभी कोई दिन छूट भी जाए तो कोई बात नहीं—आपका ज्ञान और समर्पण हमेशा बना रहता है। जब चाहें नई स्ट्रीक शुरू करें!'
@@ -281,7 +282,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
           <button
             type="button"
             onClick={handleExploreTools}
-            className="py-3 px-4 rounded-xl font-bold text-sm dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors text-center"
+            className="min-h-[44px] py-3 px-4 rounded-xl font-bold text-sm dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors text-center"
           >
             {isHi ? 'स्टडी टूल्स देखें' : 'Study Tools'}
           </button>

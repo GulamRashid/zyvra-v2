@@ -190,7 +190,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col bg-slate-950/95 backdrop-blur-md overflow-hidden animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] flex flex-col bg-slate-950/95 backdrop-blur-md overflow-hidden overscroll-contain animate-in fade-in duration-200"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -201,7 +201,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`Document reader: ${resource?.title || 'Notes'}`}
-        className="w-full h-full flex flex-col bg-slate-900 text-white select-none relative"
+        className="w-full h-full flex flex-col bg-slate-900 text-white select-none relative overscroll-contain"
         onContextMenu={(e) => e.preventDefault()}
       >
         {/* Toast Notification */}
@@ -240,7 +240,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(50, z - 15))}
-                  className="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
                   title="Zoom Out"
                   aria-label="Zoom Out"
                 >
@@ -249,7 +249,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                 <button
                   type="button"
                   onClick={() => setZoom(100)}
-                  className="px-2 text-[11px] font-bold text-slate-300 hover:text-indigo-400 transition-colors"
+                  className="min-h-[36px] px-2 text-[11px] font-bold tabular-nums text-slate-300 hover:text-indigo-400 transition-colors"
                   title="Reset Zoom to 100%"
                 >
                   {zoom}%
@@ -257,7 +257,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(200, z + 15))}
-                  className="w-7 h-7 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-lg hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
                   title="Zoom In"
                   aria-label="Zoom In"
                 >
@@ -392,17 +392,18 @@ export default function PdfReaderModal({ resource, url, onClose }) {
 
         {/* Landscape advice pill on initial portrait mobile */}
         {!isLandscape && !zenMode && (
-          <div className="sm:hidden px-3 py-1.5 bg-indigo-950/80 border-b border-indigo-900/50 flex items-center justify-between text-[11px] text-indigo-300">
+          <div className="sm:hidden px-3 py-1 bg-indigo-950/80 border-b border-indigo-900/50 flex items-center justify-between text-[11px] text-indigo-200">
             <span className="flex items-center gap-1.5 truncate">
               <Lightbulb size={13} className="shrink-0 text-amber-300" />
-              <span>Screen rotate karein for full-screen landscape view!</span>
+              <span>Screen rotate karein for full-screen landscape view</span>
             </span>
             <button
               type="button"
               onClick={handleRotateToggle}
-              className="font-bold underline text-amber-300 shrink-0 ml-2"
+              className="min-h-[44px] px-2 font-bold underline text-amber-300 shrink-0 ml-2 inline-flex items-center gap-1"
             >
-              Rotate Now ↻
+              <span>Rotate Now</span>
+              <RotateCw size={12} />
             </button>
           </div>
         )}
@@ -450,7 +451,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
         {!zenMode && (
           <footer className="shrink-0 px-3 py-1.5 sm:py-2 border-t border-slate-800 bg-slate-900/90 backdrop-blur-xs flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span className="truncate max-w-[200px] sm:max-w-none">
                 {readingTheme === 'dark' ? 'Night Mode' : readingTheme === 'sepia' ? 'Sepia Eye-Care' : 'Day Mode'}
                 {rotation !== 0 ? ` • ${rotation}°` : ''}

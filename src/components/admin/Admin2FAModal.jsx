@@ -135,7 +135,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
       });
       if (verifyErr) throw verifyErr;
 
-      setSuccess(isHi ? '🎉 2FA सफलतापूर्वक चालू हो गया है! अब आपका खाता 100% सुरक्षित है।' : '🎉 Two-Factor Authentication is now active! Your account is protected.');
+      setSuccess(isHi ? '2FA सफलतापूर्वक चालू हो गया है! अब आपका खाता 100% सुरक्षित है।' : 'Two-Factor Authentication is now active! Your account is protected.');
       setEnrolling(false);
       setEnrollData(null);
       await checkFactors();
@@ -215,23 +215,35 @@ export default function Admin2FAModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-[#0F172A] border border-slate-700/80 rounded-2xl shadow-2xl p-6 text-white max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overscroll-contain animate-in fade-in duration-200"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose?.();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-2fa-title"
+        className="relative w-full max-w-lg bg-[#0F172A] border border-slate-700/80 rounded-2xl shadow-2xl p-6 text-white max-h-[90vh] overflow-y-auto overscroll-contain"
+      >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-1"
+          disabled={busy}
+          className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           aria-label="Close"
         >
           <X size={20} />
         </button>
 
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+        <div className="flex items-center gap-3 mb-4 pr-10">
+          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
             <ShieldCheck size={24} />
           </div>
           <div>
-            <h2 className="text-lg font-bold">
+            <h2 id="admin-2fa-title" className="text-lg font-bold">
               {isHi ? 'टू-फैक्टर ऑथेंटिकेशन (2FA) सुरक्षा' : 'Two-Factor Authentication (2FA)'}
             </h2>
             <p className="text-xs text-slate-400">
@@ -295,32 +307,32 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                   <button
                     type="button"
                     onClick={() => { setShowDisableConfirm(false); setDisableCode(''); }}
-                    className="px-3 py-1.5 text-xs text-slate-400 hover:text-white"
+                    className="min-h-[44px] px-3 py-1.5 text-xs text-slate-300 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
                   >
                     {isHi ? 'रद्द करें' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={disableCode.length !== 6 || busy}
-                    className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-50"
+                    className="min-h-[44px] px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-50"
                   >
                     {busy ? 'Verifying…' : (isHi ? '2FA हटाएं' : 'Disable 2FA')}
                   </button>
                 </div>
               </form>
             ) : (
-              <div className="pt-2 flex justify-between items-center">
+              <div className="pt-2 flex justify-between items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowDisableConfirm(true)}
-                  className="text-xs text-rose-400 hover:text-rose-300 underline"
+                  className="min-h-[44px] text-xs text-rose-400 hover:text-rose-300 underline"
                 >
                   {isHi ? '2FA बंद करें (Disable 2FA)' : 'Disable Two-Factor Authentication'}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
                 >
                   {isHi ? 'बंद करें' : 'Close'}
                 </button>
@@ -400,6 +412,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                     type="text"
                     inputMode="numeric"
                     maxLength={1}
+                    aria-label={`Verification digit ${idx + 1}`}
                     value={digit}
                     onChange={(e) => updateDigit(idx, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(idx, e)}
@@ -412,7 +425,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                 <button
                   type="button"
                   onClick={() => { setEnrolling(false); setEnrollData(null); }}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs"
+                  className="min-h-[44px] px-4 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 text-xs transition-colors"
                 >
                   {isHi ? 'पीछे जाएं' : 'Back'}
                 </button>
@@ -452,7 +465,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-xs"
+                className="min-h-[44px] px-4 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 text-xs transition-colors"
               >
                 {isHi ? 'बाद में करें' : 'Later'}
               </button>

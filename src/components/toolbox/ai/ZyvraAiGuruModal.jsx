@@ -37,7 +37,10 @@ export default function ZyvraAiGuruModal({
   initialContext = '',
   examTitle = ''
 }) {
-  useModalBack(isOpen, onClose, 'ai-guru');
+  // Enforce GEMINI.md Live Exam Integrity: AI Guru must remain strictly inaccessible during live quizzes.
+  const isLiveExamRoute = typeof window !== 'undefined' && /^\/quiz(?:\/|$)/i.test(window.location.pathname);
+  const modalActive = Boolean(isOpen && !isLiveExamRoute);
+  useModalBack(modalActive, onClose, 'ai-guru');
   const { user, coinBalance, supabase, refreshAccount } = useAuth();
   const { language } = useThemeLanguage();
   const [config, setConfig] = useState(DEFAULT_AI_CONFIG);
@@ -359,13 +362,13 @@ export default function ZyvraAiGuruModal({
 
   // Stop audio whenever modal closes
   useEffect(() => {
-    if (!isOpen) {
+    if (!modalActive) {
       stopSpeech();
       setSpeakingIndex(null);
     }
-  }, [isOpen]);
+  }, [modalActive]);
 
-  if (!isOpen) return null;
+  if (!modalActive) return null;
 
   const quickPrompts = [
     {
@@ -387,7 +390,7 @@ export default function ZyvraAiGuruModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-md overscroll-contain animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-guru-title"
@@ -395,7 +398,7 @@ export default function ZyvraAiGuruModal({
     >
       <div
         role="presentation"
-        className="relative w-full max-w-2xl h-[92vh] max-h-[820px] flex flex-col rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl overflow-hidden transition-colors text-slate-800 dark:text-slate-100"
+        className="relative w-full max-w-2xl h-[92vh] max-h-[820px] flex flex-col rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl overflow-hidden overscroll-contain transition-colors text-slate-800 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Minimalist Topbar */}
@@ -409,7 +412,7 @@ export default function ZyvraAiGuruModal({
                 <h2 id="ai-guru-title" className="text-sm font-black dark:text-white text-slate-900 tracking-tight">
                   Zyvra AI Guru
                 </h2>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Ready" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Ready" />
               </div>
               <div className="text-[11px] text-slate-400 font-medium">
                 {examTitle ? `${examTitle} • Doubt Desk` : (isHi ? 'प्रतियोगी परीक्षा मेंटर' : 'Exam Preparation Mentor')}
@@ -419,7 +422,7 @@ export default function ZyvraAiGuruModal({
 
           <div className="flex items-center gap-2">
             {/* Dynamic Quota Pill */}
-            <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 text-slate-600 dark:text-slate-300">
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 text-slate-600 dark:text-slate-300 tabular-nums">
               {quotaState.isFree ? (
                 <>
                   <Flame size={12} className="text-orange-500" />
@@ -440,10 +443,10 @@ export default function ZyvraAiGuruModal({
                 setVoiceLang((prev) => (prev === 'hi-IN' ? 'en-IN' : 'hi-IN'));
                 stopSpeaking();
               }}
-              className="px-2.5 py-1 rounded-xl text-xs font-black dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700 border-slate-200 transition-colors flex items-center gap-1.5"
+              className="min-h-[44px] px-3 rounded-xl text-xs font-bold dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700 border-slate-200 transition-colors flex items-center gap-1.5"
               title={voiceLang === 'hi-IN' ? 'Switch to English' : 'हिंदी पर स्विच करें'}
             >
-              <Globe size={13} className="text-indigo-400" />
+              <Globe size={13} className="text-indigo-500 dark:text-indigo-400" />
               <span>{voiceLang === 'hi-IN' ? 'हिन्दी' : 'English'}</span>
             </button>
 
@@ -451,7 +454,7 @@ export default function ZyvraAiGuruModal({
             <button
               type="button"
               onClick={handleClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               aria-label="Close"
             >
               <X size={18} />
@@ -548,10 +551,10 @@ export default function ZyvraAiGuruModal({
                       <button
                         type="button"
                         onClick={() => handleSpeak(msg.text, idx)}
-                        className={`inline-flex items-center gap-1 text-[11px] font-bold transition-colors px-2.5 py-1 rounded-lg ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold transition-colors min-h-[36px] px-2.5 py-1 rounded-lg ${
                           speakingIndex === idx
-                            ? 'bg-amber-500 text-white shadow-xs animate-pulse'
-                            : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            ? 'bg-amber-500 text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                         title={speakingIndex === idx ? 'आवाज़ रोकें (Stop audio)' : 'स्पष्ट आवाज़ में सुनें (Listen aloud)'}
                       >
@@ -597,9 +600,9 @@ export default function ZyvraAiGuruModal({
         <footer className="p-3 sm:p-4 border-t dark:border-slate-800/80 border-slate-100 bg-white/70 dark:bg-[#0B1120]/70 backdrop-blur-md shrink-0">
           {/* Active Listening Indicator */}
           {isListening && (
-            <div className="mb-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-between animate-pulse">
+            <div className="mb-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
                 <span>
                   {voiceLang === 'hi-IN' ? 'सुन रहा हूँ… बोलिए (हिंदी)' : 'Listening… Speak now (English)'}
                 </span>
@@ -607,7 +610,7 @@ export default function ZyvraAiGuruModal({
               <button
                 type="button"
                 onClick={toggleListening}
-                className="text-[10px] font-black uppercase tracking-wider text-rose-500 hover:underline"
+                className="min-h-[32px] px-2 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline"
               >
                 Stop
               </button>
@@ -665,16 +668,16 @@ export default function ZyvraAiGuruModal({
               className="flex-1 bg-transparent border-0 outline-hidden resize-none text-xs sm:text-sm dark:text-slate-100 text-slate-800 placeholder-slate-400 leading-relaxed px-1"
             />
 
-            <div className="flex items-center gap-1.5 shrink-0 pb-1">
+            <div className="flex items-center gap-1.5 shrink-0 pb-0.5">
               {/* Voice Input Mic Button */}
               {speechSupported && (
                 <button
                   type="button"
                   onClick={toggleListening}
-                  className={`p-2 rounded-xl transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors ${
                     isListening
-                      ? 'bg-amber-500 text-white shadow-md shadow-amber-500/30 scale-105 animate-pulse'
-                      : 'text-slate-400 hover:text-amber-500 hover:bg-slate-200/50 dark:hover:bg-slate-800'
+                      ? 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-slate-200/50 dark:hover:bg-slate-800'
                   }`}
                   aria-label={isListening ? 'Stop listening' : 'Speak doubt'}
                   title={
@@ -692,7 +695,7 @@ export default function ZyvraAiGuruModal({
                 type="button"
                 onClick={() => handleSend()}
                 disabled={!inputText.trim() || loading}
-                className="p-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-md shadow-orange-500/20 disabled:opacity-30 disabled:cursor-not-allowed hover:from-orange-600 hover:to-amber-600 transition-colors active:scale-95"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shadow-sm disabled:opacity-30 disabled:cursor-not-allowed transition-colors active:scale-95"
                 aria-label="Send query"
               >
                 <Send size={15} />

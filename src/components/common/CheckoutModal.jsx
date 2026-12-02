@@ -256,22 +256,30 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !busy) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [busy, onClose]);
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3.5 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-3.5 sm:p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
       <section
-        className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 shadow-xl relative space-y-4 max-h-[calc(100dvh-24px)] overflow-y-auto"
+        className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 shadow-xl relative space-y-4 max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
       >
         <button
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 dark:hover:text-white"
+          className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           type="button"
           aria-label={t('closeCheckout')}
           onClick={onClose}
@@ -282,10 +290,10 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
 
         {complete ? (
           <div className="text-center space-y-3 py-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
               <BadgeCheck size={32} />
             </div>
-            <div className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+            <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tracking-wide">
               {simulated ? t('localPreview') : t('accessUnlocked')}
             </div>
             <h2 className="text-lg font-black dark:text-white text-slate-900">
@@ -345,7 +353,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       <span>{language === 'hi' ? 'कूपन कोड लागू करें' : 'Apply Coupon Code'}</span>
                     </label>
                     {appliedCoupon && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                         {appliedCoupon.code} APPLIED
                       </span>
                     )}
@@ -354,10 +362,10 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                   {appliedCoupon ? (
                     <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                       <div className="flex items-center gap-2 min-w-0">
-                        <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                        <CheckCircle2 size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <div className="text-xs min-w-0">
-                          <span className="font-mono font-bold text-emerald-400 mr-1.5">{appliedCoupon.code}</span>
-                          <span className="dark:text-slate-300 text-slate-600 text-[11px] truncate">
+                          <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 mr-1.5">{appliedCoupon.code}</span>
+                          <span className="dark:text-slate-300 text-slate-600 text-[11px] truncate tabular-nums">
                             ({appliedCoupon.discount_type === 'percent' || appliedCoupon.discount_type === 'percentage' ? `${appliedCoupon.discount_value}% OFF` : `₹${appliedCoupon.discount_value} OFF`} · बचत −{formatRupees(pricing.couponDiscount)})
                           </span>
                         </div>
@@ -365,9 +373,9 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       <button
                         type="button"
                         onClick={handleRemoveCoupon}
-                        className="text-xs text-rose-400 hover:text-rose-300 font-bold px-2 py-1 transition-colors shrink-0"
+                        className="min-h-[36px] text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-bold px-2.5 py-1 transition-colors shrink-0"
                       >
-                        ✕ Remove
+                        Remove
                       </button>
                     </div>
                   ) : (
@@ -386,12 +394,12 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                           }
                         }}
                         placeholder={language === 'hi' ? 'कूपन कोड (जैसे ZYVRA75)' : 'Coupon code (e.g. ZYVRA75)'}
-                        className="flex-1 px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700/60 border-slate-300 text-xs font-mono font-bold uppercase tracking-wider dark:text-white text-slate-900 focus:outline-none focus:border-indigo-400 min-h-[38px]"
+                        className="flex-1 px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700/60 border-slate-300 text-xs font-mono font-bold uppercase tracking-wider dark:text-white text-slate-900 focus:outline-none focus:border-indigo-400 min-h-[44px]"
                       />
                       <button
                         type="button"
                         onClick={() => handleApplyCoupon()}
-                        className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors min-h-[38px] shrink-0"
+                        className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors min-h-[44px] shrink-0"
                       >
                         {language === 'hi' ? 'लागू करें' : 'Apply'}
                       </button>
@@ -399,35 +407,35 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                   )}
 
                   {couponError && (
-                    <p className="text-[11px] text-rose-500 dark:text-rose-400 font-medium">{couponError}</p>
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{couponError}</p>
                   )}
                   {couponSuccess && (
-                    <p className="text-[11px] text-emerald-500 dark:text-emerald-400 font-medium">{couponSuccess}</p>
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{couponSuccess}</p>
                   )}
                 </div>
 
                 <div className="p-3.5 rounded-2xl dark:bg-[#1E293B]/60 bg-slate-50 border dark:border-slate-700/60 border-slate-200 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">{t('basePrice')}</span>
-                    <strong className="font-extrabold dark:text-white text-slate-900">{formatRupees(pricing.base)}</strong>
+                    <span className="text-slate-600 dark:text-slate-400">{t('basePrice')}</span>
+                    <strong className="font-extrabold dark:text-white text-slate-900 tabular-nums">{formatRupees(pricing.base)}</strong>
                   </div>
 
                   {pricing.couponDiscount > 0 && (
-                    <div className="flex items-center justify-between text-emerald-500 dark:text-emerald-400 font-bold">
+                    <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 font-bold">
                       <span>{language === 'hi' ? `कूपन छूट (${appliedCoupon?.code})` : `Coupon Discount (${appliedCoupon?.code})`}</span>
-                      <strong className="font-mono">−{formatRupees(pricing.couponDiscount)}</strong>
+                      <strong className="font-mono tabular-nums">−{formatRupees(pricing.couponDiscount)}</strong>
                     </div>
                   )}
 
                   {/* Coin redemption option */}
-                  <label className="p-2 rounded-xl dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between cursor-pointer">
+                  <label className="p-2.5 min-h-[44px] rounded-xl dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between cursor-pointer">
                     <div className="flex items-center gap-2 min-w-0">
                       <Coins size={16} className="text-amber-500 shrink-0" />
                       <div className="min-w-0">
                         <strong className="text-xs font-bold dark:text-white text-slate-900 block">
                           {t('redeemCoins')}
                         </strong>
-                        <small className="text-[10px] text-slate-400 dark:text-slate-400 block truncate">
+                        <small className="text-[11px] text-slate-500 dark:text-slate-400 block truncate tabular-nums">
                           {t('balance')}: {walletBalance.toLocaleString(language === 'hi' ? 'hi-IN' : 'en-US')} {t('coins')} ({config.coins_per_rupee} coins = ₹1)
                         </small>
                       </div>
@@ -437,7 +445,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       checked={redeemCoins}
                       onChange={(event) => setRedeemCoins(event.target.checked)}
                       disabled={!pricing.maxCoins}
-                      className="accent-amber-400 w-4 h-4 cursor-pointer shrink-0 ml-2"
+                      className="accent-amber-500 w-4 h-4 cursor-pointer shrink-0 ml-2"
                     />
                   </label>
 
@@ -445,13 +453,13 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                     <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-400/30 text-[11px] space-y-1 text-amber-800 dark:text-amber-300">
                       <div className="flex items-center justify-between">
                         <span>{t('coinsUsed')}</span>
-                        <strong className="font-mono">
+                        <strong className="font-mono tabular-nums">
                           {pricing.coinsUsed.toLocaleString(language === 'hi' ? 'hi-IN' : 'en-US')}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between">
                         <span>{language === 'hi' ? 'कॉइन छूट' : t('discount')}</span>
-                        <strong className="font-mono font-bold text-emerald-400">
+                        <strong className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           −{formatRupees(pricing.coinDiscount)}
                         </strong>
                       </div>
@@ -459,20 +467,20 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                   )}
 
                   <div className="pt-2 border-t dark:border-slate-700/60 border-slate-200 flex items-center justify-between text-sm">
-                    <span className="font-black dark:text-white text-slate-900">{t('payableNow')}</span>
-                    <strong className="text-base font-black text-amber-500 dark:text-amber-400">
+                    <span className="font-bold dark:text-white text-slate-900">{t('payableNow')}</span>
+                    <strong className="text-base font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
                       {formatRupees(pricing.payable)}
                     </strong>
                   </div>
                 </div>
 
                 {error && (
-                  <div className="p-2.5 rounded-xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
+                  <div className="p-2.5 rounded-xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold">
                     {error}
                   </div>
                 )}
                 {!purchasesEnabled && (
-                  <div className="p-2.5 rounded-xl dark:bg-amber-950/40 bg-amber-50 border border-amber-300 text-amber-700 text-xs font-bold">
+                  <div className="p-2.5 rounded-xl dark:bg-amber-950/40 bg-amber-50 border border-amber-300 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold">
                     {t('purchasesPaused')}
                   </div>
                 )}

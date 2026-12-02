@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Languages, Moon, Sun, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { normalizeTargetExams } from '../../lib/examGoals';
 import { isPublished } from '../../lib/content';
 import useContentCatalog from '../../hooks/useContentCatalog';
+import useModalBack from '../../hooks/useModalBack';
 
 export default function OnboardingModal() {
   const { user, profile, guest, supabase, refreshAccount } = useAuth();
@@ -64,15 +65,7 @@ export default function OnboardingModal() {
     }
   }, [user, guest, profile, refreshAccount, supabase]);
 
-  if (!open) return null;
-
-  const toggleExam = (exam) => {
-    setSelectedExams((current) =>
-      current.includes(exam) ? current.filter((value) => value !== exam) : [...current, exam]
-    );
-  };
-
-  const handleComplete = async () => {
+  const handleComplete = useCallback(async () => {
     setError('');
     setSaving(true);
     try {
@@ -102,6 +95,29 @@ export default function OnboardingModal() {
     } finally {
       setSaving(false);
     }
+  }, [language, refreshAccount, selectedExams, setLanguage, supabase, theme, user]);
+
+  useModalBack(open, () => {
+    if (!saving) void handleComplete();
+  }, 'onboarding');
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !saving) {
+        void handleComplete();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, saving, handleComplete]);
+
+  if (!open) return null;
+
+  const toggleExam = (exam) => {
+    setSelectedExams((current) =>
+      current.includes(exam) ? current.filter((value) => value !== exam) : [...current, exam]
+    );
   };
 
   const themeOptions = [
