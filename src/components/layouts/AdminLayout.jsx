@@ -69,7 +69,7 @@ export default function AdminLayout() {
           <img src="/logo-192.png" alt="Zyvra" className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl object-contain shadow-sm" />
           <div>ZYVRA<span>CONTROL CENTER</span></div>
         </NavLink>
-        <button type="button" className="icon-button admin-sidebar-close" onClick={toggleSidebar} aria-label="Close admin navigation">
+        <button type="button" className="icon-button admin-sidebar-close" onClick={closeSidebar} aria-label="Close admin navigation">
           <X size={20} />
         </button>
       </div>

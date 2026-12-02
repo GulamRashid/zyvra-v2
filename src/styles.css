@@ -713,7 +713,7 @@ body.light .practice-card { background: linear-gradient(135deg, #EEF2FF, #F8FAFC
 .admin-main { min-width: 0; min-height: 100vh; margin-left: 248px; width: calc(100% - 248px); max-width: calc(100% - 248px); box-sizing: border-box; }
 .admin-main.sidebar-collapsed { margin-left: 0; width: 100%; max-width: 100%; }
 .admin-sidebar-toggle { display: inline-grid; flex: 0 0 44px; width: 44px; height: 44px; }
-.admin-sidebar-close { display: inline-grid; flex: 0 0 44px; width: 44px; height: 44px; margin-left: auto; }
+.admin-sidebar-close { display: none; flex: 0 0 44px; width: 44px; height: 44px; margin-left: auto; }
 .admin-drawer-scrim { display: none; }
 .delete-confirm-backdrop { position: fixed; z-index: 9999; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
 .delete-confirm-dialog { width: min(100%, 480px); }
@@ -1036,6 +1036,7 @@ body.light .skeleton-shimmer::after {
   .verification-row:first-of-type { margin-top: 13px; }
   .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 45; width: min(300px, 84vw); flex-basis: auto; transform: translateX(0); transition: transform .22s ease; box-shadow: var(--shadow); }
   .admin-sidebar.sidebar-collapsed { width: min(300px, 84vw); transform: translateX(-105%); }
+  .admin-sidebar-close { display: inline-grid; }
   .admin-drawer-scrim { position: fixed; z-index: 40; inset: 0; display: block; border: 0; background: rgba(0, 0, 0, .56); }
   .admin-main { margin-left: 0; width: 100%; max-width: 100%; padding-bottom: 30px; }
   .admin-topbar { height: 58px; padding: 0 14px; }
