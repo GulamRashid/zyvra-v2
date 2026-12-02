@@ -61,7 +61,7 @@ export default function useContentAccess(items, user, supabase, refreshKey = 0) 
             }
           }
         }
-      } catch {}
+      } catch { /* ignore invalid cache */ }
 
       try {
         // Fast-path: 1 batched query to user_access for all active grants
@@ -85,7 +85,7 @@ export default function useContentAccess(items, user, supabase, refreshKey = 0) 
 
         try {
           sessionStorage.setItem(cacheKey, JSON.stringify({ grants: activeGrants, ts: Date.now() }));
-        } catch {}
+        } catch { /* ignore storage quota errors */ }
 
         // Fast-path 1: If user has zero active purchases, all paid items are false
         if (!activeGrants.length) {

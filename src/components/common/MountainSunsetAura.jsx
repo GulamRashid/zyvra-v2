@@ -66,7 +66,7 @@ export default function MountainSunsetAura({ className = '', height = 180, mobil
 
         {/* Telemetry Nodes & Focus Crosshairs */}
         <g className="text-indigo-500 dark:text-indigo-400">
-          <circle cx="250" cy="65" r="3" className="fill-indigo-500 animate-pulse" />
+          <circle cx="250" cy="65" r="3" className="fill-indigo-500" />
           <circle cx="250" cy="65" r="7" fill="none" stroke="currentColor" strokeWidth="0.75" strokeDasharray="2,2" />
 
           <circle cx="500" cy="85" r="2.5" className="fill-emerald-400" />

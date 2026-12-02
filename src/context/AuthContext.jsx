@@ -21,7 +21,7 @@ function readCachedJson(key) {
 function writeCachedJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  } catch { /* storage quota or privacy mode */ }
 }
 
 function withTimeout(request, label) {

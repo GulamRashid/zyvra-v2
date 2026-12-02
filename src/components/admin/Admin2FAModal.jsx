@@ -2,8 +2,19 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { ShieldCheck, ShieldAlert, KeyRound, Copy, Check, X, Loader2, Smartphone, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
+import useModalBack from '../../hooks/useModalBack';
 
 export default function Admin2FAModal({ isOpen, onClose }) {
+  useModalBack(isOpen, onClose, 'admin-2fa');
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
   const { supabase } = useAuth();
   const { language } = useThemeLanguage();
   const isHi = language === 'hi';
@@ -409,7 +420,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                 <button
                   type="submit"
                   disabled={verifyCode.join('').length !== 6 || busy}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-50 transition-all shadow-lg"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold disabled:opacity-50 transition-colors shadow-sm"
                 >
                   {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                   <span>{isHi ? 'सत्यापित करें और 2FA चालू करें' : 'Verify & Activate 2FA'}</span>
@@ -450,7 +461,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                 type="button"
                 onClick={handleStartEnrollment}
                 disabled={busy}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-lg shadow-emerald-950/40"
+                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors shadow-sm"
               >
                 {busy ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={16} />}
                 <span>{isHi ? '2FA सेटअप शुरू करें (1 मिनट)' : 'Setup 2FA Now (1 min)'}</span>

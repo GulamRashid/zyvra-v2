@@ -202,7 +202,7 @@ export default function LandingPage() {
     <div className={`min-h-screen font-sans antialiased transition-colors duration-200 selection:bg-indigo-600 selection:text-white ${pageBg}`}>
       {/* Sticky Minimal Navigation */}
       <header
-        className={`sticky top-0 z-50 border-b transition-all duration-200 ${
+        className={`sticky top-0 z-50 border-b transition-colors duration-200 ${
           scrolled
             ? isDark
               ? 'bg-[#0B1120]/90 backdrop-blur-md border-slate-800 shadow-sm'

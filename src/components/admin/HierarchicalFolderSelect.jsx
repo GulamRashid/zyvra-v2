@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Folder, Search, X } from 'lucide-react';
+import { CheckCircle2, Search, X } from 'lucide-react';
 import { getFolderPath } from '../../lib/content';
 
 /**
@@ -26,7 +26,6 @@ export default function HierarchicalFolderSelect({
   const [searchQuery, setSearchQuery] = useState('');
 
   const examsMap = useMemo(() => new Map((exams || []).map((e) => [e.id, e])), [exams]);
-  const foldersMap = useMemo(() => new Map((folders || []).map((f) => [f.id, f])), [folders]);
 
   // Compute full hierarchy path and breadcrumbs for each folder
   const enrichedFolders = useMemo(() => {

@@ -1,29 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
-  ArrowRight,
-  Award,
-  BookOpen,
-  Brain,
   Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Edit2,
-  FileQuestion,
-  HelpCircle,
-  Layers,
   LoaderCircle,
-  Plus,
   RefreshCw,
   Sparkles,
-  Target,
   Trash2,
   X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import useModalBack from '../../hooks/useModalBack';
 import { generatePcsExamQuestions } from '../../lib/gemini';
-import QuestionFormatter from '../common/QuestionFormatter';
 
 const EXAM_PRESETS = [
   { id: 'bpsc', name: 'BPSC (Bihar PSC)', optionsCount: 5, badge: '5 Options (Option E Included)', desc: 'बिहार लोक सेवा आयोग - 5वां विकल्प स्वतः शामिल' },
@@ -86,12 +73,21 @@ export default function PcsQuestionGeneratorModal({
   onQuestionsInserted
 }) {
   const { user, supabase } = useAuth();
+  useModalBack(true, onClose, 'pcs-question-generator');
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   // Step 1: Form state
   const [examTarget, setExamTarget] = useState('bpsc');
   const [subject, setSubject] = useState(POPULAR_SUBJECTS[0]);
   const [topic, setTopic] = useState('मौलिक अधिकार एवं अनुच्छेद 19, 21');
-  const [subtopic, setSubtopic] = useState('');
+  const [subtopic] = useState('');
   const [questionMix, setQuestionMix] = useState('balanced');
   const [difficulty, setDifficulty] = useState('pcs_prelims');
   const [count, setCount] = useState(5);
@@ -242,7 +238,7 @@ export default function PcsQuestionGeneratorModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-7 py-4 border-b dark:border-slate-800/80 border-slate-100 dark:bg-[#1E293B]/60 bg-slate-50/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
               <Sparkles size={20} />
             </div>
             <div>
@@ -300,14 +296,14 @@ export default function PcsQuestionGeneratorModal({
                     setSaveSuccess(false);
                     setGeneratedQuestions([]);
                   }}
-                  className="px-5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-all"
+                  className="px-5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors"
                 >
                   और प्रश्न बनाएं
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/30"
+                  className="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/30"
                 >
                   पूर्ण हुआ
                 </button>
@@ -329,7 +325,7 @@ export default function PcsQuestionGeneratorModal({
                         key={preset.id}
                         type="button"
                         onClick={() => setExamTarget(preset.id)}
-                        className={`p-3 rounded-2xl text-left border transition-all ${
+                        className={`p-3 rounded-2xl text-left border transition-colors ${
                           isSelected
                             ? 'dark:bg-indigo-950/40 bg-indigo-50/60 border-indigo-500 dark:border-indigo-500 text-indigo-400 shadow-sm'
                             : 'dark:bg-[#1E293B]/40 bg-slate-50/50 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -402,7 +398,7 @@ export default function PcsQuestionGeneratorModal({
                         key={sug}
                         type="button"
                         onClick={() => setTopic(sug)}
-                        className={`text-[11px] px-2.5 py-1 rounded-xl transition-all ${
+                        className={`text-[11px] px-2.5 py-1 rounded-xl transition-colors ${
                           topic === sug
                             ? 'bg-indigo-600 text-white font-bold'
                             : 'dark:bg-slate-800 bg-slate-100 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -523,7 +519,7 @@ export default function PcsQuestionGeneratorModal({
                     <button
                       type="button"
                       onClick={() => setPreviewLanguage('hi')}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all ${
+                      className={`px-2 py-0.5 rounded-md font-bold transition-colors ${
                         previewLanguage === 'hi'
                           ? 'bg-indigo-600 text-white'
                           : 'text-slate-400 hover:text-white'
@@ -534,7 +530,7 @@ export default function PcsQuestionGeneratorModal({
                     <button
                       type="button"
                       onClick={() => setPreviewLanguage('en')}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all ${
+                      className={`px-2 py-0.5 rounded-md font-bold transition-colors ${
                         previewLanguage === 'en'
                           ? 'bg-indigo-600 text-white'
                           : 'text-slate-400 hover:text-white'
@@ -643,7 +639,7 @@ export default function PcsQuestionGeneratorModal({
                 type="button"
                 onClick={handleGenerate}
                 disabled={isGenerating}
-                className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 text-white text-xs font-black flex items-center gap-2 shadow-lg shadow-indigo-600/25 transition-all disabled:opacity-60"
+                className="px-6 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-colors disabled:opacity-60"
               >
                 {isGenerating ? (
                   <>
@@ -674,7 +670,7 @@ export default function PcsQuestionGeneratorModal({
                   type="button"
                   onClick={handleGenerate}
                   disabled={isSaving}
-                  className="px-3 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs text-slate-300 font-bold flex items-center gap-1.5 transition-all"
+                  className="px-3 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-xs text-slate-300 font-bold flex items-center gap-1.5 transition-colors"
                 >
                   <RefreshCw size={13} />
                   <span>पुनः जनरेट करें</span>
@@ -684,7 +680,7 @@ export default function PcsQuestionGeneratorModal({
                   type="button"
                   onClick={handleSaveToDatabase}
                   disabled={isSaving}
-                  className="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all disabled:opacity-60"
+                  className="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-colors disabled:opacity-60"
                 >
                   {isSaving ? (
                     <>

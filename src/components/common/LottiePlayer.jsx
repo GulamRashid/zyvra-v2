@@ -36,7 +36,7 @@ export default function LottiePlayer({
       if (animInstanceRef.current) {
         try {
           animInstanceRef.current.destroy();
-        } catch {}
+        } catch { /* lottie instance already destroyed */ }
         animInstanceRef.current = null;
       }
     };

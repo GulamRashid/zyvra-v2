@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Coins, Gift, GitMerge, History, Search, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Coins, Gift, GitMerge, Search, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import { useAuth } from '../../context/AuthContext';
@@ -200,7 +200,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
             });
             if (!res2.error) grantSuccess = true;
           }
-        } catch (_) {}
+        } catch { /* fallback to direct table insert below */ }
 
         if (!grantSuccess) {
           const grantPayload = {

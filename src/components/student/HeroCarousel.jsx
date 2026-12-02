@@ -136,7 +136,7 @@ export default function HeroCarousel() {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[165px] sm:h-[185px] md:h-[220px] lg:h-[235px] cursor-pointer select-none transition-all duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[165px] sm:h-[185px] md:h-[220px] lg:h-[235px] cursor-pointer select-none transition-colors duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
     >
       {/* 1. FULL-BLEED BACKGROUND IMAGE (SVG, PNG, WebP) */}
       {hasCustomImage ? (
@@ -144,7 +144,7 @@ export default function HeroCarousel() {
           <img
             src={activeBanner.custom_image_url}
             alt={activeBanner.alt_text || 'Promotional banner'}
-            className={`w-full h-full ${showTextOverlay ? 'object-cover object-center' : 'object-contain object-center'} group-hover:scale-[1.015] transition-transform duration-500 ease-out`}
+            className={`w-full h-full ${showTextOverlay ? 'object-cover object-center' : 'object-contain object-center'}`}
           />
         </div>
       ) : (
@@ -203,7 +203,7 @@ export default function HeroCarousel() {
 
             {/* CTA Action Pill */}
             <div className="pt-2">
-              <span className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 group-hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition-all shadow-sm">
+              <span className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 group-hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition-colors shadow-sm">
                 <span>{activeBanner.cta_text || 'Explore Now'}</span>
                 <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
               </span>
@@ -218,7 +218,7 @@ export default function HeroCarousel() {
 
           {/* Floating Compact Action Button */}
           <div className="absolute bottom-3 left-4 sm:left-6 z-10 pointer-events-none">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600/95 group-hover:bg-indigo-500 text-white font-bold text-xs shadow-lg backdrop-blur-xs transition-all">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600/95 group-hover:bg-indigo-500 text-white font-bold text-xs shadow-lg backdrop-blur-xs transition-colors">
               <span>{activeBanner.cta_text || 'Explore Now'}</span>
               <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
@@ -269,7 +269,7 @@ export default function HeroCarousel() {
                 e.stopPropagation();
                 setCurrentSlide(idx);
               }}
-              className={`transition-all duration-300 rounded-full h-1.5 ${
+              className={`transition-colors duration-300 rounded-full h-1.5 ${
                 currentSlide === idx
                   ? 'w-6 bg-white shadow-sm'
                   : 'w-1.5 bg-white/40 hover:bg-white/70'

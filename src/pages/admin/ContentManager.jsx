@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Archive, ArrowDownToLine, ArrowLeft, BookOpen, Check, CheckCircle, ChevronRight, CircleDollarSign, Clock3, Copy, Eye, FileText, Folder, FolderOpen, GraduationCap, Layers3, Lightbulb, Pencil, Plus, Search, Trash2, Upload, RefreshCw, X } from 'lucide-react';
 import useContentCatalog from '../../hooks/useContentCatalog';
-import { getContentErrorMessage, getFolderPath, getFolderPricing, slugify, sanitizeDocumentInputUrl, formatDocumentEmbedUrl } from '../../lib/content';
+import { getContentErrorMessage, getFolderPath, getFolderPricing, slugify, sanitizeDocumentInputUrl } from '../../lib/content';
 import { supabase } from '../../lib/supabase';
 import SvgIconUploader from '../../components/common/SvgIconUploader';
 import ContentIcon, { isIconUrl } from '../../components/common/ContentIcon';

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Filter, Layers, Search, CheckCircle2 } from 'lucide-react';
+import { Filter, Search, CheckCircle2 } from 'lucide-react';
 import { getChapterHierarchyPath } from '../../pages/admin/QBankManager';
 
 /**

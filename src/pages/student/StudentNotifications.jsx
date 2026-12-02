@@ -163,7 +163,7 @@ export default function StudentNotifications() {
                   }}
                   role="button"
                   tabIndex={0}
-                  className={`p-4 rounded-3xl border transition-all cursor-pointer ${
+                  className={`p-4 rounded-3xl border transition-colors cursor-pointer ${
                     !isRead
                       ? 'dark:bg-slate-800/90 bg-white border-indigo-500/40 shadow-md ring-1 ring-indigo-500/20'
                       : 'dark:bg-[#1E293B]/70 bg-white/80 dark:border-slate-800 border-slate-200 opacity-90'

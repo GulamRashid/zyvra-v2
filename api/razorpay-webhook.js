@@ -352,7 +352,7 @@ export default async function handler(req, res) {
     try {
       const supabaseAdmin = getPaymentAdminClient();
       let razorpayClient = null;
-      try { razorpayClient = getRazorpayClient(); } catch (_) {}
+      try { razorpayClient = getRazorpayClient(); } catch { /* optional fallback client */ }
       const result = await processWebhookEvent({ rawBody, signature, secret, supabaseAdmin, razorpayClient });
       return new Response(JSON.stringify({ received: true, ...(result.ignored ? { ignored: true } : {}) }), {
         status: 200,
@@ -394,7 +394,7 @@ export default async function handler(req, res) {
   try {
     const supabaseAdmin = getPaymentAdminClient();
     let razorpayClient = null;
-    try { razorpayClient = getRazorpayClient(); } catch (_) {}
+    try { razorpayClient = getRazorpayClient(); } catch { /* optional fallback client */ }
     const result = await processWebhookEvent({ rawBody, signature, secret, supabaseAdmin, razorpayClient });
     return sendJson(res, 200, { received: true, ...(result.ignored ? { ignored: true } : {}) });
   } catch (error) {

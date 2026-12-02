@@ -126,7 +126,10 @@ export async function handleUpdateProfile(req, res) {
     }
 
     if (body.avatar_url !== undefined) {
-      const avatar = String(body.avatar_url || '').trim();
+      const avatar = String(body.avatar_url || '').trim().slice(0, 500);
+      if (avatar && !/^(https?:\/\/|\/[^/])/i.test(avatar)) {
+        return respond(400, { error: 'Avatar URL must be a valid http(s) or relative path.' });
+      }
       updates.avatar_url = avatar || null;
       metadataUpdates = metadataUpdates || {};
       metadataUpdates.avatar_url = avatar || null;

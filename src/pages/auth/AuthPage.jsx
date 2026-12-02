@@ -476,7 +476,7 @@ export default function AuthPage() {
       if (mode === 'manage') {
         try {
           await supabase.auth.signOut({ scope: 'others' });
-        } catch {}
+        } catch { /* best-effort signOut of other sessions */ }
         setDeviceConflictModal(false);
         navigate('/profile', { replace: true });
         return;
@@ -1258,7 +1258,7 @@ export default function AuthPage() {
                 type="button"
                 onClick={() => handleForceTakeoverLogin('manage')}
                 disabled={takeoverBusy}
-                className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
               >
                 {takeoverBusy ? (
                   <span className="inline-flex items-center gap-2">
@@ -1278,7 +1278,7 @@ export default function AuthPage() {
                 type="button"
                 onClick={() => handleForceTakeoverLogin('oldest')}
                 disabled={takeoverBusy}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
               >
                 <span>
                   {language === 'hi'
@@ -1294,7 +1294,7 @@ export default function AuthPage() {
                   setTakeoverError('');
                 }}
                 disabled={takeoverBusy}
-                className="w-full py-2.5 rounded-2xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-all min-h-[44px] cursor-pointer"
+                className="w-full py-2.5 rounded-2xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-colors min-h-[44px] cursor-pointer"
               >
                 {language === 'hi' ? 'रद्द करें (Cancel)' : 'Cancel'}
               </button>

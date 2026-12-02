@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Compass, Sun, Moon, ArrowRight, RotateCw, RotateCcw, MapPin, Calculator } from 'lucide-react';
+import { Compass, Sun, Moon, RotateCw, RotateCcw, MapPin, Calculator } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 const DIRECTIONS = [
@@ -92,7 +92,7 @@ export default function DirectionCompass() {
           <button
             type="button"
             onClick={() => setActiveTab('compass')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'compass'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -103,7 +103,7 @@ export default function DirectionCompass() {
           <button
             type="button"
             onClick={() => setActiveTab('shadow')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'shadow'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -114,7 +114,7 @@ export default function DirectionCompass() {
           <button
             type="button"
             onClick={() => setActiveTab('pythagoras')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'pythagoras'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -146,7 +146,7 @@ export default function DirectionCompass() {
                       type="button"
                       onClick={() => setCurrentAngle(dir.angle)}
                       style={{ left: `${x}px`, top: `${y}px` }}
-                      className={`absolute w-8 h-7 rounded-lg text-[11px] font-black flex items-center justify-center transition-all ${
+                      className={`absolute w-8 h-7 rounded-lg text-[11px] font-black flex items-center justify-center transition-colors ${
                         isSelected
                           ? 'bg-purple-600 text-white shadow-md scale-110 z-10'
                           : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:border-purple-400'
@@ -189,7 +189,7 @@ export default function DirectionCompass() {
                 <button
                   type="button"
                   onClick={() => setCurrentAngle((a) => a + 90)}
-                  className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-all"
+                  className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-colors"
                 >
                   <div className="text-xs font-black text-neutral-900 dark:text-white flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                     <RotateCw size={14} />
@@ -203,7 +203,7 @@ export default function DirectionCompass() {
                 <button
                   type="button"
                   onClick={() => setCurrentAngle((a) => a - 90)}
-                  className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-all"
+                  className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-colors"
                 >
                   <div className="text-xs font-black text-neutral-900 dark:text-white flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
                     <RotateCcw size={14} />
@@ -217,7 +217,7 @@ export default function DirectionCompass() {
                 <button
                   type="button"
                   onClick={() => setCurrentAngle((a) => a + 45)}
-                  className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-all"
+                  className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-colors"
                 >
                   <div className="text-xs font-black text-neutral-900 dark:text-white">
                     +45° {isHi ? 'दायां कोण' : 'Right 45°'}
@@ -228,7 +228,7 @@ export default function DirectionCompass() {
                 <button
                   type="button"
                   onClick={() => setCurrentAngle((a) => a + 180)}
-                  className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-all"
+                  className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:border-purple-400 text-left transition-colors"
                 >
                   <div className="text-xs font-black text-neutral-900 dark:text-white">
                     180° {isHi ? 'पीछे मुड़ें' : 'About-Turn'}
@@ -274,7 +274,7 @@ export default function DirectionCompass() {
                   <button
                     type="button"
                     onClick={() => setTimeOfDay('morning')}
-                    className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                    className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition-colors ${
                       timeOfDay === 'morning'
                         ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
                         : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
@@ -286,7 +286,7 @@ export default function DirectionCompass() {
                   <button
                     type="button"
                     onClick={() => setTimeOfDay('evening')}
-                    className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                    className={`p-2.5 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition-colors ${
                       timeOfDay === 'evening'
                         ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
                         : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
@@ -313,7 +313,7 @@ export default function DirectionCompass() {
                       key={dir.id}
                       type="button"
                       onClick={() => setFacingDir(dir.id)}
-                      className={`p-2 rounded-xl border text-xs font-bold text-center transition-all ${
+                      className={`p-2 rounded-xl border text-xs font-bold text-center transition-colors ${
                         facingDir === dir.id
                           ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
                           : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'

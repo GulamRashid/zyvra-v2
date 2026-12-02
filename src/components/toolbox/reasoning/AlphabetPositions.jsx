@@ -130,7 +130,7 @@ export default function AlphabetPositions() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all flex items-center justify-center gap-1.5 min-h-[42px] ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[42px] ${
                 isSelected
                   ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
@@ -290,7 +290,7 @@ export default function AlphabetPositions() {
                   key={char}
                   type="button"
                   onClick={() => setSelectedLetter(char)}
-                  className={`p-2 rounded-xl text-center border transition-all flex flex-col items-center justify-center ${
+                  className={`p-2 rounded-xl text-center border transition-colors flex flex-col items-center justify-center ${
                     isSelected
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-glowIndigo scale-105 z-10'
                       : isEjoty

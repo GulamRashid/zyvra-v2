@@ -442,7 +442,6 @@ export default function ChapterDetail() {
       }
       if (active) setTestsLoading(false);
     };
-    setTestsLoading((prev) => prev && chapterTests.length === 0);
     loadTests().catch((loadError) => {
       if (active) {
         setTestsError(getFriendlyErrorMessage(loadError, 'Unable to load tests for this chapter.'));
@@ -590,7 +589,7 @@ export default function ChapterDetail() {
                     <TabsTrigger
                       key={id}
                       value={id}
-                      className="flex-1 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all min-h-[44px] data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:bg-indigo-500/20 dark:data-[state=active]:text-indigo-300 dark:data-[state=active]:border-indigo-500/40 border border-transparent shadow-xs"
+                      className="flex-1 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[44px] data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:bg-indigo-500/20 dark:data-[state=active]:text-indigo-300 dark:data-[state=active]:border-indigo-500/40 border border-transparent shadow-xs"
                     >
                       <Icon size={14} />
                       <span>{label}</span>
@@ -725,7 +724,7 @@ export default function ChapterDetail() {
                     return (
                       <div
                         key={test.id}
-                        className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-emerald-500/20 border-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-all"
+                        className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-emerald-500/20 border-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-colors"
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -757,7 +756,7 @@ export default function ChapterDetail() {
                             </Link>
                           )}
                           <Link
-                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
+                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-colors active:scale-98 shadow-sm ${
                               hasIncomplete
                                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
                                 : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
@@ -943,7 +942,7 @@ export default function ChapterDetail() {
                             </Link>
                           )}
                           <Link
-                            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-98 shadow-sm ${
+                            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-colors active:scale-98 shadow-sm ${
                               exhausted
                                 ? 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300 pointer-events-none'
                                 : hasIncomplete

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Award, BarChart3, Bell, Bookmark, Check, CheckCircle2, ChevronRight,
-  Clock, Coins, Compass, Copy, Crown, Download, Edit3, ExternalLink, FileText, Flame,
-  HelpCircle, KeyRound, Layers, LogOut, Mail, MessageCircle, Phone, RefreshCw,
-  Send, Settings, Share2, ShieldCheck, Smartphone, Sparkles, Target, Upload, Users,
+  ArrowLeft, BarChart3, Bell, Bookmark, Check, CheckCircle2, ChevronRight,
+  Clock, Coins, Copy, Crown, Edit3, FileText, Flame,
+  HelpCircle, KeyRound, LogOut, Mail, MessageCircle, Phone,
+  Send, Share2, Smartphone, Target, Upload, Users,
   X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -28,7 +28,6 @@ export default function StudentProfile() {
   const { language } = useThemeLanguage();
   const isHindi = language === 'hi';
   const {
-    completedAttempts: attempts,
     testsAttempted: testsAttemptedCount,
     accuracy: rawAccuracy,
     streakData,
@@ -81,7 +80,6 @@ export default function StudentProfile() {
 
   // Referral copy feedback & live reward settings
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
   const [currentReferralCode, setCurrentReferralCode] = useState(profile?.referral_code || '');
   const [referralSettings, setReferralSettings] = useState(null);
@@ -192,6 +190,8 @@ export default function StudentProfile() {
   const [bookmarksCount, setBookmarksCount] = useState(0);
   const [notesCount, setNotesCount] = useState(0);
 
+  const referralInitRef = useRef(false);
+
   // Initialize fields from real profile
   useEffect(() => {
     if (profile) {
@@ -202,7 +202,8 @@ export default function StudentProfile() {
       setDailyTarget(Number(profile.daily_goal_target || 50));
       if (profile.referral_code) {
         setCurrentReferralCode(profile.referral_code);
-      } else if (user && supabase) {
+      } else if (user && supabase && !referralInitRef.current) {
+        referralInitRef.current = true;
         ensureReferralCode(supabase, user.id)
           .then((code) => {
             if (code) {
@@ -213,7 +214,7 @@ export default function StudentProfile() {
           .catch((err) => console.warn('Could not auto-generate referral code on profile:', err));
       }
     }
-  }, [profile]);
+  }, [profile, refreshAccount, supabase, user]);
 
   // Ensure referral code exists when invite modal is opened
   useEffect(() => {
@@ -425,19 +426,6 @@ export default function StudentProfile() {
     }
   };
 
-  // Copy full invite link
-  const handleCopyLink = async () => {
-    if (!inviteUrl) return;
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      setShareFeedback('Invite link copy nahi ho paya.');
-      setTimeout(() => setShareFeedback(''), 2500);
-    }
-  };
-
   // Mobile Native Share with fallback
   const handleNativeShare = async () => {
     if (navigator.share) {
@@ -494,7 +482,7 @@ export default function StudentProfile() {
                   navigate('/', { replace: true });
                 }
               }}
-              className="w-9 h-9 rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-sm active:scale-95"
+              className="w-9 h-9 rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm active:scale-95"
               aria-label="Go Back"
             >
               <ArrowLeft size={18} />
@@ -513,7 +501,7 @@ export default function StudentProfile() {
           <div className="flex items-center gap-2">
             <Link
               to="/notifications"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-all shadow-sm active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors shadow-sm active:scale-95"
               aria-label={isHindi ? 'सूचनाएँ' : 'Notifications'}
             >
               <Bell size={17} />
@@ -523,7 +511,7 @@ export default function StudentProfile() {
 
         {/* Unique Feature: Zyvra Student Digital ID Card (विद्यार्थी पहचान पत्र) */}
         <div className="relative z-10 pt-12 sm:pt-16 pb-3 w-full max-w-4xl min-w-0 mx-auto">
-          <div className="relative overflow-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 p-4 sm:p-5 shadow-lg transition-all">
+          <div className="relative overflow-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 p-4 sm:p-5 shadow-lg transition-colors">
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-3.5 min-w-0">
@@ -551,7 +539,7 @@ export default function StudentProfile() {
                       setTargets(normalizeTargetExams(profile?.target_exams));
                       setEditProfileOpen(true);
                     }}
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full dark:bg-slate-900 bg-white border dark:border-slate-600 border-slate-300 dark:text-amber-400 text-amber-600 flex items-center justify-center shadow-md hover:scale-110 active:scale-95 transition-transform"
+                    className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full dark:bg-slate-900 bg-white border dark:border-slate-600 border-slate-300 dark:text-amber-400 text-amber-600 flex items-center justify-center shadow-sm active:scale-95 transition-colors"
                     aria-label="Change Avatar"
                     title="Change Photo"
                   >
@@ -646,7 +634,7 @@ export default function StudentProfile() {
                     setTargets(normalizeTargetExams(profile?.target_exams));
                     setEditProfileOpen(true);
                   }}
-                  className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 hover:border-amber-400 dark:hover:border-amber-400 text-xs font-bold dark:text-white text-slate-800 flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                  className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 hover:border-amber-400 dark:hover:border-amber-400 text-xs font-bold dark:text-white text-slate-800 flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
                 >
                   <Edit3 size={13} className="text-amber-500" />
                   <span>{isHindi ? 'प्रोफ़ाइल संपादित करें' : 'Edit Profile'}</span>
@@ -758,7 +746,7 @@ export default function StudentProfile() {
             ) : (
               <Link
                 to="/purchases"
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md inline-flex items-center gap-1 active:scale-95 transition-all"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md inline-flex items-center gap-1 active:scale-95 transition-colors"
               >
                 <span>{isHindi ? 'पास लें' : 'Get Pass'}</span>
                 <ChevronRight size={14} />
@@ -785,11 +773,11 @@ export default function StudentProfile() {
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className="dark:bg-[#1E293B] bg-white border dark:border-orange-500/30 border-orange-200 hover:border-orange-400 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm relative overflow-hidden group active:scale-95 transition-all cursor-pointer"
+              className="dark:bg-[#1E293B] bg-white border dark:border-orange-500/30 border-orange-200 hover:border-orange-400 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm relative overflow-hidden group active:scale-95 transition-colors cursor-pointer"
               aria-label={isHindi ? 'अध्ययन स्ट्रीक विवरण देखें' : 'View daily study streak details'}
             >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
-                <Flame size={16} className={streakDays > 0 ? 'fill-orange-500 animate-pulse' : 'text-slate-400'} />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
+                <Flame size={16} className={streakDays > 0 ? 'fill-orange-500' : 'text-slate-400'} />
               </div>
               <div className="text-base sm:text-xl font-black dark:text-orange-400 text-orange-600 tracking-tight">
                 {statsLoading ? (
@@ -816,9 +804,9 @@ export default function StudentProfile() {
                 setTargets(normalizeTargetExams(profile?.target_exams));
                 setGoalsModalOpen(true);
               }}
-              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-all text-left"
+              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-colors text-left"
             >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-1.5">
                 <Target size={16} />
               </div>
               <div className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -834,9 +822,9 @@ export default function StudentProfile() {
             {/* 3. Tests Completed */}
             <Link
               to="/analytics"
-              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-all"
+              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-colors"
             >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-1.5 group-hover:scale-110 transition-transform">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-1.5">
                 <FileText size={16} />
               </div>
               <div className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -874,7 +862,7 @@ export default function StudentProfile() {
         <section>
           <Link
             to="/wallet"
-            className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-200 hover:border-amber-400 shadow-sm transition-all group"
+            className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-200 hover:border-amber-400 shadow-sm transition-colors group"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-500 shadow-sm shrink-0">
@@ -896,7 +884,7 @@ export default function StudentProfile() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-black text-xs group-hover:scale-105 transition-transform">
+              <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-semibold text-xs tabular-nums">
                 <span>🪙</span>
                 {!walletLoaded ? (
                   <span className="inline-block h-3.5 w-8 rounded bg-amber-500/25 animate-pulse" aria-hidden="true" />
@@ -941,7 +929,7 @@ export default function StudentProfile() {
                 <span className="px-2 py-0.5 rounded-full text-xs font-black dark:bg-amber-950/60 bg-amber-50 dark:text-amber-300 text-amber-700 border dark:border-amber-800/50 border-amber-200">
                   {bookmarksCount}
                 </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </Link>
 
@@ -967,7 +955,7 @@ export default function StudentProfile() {
                 <span className="px-2 py-0.5 rounded-full text-xs font-black dark:bg-indigo-950/60 bg-indigo-50 dark:text-indigo-300 text-indigo-700 border dark:border-indigo-800/50 border-indigo-200">
                   {notesCount}
                 </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </Link>
 
@@ -993,7 +981,7 @@ export default function StudentProfile() {
                 <span className="text-[11px] dark:text-slate-400 text-slate-500 font-bold">
                   {statsLoading ? '…' : formatTests(testsAttemptedCount, language)}
                 </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={16} className="text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </Link>
 
@@ -1024,7 +1012,7 @@ export default function StudentProfile() {
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold dark:bg-purple-950/60 bg-purple-50 dark:text-purple-300 text-purple-700 border dark:border-purple-800/50 border-purple-200">
                   {dailyTarget} {isHindi ? 'प्रश्न/दिन' : 'Qs/day'}
                 </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={16} className="text-slate-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </button>
           </div>
@@ -1062,7 +1050,7 @@ export default function StudentProfile() {
                 <span className="text-[11px] font-bold text-amber-500">
                   {isPro ? (isHindi ? 'सक्रिय पास' : 'Active Pass') : (isHindi ? 'प्लान देखें' : 'View Plans')}
                 </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </Link>
 
@@ -1096,7 +1084,7 @@ export default function StudentProfile() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-colors" />
             </button>
           </div>
         </section>
@@ -1137,7 +1125,7 @@ export default function StudentProfile() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:dark:text-white group-hover:text-slate-800 group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight size={16} className="text-slate-400 group-hover:dark:text-white group-hover:text-slate-800 group-hover:translate-x-0.5 transition-colors" />
             </button>
 
             {/* Password Management */}
@@ -1368,7 +1356,7 @@ export default function StudentProfile() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors" />
             </button>
 
             {/* 2. Official Contact & Support Info Modal */}
@@ -1390,7 +1378,7 @@ export default function StudentProfile() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-colors" />
             </button>
           </div>
         </section>
@@ -1405,7 +1393,7 @@ export default function StudentProfile() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="w-full py-3.5 rounded-2xl dark:bg-rose-950/30 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/50 border dark:border-rose-800/40 border-rose-200 dark:text-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-95 shadow-sm"
+            className="w-full py-3.5 rounded-2xl dark:bg-rose-950/30 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/50 border dark:border-rose-800/40 border-rose-200 dark:text-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-2 transition-colors active:scale-95 shadow-sm"
           >
             <LogOut size={16} />
             <span>{isHindi ? 'खाते से लॉग आउट करें' : 'Sign Out of Account'}</span>
@@ -1536,7 +1524,7 @@ export default function StudentProfile() {
                         type="button"
                         key={exam}
                         onClick={() => toggleTargetExam(exam)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-left flex items-center gap-1.5 ${
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors text-left flex items-center gap-1.5 ${
                           isSelected
                             ? 'bg-indigo-600 text-white shadow-sm'
                             : 'dark:bg-slate-800 bg-white dark:text-slate-300 text-slate-700 border dark:border-slate-700 border-slate-200 hover:border-indigo-400'
@@ -1562,7 +1550,7 @@ export default function StudentProfile() {
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-all active:scale-95 disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-colors active:scale-95 disabled:opacity-50"
                 >
                   {savingProfile ? 'Saving...' : 'Save Profile'}
                 </button>
@@ -1642,7 +1630,7 @@ export default function StudentProfile() {
                         type="button"
                         key={exam}
                         onClick={() => toggleTargetExam(exam)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-left flex items-center gap-1.5 ${
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors text-left flex items-center gap-1.5 ${
                           isSelected
                             ? 'bg-amber-400 text-slate-950 shadow-sm'
                             : 'dark:bg-slate-800 bg-white dark:text-slate-300 text-slate-700 border dark:border-slate-700 border-slate-200 hover:border-amber-400'
@@ -1668,7 +1656,7 @@ export default function StudentProfile() {
                 <button
                   type="submit"
                   disabled={savingGoals}
-                  className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-all active:scale-95 disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-colors active:scale-95 disabled:opacity-50"
                 >
                   {savingGoals ? 'Saving...' : 'Save Goals'}
                 </button>
@@ -1726,7 +1714,7 @@ export default function StudentProfile() {
                   <button
                     type="button"
                     onClick={handleCopyReferral}
-                    className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 transition-all active:scale-95"
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5 transition-colors active:scale-95"
                   >
                     {copiedCode ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy Code</>}
                   </button>
@@ -1760,7 +1748,7 @@ export default function StudentProfile() {
                   href={`https://wa.me/?text=${encodeURIComponent(inviteMessage)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-3 px-2 rounded-2xl bg-[#25D366]/15 border border-[#25D366]/30 hover:border-[#25D366] text-[#25D366] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all"
+                  className="py-3 px-2 rounded-2xl bg-[#25D366]/15 border border-[#25D366]/30 hover:border-[#25D366] text-[#25D366] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors"
                 >
                   <MessageCircle size={20} />
                   <span>WhatsApp</span>
@@ -1770,7 +1758,7 @@ export default function StudentProfile() {
                   href={`https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(`Zyvra par exam preparation ke liye judein! Code: ${referralCode}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-3 px-2 rounded-2xl bg-[#229ED9]/15 border border-[#229ED9]/30 hover:border-[#229ED9] text-[#229ED9] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all"
+                  className="py-3 px-2 rounded-2xl bg-[#229ED9]/15 border border-[#229ED9]/30 hover:border-[#229ED9] text-[#229ED9] flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors"
                 >
                   <Send size={20} />
                   <span>Telegram</span>
@@ -1780,7 +1768,7 @@ export default function StudentProfile() {
                   type="button"
                   onClick={handleNativeShare}
                   disabled={!referralCode}
-                  className="py-3 px-2 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 hover:border-indigo-500 text-indigo-400 flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all disabled:opacity-50"
+                  className="py-3 px-2 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 hover:border-indigo-500 text-indigo-400 flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors disabled:opacity-50"
                 >
                   <Share2 size={20} />
                   <span>More Apps</span>
@@ -1837,7 +1825,7 @@ export default function StudentProfile() {
                     window.dispatchEvent(new window.CustomEvent('zyvra:open-support-chat'));
                   }
                 }}
-                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
+                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors active:scale-95"
               >
                 <MessageCircle size={17} />
                 <span>Start Live Chat</span>

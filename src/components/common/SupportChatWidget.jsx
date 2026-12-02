@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  MessageCircle, X, Send, Mail, Clock, Check, CheckCheck,
-  Sparkles, RefreshCw, AlertCircle, Headphones, Bot, UserCheck
+import { X, Send, Mail,
+  Sparkles, RefreshCw, Bot, UserCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -92,7 +91,7 @@ export default function SupportChatWidget() {
     } finally {
       if (isInitial) setLoading(false);
     }
-  }, [user, supabase]);
+  }, [user, supabase, chatLang]);
 
   // Listen for open event triggered from Profile section
   useEffect(() => {
@@ -221,7 +220,7 @@ export default function SupportChatWidget() {
             <button
               type="button"
               onClick={() => setChatLang('en')}
-              className={`px-2 py-0.5 rounded-lg transition-all ${
+              className={`px-2 py-0.5 rounded-lg transition-colors ${
                 !isHindi
                   ? 'bg-white text-indigo-950 font-black shadow-xs'
                   : 'text-indigo-200 hover:text-white'
@@ -233,7 +232,7 @@ export default function SupportChatWidget() {
             <button
               type="button"
               onClick={() => setChatLang('hi')}
-              className={`px-2 py-0.5 rounded-lg transition-all ${
+              className={`px-2 py-0.5 rounded-lg transition-colors ${
                 isHindi
                   ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
                   : 'text-indigo-200 hover:text-white'
@@ -288,7 +287,7 @@ export default function SupportChatWidget() {
             type="button"
             onClick={() => handleSendMessage(prompt.text)}
             disabled={sending}
-            className="text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500 hover:text-indigo-500 transition-all active:scale-95 shadow-xs"
+            className="text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500 hover:text-indigo-500 transition-colors active:scale-95 shadow-xs"
           >
             {prompt.label}
           </button>
@@ -314,7 +313,6 @@ export default function SupportChatWidget() {
         {messages.map((msg, index) => {
           const isUser = msg.sender_role === 'user';
           const isBot = msg.sender_role === 'bot';
-          const isAdmin = msg.sender_role === 'admin';
           const timeStr = msg.created_at
             ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : '';
@@ -376,7 +374,7 @@ export default function SupportChatWidget() {
         <button
           type="submit"
           disabled={!inputText.trim() || sending}
-          className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 disabled:opacity-40 text-white shadow-sm transition-all active:scale-95 shrink-0"
+          className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 disabled:opacity-40 text-white shadow-sm transition-colors active:scale-95 shrink-0"
           title={isHindi ? 'संदेश भेजें' : 'Send message'}
         >
           <Send size={16} className={sending ? 'animate-pulse' : ''} />

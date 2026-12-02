@@ -230,6 +230,7 @@ export default function AdminTools() {
         supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').maybeSingle(),
         supabase.from('exams').select('id,title,status,access_mode,pricing_mode,price').order('display_order', { ascending: true })
       ]);
+      if (toolsError) console.warn('Toolbox config load warning:', toolsError);
       if (examsError) throw examsError;
 
       // Parse full pass configuration
@@ -672,7 +673,7 @@ export default function AdminTools() {
         <button
           type="button"
           onClick={() => setActiveTab('tools')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
             activeTab === 'tools'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -686,7 +687,7 @@ export default function AdminTools() {
         <button
           type="button"
           onClick={() => setActiveTab('bundle_pass')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
             activeTab === 'bundle_pass'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -699,7 +700,7 @@ export default function AdminTools() {
         <button
           type="button"
           onClick={() => setActiveTab('ai_guru')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
             activeTab === 'ai_guru'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -782,7 +783,7 @@ export default function AdminTools() {
                       onDragOver={(e) => onDragOver(e, toolIndex)}
                       onDragEnd={onDragEnd}
                       onClick={() => setSelectedToolId(tool.id)}
-                      className={`flex items-center justify-between p-2.5 rounded-2xl border transition-all cursor-pointer ${
+                      className={`flex items-center justify-between p-2.5 rounded-2xl border transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-indigo-50 dark:bg-indigo-600/25 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white shadow-sm ring-1 ring-indigo-500/30'
                           : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -962,7 +963,7 @@ export default function AdminTools() {
                           key={amt}
                           type="button"
                           onClick={() => setEditPrice(amt)}
-                          className={`text-[10px] px-2 py-0.5 rounded-md font-bold transition-all ${
+                          className={`text-[10px] px-2 py-0.5 rounded-md font-bold transition-colors ${
                             editPrice === amt
                               ? 'bg-amber-500 text-slate-950 font-black'
                               : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700'
@@ -999,7 +1000,7 @@ export default function AdminTools() {
                           key={days}
                           type="button"
                           onClick={() => setEditValidityDays(days)}
-                          className={`text-[10px] px-2 py-0.5 rounded-md font-bold transition-all ${
+                          className={`text-[10px] px-2 py-0.5 rounded-md font-bold transition-colors ${
                             editValidityDays === days
                               ? 'bg-indigo-600 text-white font-black'
                               : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700'
@@ -1069,7 +1070,7 @@ export default function AdminTools() {
             {/* PROMINENT SAVE ACTION FOR THIS TOOL */}
             <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
               {hasUnsavedChanges && (
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-500 animate-pulse">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-500">
                   <AlertCircle size={13} />
                   <span>You have unsaved changes to this tool! Click save below:</span>
                 </div>
@@ -1079,7 +1080,7 @@ export default function AdminTools() {
                 type="button"
                 disabled={saving || !selectedTool}
                 onClick={handleUpdateAccess}
-                className={`w-full py-2.5 rounded-xl font-black text-xs transition-all flex items-center justify-center gap-2 shadow-md ${
+                className={`w-full py-2.5 rounded-xl font-black text-xs transition-colors flex items-center justify-center gap-2 shadow-md ${
                   hasUnsavedChanges
                     ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 scale-[1.01] ring-2 ring-amber-400/50'
                     : 'bg-indigo-600 hover:bg-indigo-500 text-white'
@@ -1464,7 +1465,7 @@ export default function AdminTools() {
               type="button"
               disabled={savingAi}
               onClick={handleSaveAiConfig}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold shadow-sm disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
             >
               <Save size={14} />
               <span>{savingAi ? 'Saving AI Settings...' : 'Save AI Guru Controls'}</span>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Sparkles, CheckCircle2, RotateCw, History, ArrowRight } from 'lucide-react';
+import { Calendar, Sparkles, CheckCircle2, RotateCw } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 export function isLeapYear(year) {
@@ -97,7 +97,6 @@ export default function CalendarDayTool() {
   const [activeTab, setActiveTab] = useState('calc'); // 'calc' | 'repeat' | 'oddDays'
 
   // Input states
-  const today = new Date();
   const [year, setYear] = useState(1947);
   const [month, setMonth] = useState(8);
   const [day, setDay] = useState(15);
@@ -133,7 +132,7 @@ export default function CalendarDayTool() {
           <button
             type="button"
             onClick={() => setActiveTab('calc')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'calc'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -144,7 +143,7 @@ export default function CalendarDayTool() {
           <button
             type="button"
             onClick={() => setActiveTab('repeat')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'repeat'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -155,7 +154,7 @@ export default function CalendarDayTool() {
           <button
             type="button"
             onClick={() => setActiveTab('oddDays')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'oddDays'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'

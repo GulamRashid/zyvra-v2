@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, CheckSquare, ClipboardList, Clock3, Coins, FileQuestion, Plus, Search, Sparkles, Square, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -340,7 +340,7 @@ export default function TestManager() {
     }
   };
   const orderedQuestions = testQuestions.map((link) => ({ ...link, question: questions.find((question) => question.id === link.question_id) })).filter((item) => item.question);
-  const chapterTitle = (chapterId) => chapters.find((chapter) => chapter.id === chapterId)?.title || 'Unmapped chapter';
+  const chapterTitle = useCallback((chapterId) => chapters.find((chapter) => chapter.id === chapterId)?.title || 'Unmapped chapter', [chapters]);
   const loadTestQuestions = async (testId) => {
     if (!testId || !supabase) { setTestQuestions([]); return; }
     const { data, error: loadError } = await supabase.from('test_questions').select('*').eq('test_id', testId).order('display_order', { ascending: true });

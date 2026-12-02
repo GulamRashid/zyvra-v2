@@ -436,7 +436,7 @@ export default function AdminEngagement() {
           <button
             type="button"
             onClick={() => setActiveTab('banners')}
-            className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+            className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors ${
               activeTab === 'banners'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -448,7 +448,7 @@ export default function AdminEngagement() {
           <button
             type="button"
             onClick={() => setActiveTab('qotd')}
-            className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+            className={`flex-1 sm:flex-initial justify-center px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-colors ${
               activeTab === 'qotd'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -472,7 +472,7 @@ export default function AdminEngagement() {
             <button
               type="button"
               onClick={handleOpenCreateBanner}
-              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition-all active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition-colors active:scale-95"
             >
               <Plus size={14} />
               <span>Add New Banner</span>
@@ -507,7 +507,7 @@ export default function AdminEngagement() {
                 return (
                   <div
                     key={banner.id}
-                    className={`rounded-3xl p-4 sm:p-5 flex flex-col justify-between space-y-3 border transition-all ${
+                    className={`rounded-3xl p-4 sm:p-5 flex flex-col justify-between space-y-3 border transition-colors ${
                       banner.is_active
                         ? 'dark:bg-[#1E293B] bg-white dark:border-slate-700/80 border-slate-200 shadow-md'
                         : 'dark:bg-[#1E293B]/40 bg-slate-100 dark:border-slate-800 border-slate-200 opacity-70'
@@ -747,7 +747,7 @@ export default function AdminEngagement() {
                   type="button"
                   onClick={handleSaveChallenge}
                   disabled={challengeSaving || !selectedQuestion}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-md transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-md transition-colors active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <Check size={14} />
                   <span>{challengeSaving ? 'Saving...' : 'Save Daily Challenge'}</span>
@@ -792,7 +792,7 @@ export default function AdminEngagement() {
                     <div
                       key={q.id}
                       onClick={() => setSelectedQuestion(q)}
-                      className={`p-3 rounded-xl border text-xs cursor-pointer transition-all ${
+                      className={`p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
                         selectedQuestion?.id === q.id
                           ? 'dark:bg-indigo-600/25 border-indigo-500 text-white font-bold'
                           : 'dark:bg-slate-900/80 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:border-indigo-400 text-slate-300'
@@ -833,7 +833,7 @@ export default function AdminEngagement() {
                       <div
                         key={c.id}
                         onClick={() => setSelectedDate(c.target_date)}
-                        className={`p-3 rounded-2xl border cursor-pointer transition-all ${
+                        className={`p-3 rounded-2xl border cursor-pointer transition-colors ${
                           selectedDate === c.target_date
                             ? 'dark:bg-indigo-600/20 border-indigo-500 shadow-sm'
                             : 'dark:bg-slate-900/70 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:dark:bg-slate-900'

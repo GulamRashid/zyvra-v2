@@ -1,4 +1,3 @@
-/* global process, Response, fetch, console */
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sendJson } from './_payment.js';
 

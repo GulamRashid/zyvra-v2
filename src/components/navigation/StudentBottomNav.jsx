@@ -52,7 +52,7 @@ export default function StudentBottomNav() {
 
   return (
     <nav
-      className="student-bottom-nav fixed bottom-0 left-0 right-0 z-40 md:hidden dark:bg-[#0B1120]/90 bg-white/90 backdrop-blur-xl border-t dark:border-slate-800/80 border-slate-200/80 transition-all duration-300 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_25px_rgba(0,0,0,0.5)]"
+      className="student-bottom-nav fixed bottom-0 left-0 right-0 z-40 md:hidden dark:bg-[#0B1120]/90 bg-white/90 backdrop-blur-xl border-t dark:border-slate-800/80 border-slate-200/80 transition-colors duration-200 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_25px_rgba(0,0,0,0.5)]"
       aria-label="Student Mobile Navigation"
     >
       <div className="max-w-md mx-auto px-2 py-1 grid grid-cols-5 gap-1">
@@ -65,16 +65,17 @@ export default function StudentBottomNav() {
             <NavLink
               key={item.key}
               to={item.to}
-              className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-2xl py-1 text-[10px] font-bold transition-all touch-manipulation active:scale-95 ${
+              replace={location.pathname !== '/'}
+              className={`relative flex min-h-[50px] flex-col items-center justify-center rounded-2xl py-1 text-[11px] font-semibold transition-colors touch-manipulation active:scale-95 ${
                 active
-                  ? 'text-indigo-600 dark:text-indigo-400 font-black'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-bold'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
               aria-current={active ? 'page' : undefined}
             >
               <div
-                className={`p-1 rounded-xl transition-all ${
-                  active ? 'bg-indigo-500/15 dark:bg-indigo-400/20 scale-105' : ''
+                className={`p-1 rounded-xl transition-colors ${
+                  active ? 'bg-indigo-500/15 dark:bg-indigo-400/20' : ''
                 }`}
               >
                 <Icon size={19} strokeWidth={active ? 2.4 : 1.7} className="shrink-0" />

@@ -4,7 +4,7 @@ import { AlertTriangle, BookOpen, Check, ChevronDown, ChevronRight, Download, Fi
 import { supabase } from '../../lib/supabase';
 import { getOptionEntries, hasDevanagari, hasLatin, normalizeImportQuestionText, parseImportCsv, validateImportQuestion } from '../../lib/tests';
 import { AI_CSV_GENERATION_PROMPT, CSV_TEMPLATE, JSON_TEMPLATE } from '../../lib/question-templates';
-import { getContentErrorMessage, getFolderPath } from '../../lib/content';
+import { getContentErrorMessage } from '../../lib/content';
 import { fetchAllSupabaseRows } from '../../lib/supabaseQuery';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { useAuth } from '../../context/AuthContext';
@@ -288,7 +288,6 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
   const [importStatus, setImportStatus] = useState('draft');
   const [importUsageScope, setImportUsageScope] = useState('both');
   const [tests, setTests] = useState([]);
-  const [expandedQuestionIds, setExpandedQuestionIds] = useState(new Set());
   const [selectedChapterId, setSelectedChapterId] = useState('');
   const [selectedTestId, setSelectedTestId] = useState('');
   const [isImporting, setIsImporting] = useState(false);
@@ -979,7 +978,7 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              className={`px-3 py-1 rounded-lg font-bold transition-all ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors ${
                 previewFilter === 'all'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -990,7 +989,7 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
             </button>
             <button
               type="button"
-              className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors flex items-center gap-1.5 ${
                 previewFilter === 'ready'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -1003,7 +1002,7 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
             {rejectedCount > 0 && (
               <button
                 type="button"
-                className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1 rounded-lg font-bold transition-colors flex items-center gap-1.5 ${
                   previewFilter === 'errors'
                     ? 'bg-rose-600 text-white shadow-sm'
                     : 'bg-rose-950/60 text-rose-300 hover:bg-rose-900/60 border border-rose-500/30'
@@ -1017,7 +1016,7 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
             {importedCount > 0 && (
               <button
                 type="button"
-                className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                className={`px-3 py-1 rounded-lg font-bold transition-colors ${
                   previewFilter === 'saved'
                     ? 'bg-sky-600 text-white shadow-sm'
                     : 'bg-slate-800 text-slate-400 hover:text-white'
@@ -1270,23 +1269,6 @@ export default function QBankManager() {
     });
     return map;
   }, [questions, chaptersMap, foldersMap, examsMap]);
-
-  // Cascading Available Folders
-  const availableFolders = useMemo(() => {
-    let list = folders || [];
-    if (selectedExamId !== 'all') {
-      list = list.filter((f) => f.exam_id === selectedExamId);
-    }
-    return list.map((folder) => {
-      const pathParts = getFolderPath(folder, folders);
-      const examTitle = examsMap.get(folder.exam_id)?.title || '';
-      const fullPath = pathParts.map((p) => p.title).join(' / ');
-      return {
-        ...folder,
-        fullPath: selectedExamId === 'all' && examTitle ? `${examTitle} › ${fullPath}` : fullPath
-      };
-    }).sort((a, b) => a.fullPath.localeCompare(b.fullPath));
-  }, [folders, selectedExamId, examsMap]);
 
   // Cascading Available Chapters
   const availableChapters = useMemo(() => {
@@ -1620,7 +1602,7 @@ export default function QBankManager() {
       <div className="qbank-heading-actions">
         <button
           type="button"
-          className="button bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 text-white border-0 shadow-md shadow-indigo-600/25 flex items-center gap-1.5 font-bold"
+          className="button bg-indigo-600 hover:bg-indigo-500 text-white border-0 shadow-sm flex items-center gap-1.5 font-semibold min-h-[44px]"
           onClick={() => setAiGeneratorOpen(true)}
           title="Generate authentic State PSC / BPSC questions using AI"
         >

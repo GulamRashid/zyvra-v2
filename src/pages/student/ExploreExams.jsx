@@ -183,7 +183,7 @@ export default function ExploreExams() {
                 <button
                   key={item.name}
                   onClick={() => setSelectedCategory(item.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 min-h-[38px] ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[38px] ${
                     isSelected
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
@@ -270,7 +270,7 @@ export default function ExploreExams() {
                       basePrice: fullPassConfig.price ?? DEFAULT_FULL_PASS.price,
                       validityDays: fullPassConfig.validity_days || 365
                     })}
-                    className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-xs transition-all active:scale-95 flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center gap-1.5"
                   >
                     <span>{language === 'hi' ? 'पूरा पास अनलॉक करें' : 'Unlock Full Pass'}</span>
                     <ArrowRight size={14} />
@@ -294,10 +294,10 @@ export default function ExploreExams() {
               <Link
                 key={exam.id}
                 to={`/explore/${encodeURIComponent(exam.slug || exam.id)}`}
-                className="group rounded-2xl dark:border-slate-800 border-slate-200/90 dark:bg-slate-900/60 bg-white hover:border-indigo-500/40 hover:shadow-xs transition-all p-4 flex flex-col justify-between space-y-3 text-left border"
+                className="group rounded-2xl dark:border-slate-800 border-slate-200/90 dark:bg-slate-900/60 bg-white hover:border-indigo-500/40 hover:shadow-xs transition-colors p-4 flex flex-col justify-between space-y-3 text-left border"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-100 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 group-hover:scale-105 transition-transform mt-0.5">
+                  <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-100 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
                     <ContentIcon icon={exam.icon_url || exam.icon} className="w-5 h-5 text-indigo-500" fallback={GraduationCap} />
                   </div>
 

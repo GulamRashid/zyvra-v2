@@ -244,7 +244,7 @@ export default function DailyChallengeModal({
                     <div
                       key={letter}
                       onClick={() => !isAttempted && setSelectedOption(letter)}
-                      className={`p-3 rounded-2xl border flex items-center gap-3 transition-all ${
+                      className={`p-3 rounded-2xl border flex items-center gap-3 transition-colors ${
                         !isAttempted ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'
                       } ${optionStateClasses}`}
                     >
@@ -326,7 +326,7 @@ export default function DailyChallengeModal({
               type="button"
               disabled={!selectedOption || submitting}
               onClick={handleSubmit}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-black text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5"
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-black text-xs shadow-md transition-colors active:scale-95 flex items-center gap-1.5"
             >
               {submitting ? (
                 <>

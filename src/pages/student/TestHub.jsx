@@ -78,7 +78,6 @@ export default function TestHub() {
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('all');
   const [chapterPage, setChapterPage] = useState(1);
   const [testFilter, setTestFilter] = useState('all'); // 'all' | 'free' | 'chapter'
-  const [testPage, setTestPage] = useState(1);
   const [selectedExamId, setSelectedExamId] = useState('all');
   const [selectedClassId, setSelectedClassId] = useState('all');
 
@@ -401,10 +400,6 @@ export default function TestHub() {
     setChapterPage(1);
   }, [selectedExamId, selectedClassId, selectedSubjectFilter, chapterSearchQuery]);
 
-  useEffect(() => {
-    setTestPage(1);
-  }, [selectedExamId, selectedClassId, searchQuery, testFilter]);
-
   // Filtered Chapters strictly from DB (with Exam, Class, Subject, and Search filters)
   const filteredChapters = useMemo(() => {
     return chapters.filter((chapter) => {
@@ -510,7 +505,7 @@ export default function TestHub() {
               <button
                 type="button"
                 onClick={() => { setSelectedExamId('all'); setSelectedClassId('all'); }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition-all min-h-[38px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition-colors min-h-[38px] ${
                   selectedExamId === 'all'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'dark:bg-slate-900/60 bg-slate-100 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
@@ -524,7 +519,7 @@ export default function TestHub() {
                   key={exam.id}
                   type="button"
                   onClick={() => { setSelectedExamId(exam.id); setSelectedClassId('all'); }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition-all min-h-[38px] flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black shrink-0 transition-colors min-h-[38px] flex items-center gap-1.5 ${
                     selectedExamId === exam.id
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'dark:bg-slate-900/60 bg-slate-100 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
@@ -543,7 +538,7 @@ export default function TestHub() {
                 <button
                   type="button"
                   onClick={() => setSelectedClassId('all')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-colors ${
                     selectedClassId === 'all'
                       ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 font-black'
                       : 'dark:text-slate-400 text-slate-600 hover:text-slate-900 dark:hover:text-white'
@@ -556,7 +551,7 @@ export default function TestHub() {
                     key={cls.id}
                     type="button"
                     onClick={() => setSelectedClassId(cls.id)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-all ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-colors ${
                       selectedClassId === cls.id
                         ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 font-black'
                         : 'dark:text-slate-400 text-slate-600 hover:text-slate-900 dark:hover:text-white'
@@ -577,7 +572,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'subjects'}
             onClick={() => navigate('/tests?tab=subjects', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'subjects'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -592,7 +587,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'chapters'}
             onClick={() => navigate('/tests?tab=chapters', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'chapters'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -607,7 +602,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'tests'}
             onClick={() => navigate('/tests?tab=tests', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'tests'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -694,7 +689,7 @@ export default function TestHub() {
                   </div>
                   <div className="w-full h-1.5 dark:bg-slate-700/60 bg-slate-200 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-700"
+                      className="h-full bg-emerald-500 rounded-full transition-colors duration-700"
                       style={{ width: `${aggregateProgressPct}%` }}
                     />
                   </div>
@@ -772,7 +767,7 @@ export default function TestHub() {
                         </div>
                         <div className="w-full h-1.5 dark:bg-slate-700/60 bg-slate-200 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                            className="h-full bg-emerald-500 rounded-full transition-colors duration-500"
                             style={{ width: `${subject.progress}%` }}
                           />
                         </div>

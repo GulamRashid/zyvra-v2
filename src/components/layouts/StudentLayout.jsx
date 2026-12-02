@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, ChartNoAxesColumn, ChevronRight, ClipboardList,
   Compass, Home, Menu, Settings, Wrench, X,
-  Shield, LogOut, Flame, ShoppingBag, Bookmark, GraduationCap
+  Shield, LogOut, Flame, Bookmark, GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
@@ -68,7 +68,7 @@ export default function StudentLayout() {
         try {
           const storageKey = `zyvra_read_announcement_ids:${user?.id || 'guest'}`;
           readSet = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
-        } catch {}
+        } catch { /* ignore malformed storage */ }
 
         if (active) {
           setUnreadNotificationsCount(list.filter((n) => !readSet.has(n.id)).length);
@@ -91,7 +91,7 @@ export default function StudentLayout() {
     '/analytics': 'analytics', '/explore': 'exploreExams', '/profile': 'profileSettings'
   };
   const linkLabel = (item) => item.key ? t(item.key) : t(navKeys[item.to]) || item.label;
-  const closeDrawer = () => setDrawerOpen(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const closeSidebar = () => {
     closeDrawer();
     setSidebarCollapsed(true);
@@ -125,8 +125,17 @@ export default function StudentLayout() {
   const lastBackPressTimeRef = useRef(0);
   const exitToastTimerRef = useRef(null);
 
-  // Wire hardware back for sidebar drawer
+  // Wire hardware back & Escape key for sidebar drawer
   useModalBack(drawerOpen, closeDrawer, 'sidebar-drawer');
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') closeDrawer();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [drawerOpen, closeDrawer]);
 
   // Android Double-Back to Exit on Root Home Tab ('/')
   useEffect(() => {
@@ -135,7 +144,7 @@ export default function StudentLayout() {
     // Push sentinel state so hardware back triggers popstate instead of instantly closing the app
     try {
       window.history.pushState({ zyvraHomeGuard: true }, '', window.location.href);
-    } catch {}
+    } catch { /* history pushState unavailable */ }
 
     const handlePopState = () => {
       // 1. If any modal, dialog, or drawer is active or pop is suppressed, ignore
@@ -165,7 +174,7 @@ export default function StudentLayout() {
       // Re-push sentinel state so the next back press is also captured
       try {
         window.history.pushState({ zyvraHomeGuard: true }, '', window.location.href);
-      } catch {}
+      } catch { /* history pushState unavailable */ }
 
       if (exitToastTimerRef.current) {
         clearTimeout(exitToastTimerRef.current);
@@ -291,7 +300,7 @@ export default function StudentLayout() {
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className={`student-streak-shortcut h-11 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-black transition-all cursor-pointer border shrink-0 ${
+              className={`student-streak-shortcut h-11 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-black transition-colors cursor-pointer border shrink-0 ${
                 streak > 0
                   ? 'bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-400 hover:bg-orange-500/20'
                   : 'bg-slate-100 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:border-orange-500/40'
@@ -314,7 +323,7 @@ export default function StudentLayout() {
             <CoinBadge balance={coinBalance} loading={!walletLoaded} />
 
             <NavLink
-              className="notification-button relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:dark:bg-slate-700 hover:bg-slate-200 border dark:border-slate-700/60 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-all shrink-0"
+              className="notification-button relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:dark:bg-slate-700 hover:bg-slate-200 border dark:border-slate-700/60 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-colors shrink-0"
               aria-label={t('notifications')}
               to="/notifications"
             >

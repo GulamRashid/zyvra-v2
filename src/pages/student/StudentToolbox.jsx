@@ -635,7 +635,7 @@ export default function StudentToolbox() {
               <button
                 type="button"
                 onClick={() => setActiveCategory(null)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 min-h-[36px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[36px] ${
                   activeCategory === null
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
@@ -650,7 +650,7 @@ export default function StudentToolbox() {
                     key={id}
                     type="button"
                     onClick={() => setActiveCategory(isSelected ? null : id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all flex items-center gap-1.5 min-h-[36px] ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[36px] ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
@@ -699,7 +699,7 @@ export default function StudentToolbox() {
               <button
                 type="button"
                 onClick={() => openAiGuru('')}
-                className="w-full mt-3.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-left transition-all group backdrop-blur-xs shadow-xs"
+                className="w-full mt-3.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-left transition-colors group backdrop-blur-xs shadow-xs"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Search size={15} className="text-indigo-200 shrink-0" />
@@ -707,7 +707,7 @@ export default function StudentToolbox() {
                     {language === 'hi' ? 'कोई सवाल पूछें...' : 'Ask a question...'}
                   </span>
                 </div>
-                <div className="w-7 h-7 rounded-lg bg-white text-indigo-700 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                <div className="w-7 h-7 rounded-lg bg-white text-indigo-700 flex items-center justify-center shrink-0 shadow-xs">
                   <Send size={12} className="translate-x-[0.5px]" />
                 </div>
               </button>
@@ -780,12 +780,12 @@ export default function StudentToolbox() {
                         openTool(tool);
                       }
                     }}
-                    className="toolbox-tool-card group relative flex flex-col justify-between rounded-2xl border dark:border-slate-800 border-slate-200/90 dark:bg-slate-900 bg-white p-2.5 sm:p-3 hover:border-indigo-500/50 hover:shadow-md transition-all cursor-pointer active:scale-[0.98] select-none min-h-[110px] sm:min-h-[125px]"
+                    className="toolbox-tool-card group relative flex flex-col justify-between rounded-2xl border dark:border-slate-800 border-slate-200/90 dark:bg-slate-900 bg-white p-2.5 sm:p-3 hover:border-indigo-500/50 hover:shadow-md transition-colors cursor-pointer active:scale-[0.98] select-none min-h-[110px] sm:min-h-[125px]"
                   >
                     <div>
                       {/* Soft tinted icon tile (~36px) */}
                       <div className="relative inline-block">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${getToolIconTint(categoryId)}`}>
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${getToolIconTint(categoryId)}`}>
                           <Icon size={18} />
                         </div>
                         {tool.id === 'mistake-notebook' && dueMistakesCount > 0 && (

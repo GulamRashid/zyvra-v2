@@ -102,7 +102,7 @@ export default function TestCoinsToggleCard() {
         type="button"
         onClick={handleToggle}
         disabled={loading || saving}
-        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all shrink-0 min-h-[44px] ${
+        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors shrink-0 min-h-[44px] ${
           enabled
             ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
             : 'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'

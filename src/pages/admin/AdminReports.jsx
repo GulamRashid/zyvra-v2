@@ -45,7 +45,7 @@ function TrendBarChart({ title, subtitle, totalLabel, data = [], accentClass = '
           return (
             <div key={item.key} className="flex-1 flex flex-col items-center justify-end h-full group relative min-w-0">
               <div
-                className="w-full max-w-[22px] rounded-t-md transition-all duration-300 relative"
+                className="w-full max-w-[22px] rounded-t-md transition-colors duration-300 relative"
                 style={{ height: `${Math.max(val > 0 ? 10 : 3, pct)}%` }}
                 title={`${item.label}: ${valueFormatter(val)}`}
               >
@@ -403,7 +403,7 @@ export default function AdminReports() {
                     </strong>
                   </div>
                   <div className="w-full h-1.5 bg-slate-700/60 rounded-full overflow-hidden">
-                    <div style={{ width: `${metrics.totalAttempts > 0 ? Math.round((metrics.completedAttempts / metrics.totalAttempts) * 100) : 0}%` }} className="h-full bg-emerald-400 rounded-full transition-all duration-300" />
+                    <div style={{ width: `${metrics.totalAttempts > 0 ? Math.round((metrics.completedAttempts / metrics.totalAttempts) * 100) : 0}%` }} className="h-full bg-emerald-400 rounded-full transition-colors duration-300" />
                   </div>
                   {queryErrors.attempts && retryButton(['attempts'])}
                 </div>
@@ -418,7 +418,7 @@ export default function AdminReports() {
                     </strong>
                   </div>
                   <div className="w-full h-1.5 bg-slate-700/60 rounded-full overflow-hidden">
-                    <div style={{ width: `${Math.min(100, metrics.totalUsers > 0 && metrics.totalReferrals !== null ? ((metrics.totalReferrals / metrics.totalUsers) * 100) : 0)}%` }} className="h-full bg-amber-400 rounded-full transition-all duration-300" />
+                    <div style={{ width: `${Math.min(100, metrics.totalUsers > 0 && metrics.totalReferrals !== null ? ((metrics.totalReferrals / metrics.totalUsers) * 100) : 0)}%` }} className="h-full bg-amber-400 rounded-full transition-colors duration-300" />
                   </div>
                   {(queryErrors.users || queryErrors.referrals) && retryButton(['users', 'referrals'])}
                 </div>

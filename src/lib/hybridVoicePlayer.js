@@ -8,7 +8,7 @@
  * 4. Fallback: Browser Web Speech Synthesis with pickBestVoice (offline/slow network protection)
  */
 
-import { pcm16ToWav, prepareSpeechText, pickBestVoice, splitIntoSentences } from './speechVoice.js';
+import { prepareSpeechText, pickBestVoice, splitIntoSentences } from './speechVoice.js';
 
 // Global cache for audio { objectUrl, arrayBuffer }
 const audioBlobCache = new Map();
@@ -117,7 +117,7 @@ export async function preloadAudio(rawText, lang = 'hi') {
     if (entry) {
       audioBlobCache.set(key, entry);
     }
-  } catch (_) {
+  } catch {
     // Non-fatal, silent background preload catch
   }
 }

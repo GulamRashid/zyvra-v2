@@ -130,7 +130,7 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
           </div>
           <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
             <div
-              className={`h-full transition-all rounded-full ${
+              className={`h-full transition-colors rounded-full ${
                 isLimitReached ? 'bg-amber-500' : 'bg-indigo-600'
               }`}
               style={{ width: `${Math.min(100, (items.length / FREE_MISTAKES_LIMIT) * 100)}%` }}

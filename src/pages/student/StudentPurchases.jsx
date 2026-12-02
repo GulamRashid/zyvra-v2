@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import {
-  GraduationCap, ShoppingBag, CheckCircle2, Clock, ArrowRight, ArrowLeft,
-  ShieldCheck, RefreshCw, AlertCircle, Coins, Crown, Home, Wrench, Folder, FolderOpen,
-  BookOpen, Compass, Search, FileText, Sparkles, ChevronRight, Play, ExternalLink
+  GraduationCap, ShoppingBag, CheckCircle2, ArrowRight, ArrowLeft, RefreshCw, AlertCircle, Coins, Crown, Home, Wrench, Folder, FolderOpen,
+  BookOpen, Search, FileText, ChevronRight, Play, ExternalLink
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -293,7 +292,7 @@ export default function StudentPurchases() {
           <button
             type="button"
             onClick={() => setActiveTab('courses')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 min-h-[38px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[38px] ${
               activeTab === 'courses'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'dark:text-slate-400 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -309,7 +308,7 @@ export default function StudentPurchases() {
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 min-h-[38px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[38px] ${
               activeTab === 'orders'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'dark:text-slate-400 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -477,7 +476,7 @@ export default function StudentPurchases() {
                           key={exam.id}
                           type="button"
                           onClick={() => handleSelectExam(exam)}
-                          className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500 flex items-center justify-between text-left transition-all group"
+                          className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500 flex items-center justify-between text-left transition-colors group"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
@@ -515,7 +514,7 @@ export default function StudentPurchases() {
                               setFolderStack([folder]);
                               setSearchQuery('');
                             }}
-                            className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-500 flex items-center justify-between text-left transition-all group"
+                            className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-500 flex items-center justify-between text-left transition-colors group"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
@@ -551,7 +550,7 @@ export default function StudentPurchases() {
                           <Link
                             key={chapter.id}
                             to={`/chapter/${chapter.id}`}
-                            className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-emerald-500 flex items-center justify-between transition-all group"
+                            className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-emerald-500 flex items-center justify-between transition-colors group"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
@@ -617,7 +616,7 @@ export default function StudentPurchases() {
                     <div className="pt-2">
                       <Link
                         to="/explore"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-black shadow-md transition-all active:scale-95"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-black shadow-md transition-colors active:scale-95"
                       >
                         <span>{language === 'hi' ? 'उपलब्ध परीक्षाएं देखें' : 'Explore Available Exams'}</span>
                         <ArrowRight size={15} />
@@ -641,7 +640,7 @@ export default function StudentPurchases() {
                       return (
                         <div
                           key={exam.id}
-                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-indigo-500/50 transition-all group"
+                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-indigo-500/50 transition-colors group"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
@@ -690,7 +689,7 @@ export default function StudentPurchases() {
                             <button
                               type="button"
                               onClick={() => handleSelectExam(exam)}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-all active:scale-95 group-hover:shadow-indigo-500/20"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95 group-hover:shadow-indigo-500/20"
                             >
                               <span>{language === 'hi' ? 'कोर्स खोलें' : 'Open Course'}</span>
                               <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
@@ -708,7 +707,7 @@ export default function StudentPurchases() {
                       return (
                         <div
                           key={folder.id}
-                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-amber-500/50 transition-all group"
+                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-amber-500/50 transition-colors group"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
@@ -754,7 +753,7 @@ export default function StudentPurchases() {
                                 if (parentExam) setSelectedExam(parentExam);
                                 handleSelectFolder(folder);
                               }}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-sm transition-all active:scale-95"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-sm transition-colors active:scale-95"
                             >
                               <span>{language === 'hi' ? 'विषय खोलें' : 'Open Subject'}</span>
                               <ArrowRight size={14} />
@@ -766,7 +765,7 @@ export default function StudentPurchases() {
 
                     {/* STUDY TOOLBOX CARD */}
                     {hasToolboxAccess && (
-                      <div className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-cyan-500/50 transition-all group">
+                      <div className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-cyan-500/50 transition-colors group">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 uppercase tracking-wider">
@@ -802,7 +801,7 @@ export default function StudentPurchases() {
 
                           <Link
                             to="/toolbox"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black shadow-sm transition-all active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95"
                           >
                             <span>{language === 'hi' ? 'टूल्स खोलें' : 'Open Tools'}</span>
                             <ArrowRight size={14} />
@@ -873,7 +872,7 @@ export default function StudentPurchases() {
                       return (
                         <div
                           key={folder.id}
-                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-3 hover:border-indigo-500/50 transition-all group"
+                          className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-3 hover:border-indigo-500/50 transition-colors group"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
@@ -924,7 +923,7 @@ export default function StudentPurchases() {
                             <button
                               type="button"
                               onClick={() => handleSelectFolder(folder)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-all active:scale-95 group-hover:shadow-indigo-500/20"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95 group-hover:shadow-indigo-500/20"
                             >
                               <span>{language === 'hi' ? 'विषय खोलें' : 'Open Subject'}</span>
                               <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
@@ -995,7 +994,7 @@ export default function StudentPurchases() {
                         return (
                           <div
                             key={subFolder.id}
-                            className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-500/60 shadow-xs flex items-center justify-between gap-3 transition-all group"
+                            className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-500/60 shadow-xs flex items-center justify-between gap-3 transition-colors group"
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 border border-amber-500/20">
@@ -1025,7 +1024,7 @@ export default function StudentPurchases() {
                             <button
                               type="button"
                               onClick={() => handleSelectFolder(subFolder)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shrink-0 shadow-xs transition-all active:scale-95 group-hover:translate-x-0.5"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shrink-0 shadow-xs transition-colors active:scale-95 group-hover:translate-x-0.5"
                             >
                               <span>{language === 'hi' ? 'खोलें' : 'Open'}</span>
                               <ArrowRight size={12} />
@@ -1069,7 +1068,7 @@ export default function StudentPurchases() {
                       {currentFolderChapters.map((chapter, idx) => (
                         <div
                           key={chapter.id}
-                          className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-xs flex items-center justify-between gap-3 hover:border-emerald-500/50 transition-all group"
+                          className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-xs flex items-center justify-between gap-3 hover:border-emerald-500/50 transition-colors group"
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-sm font-black shrink-0 border border-emerald-500/20">
@@ -1094,7 +1093,7 @@ export default function StudentPurchases() {
 
                           <Link
                             to={`/chapter/${chapter.id}`}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shrink-0 shadow-xs transition-all active:scale-95 group-hover:shadow-emerald-500/20"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shrink-0 shadow-xs transition-colors active:scale-95 group-hover:shadow-emerald-500/20"
                           >
                             <span>{language === 'hi' ? 'शुरू करें' : 'Start'}</span>
                             <Play size={11} className="fill-current" />

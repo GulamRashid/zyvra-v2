@@ -1,4 +1,3 @@
-/* global process, Response, fetch, console */
 import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';

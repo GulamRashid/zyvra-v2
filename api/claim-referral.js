@@ -1,4 +1,3 @@
-/* global process, Response, console */
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 
@@ -41,6 +40,13 @@ export async function handleClaimReferral(req, res) {
 
   const method = req?.method || 'POST';
   if (method !== 'POST') {
+    if (isWebStandard) {
+      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+        status: 405,
+        headers: { 'Content-Type': 'application/json', Allow: 'POST' }
+      });
+    }
+    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
     return respond(405, { error: 'Method Not Allowed' });
   }
 

@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Activity, Bell, CheckSquare, ClipboardList, Coins, FileQuestion, FileText, Gauge, LogOut, Menu, MessageCircle, PackageCheck, Settings, ShieldCheck, ShoppingCart, Sparkles, Tag, Users, Wrench, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import useModalBack from '../../hooks/useModalBack';
 import ThemeToggle from '../common/ThemeToggle';
 import Admin2FAModal from '../admin/Admin2FAModal';
 
 const navigationSections = [
   {
-    title: 'OVERVIEW',
+    title: 'Overview',
     items: [
       { to: '/admin', label: 'Dashboard', Icon: Gauge, end: true },
       { to: '/admin/reports', label: 'Reports & Analytics', Icon: Activity },
@@ -16,7 +17,7 @@ const navigationSections = [
     ]
   },
   {
-    title: 'ACADEMIC & CONTENT',
+    title: 'Academic & Content',
     items: [
       { to: '/admin/content', label: 'Content Manager', Icon: FileText },
       { to: '/admin/qbank', label: 'Question Bank', Icon: FileQuestion },
@@ -24,7 +25,7 @@ const navigationSections = [
     ]
   },
   {
-    title: 'STUDENTS & SUPPORT',
+    title: 'Students & Support',
     items: [
       { to: '/admin/support', label: 'Support Chat', Icon: MessageCircle },
       { to: '/admin/users', label: 'Users & Access', Icon: Users },
@@ -33,7 +34,7 @@ const navigationSections = [
     ]
   },
   {
-    title: 'COMMERCE & TOOLS',
+    title: 'Commerce & Tools',
     items: [
       { to: '/admin/orders', label: 'Orders & Payments', Icon: ShoppingCart },
       { to: '/admin/subscriptions', label: 'Subscriptions', Icon: PackageCheck },
@@ -46,6 +47,9 @@ const navigationSections = [
 
 export default function AdminLayout() {
   const { profile, signOut } = useAuth();
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
+  ));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => (
     typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
   ));
@@ -53,14 +57,28 @@ export default function AdminLayout() {
 
   useEffect(() => {
     const breakpoint = window.matchMedia('(max-width: 760px)');
-    const updateSidebarForViewport = (event) => setIsSidebarCollapsed(event.matches);
+    const updateSidebarForViewport = (event) => {
+      setIsMobileViewport(event.matches);
+      setIsSidebarCollapsed(event.matches);
+    };
     breakpoint.addEventListener('change', updateSidebarForViewport);
     return () => breakpoint.removeEventListener('change', updateSidebarForViewport);
   }, []);
   const toggleSidebar = () => setIsSidebarCollapsed((collapsed) => !collapsed);
-  const closeSidebar = () => {
+  const closeSidebar = useCallback(() => {
     if (window.matchMedia('(max-width: 760px)').matches) setIsSidebarCollapsed(true);
-  };
+  }, []);
+
+  useModalBack(isMobileViewport && !isSidebarCollapsed, closeSidebar, 'admin-sidebar');
+
+  useEffect(() => {
+    if (!isMobileViewport || isSidebarCollapsed) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') closeSidebar();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileViewport, isSidebarCollapsed, closeSidebar]);
   return <div className="admin-shell">
     {!isSidebarCollapsed && <button type="button" className="drawer-scrim admin-drawer-scrim" aria-label="Close admin navigation" onClick={closeSidebar} />}
     <aside id="admin-navigation" className={`admin-sidebar ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -76,7 +94,7 @@ export default function AdminLayout() {
       <nav className="side-nav admin-nav space-y-1.5 no-scrollbar">
         {navigationSections.map((section) => (
           <div key={section.title} className="space-y-0.5">
-            <div className="sidebar-caption px-2 pt-1 pb-0.5 text-[9px] tracking-wider text-slate-400 dark:text-slate-500 font-bold uppercase">
+            <div className="sidebar-caption px-2 pt-1 pb-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
               {section.title}
             </div>
             {section.items.map(({ to, label, Icon, end }) => (
@@ -98,10 +116,10 @@ export default function AdminLayout() {
     </aside>
     <div className={`admin-main ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <header className="admin-topbar"><div>
-        <button type="button" className="icon-button admin-sidebar-toggle" onClick={toggleSidebar} aria-label={isSidebarCollapsed ? 'Open admin navigation' : 'Toggle admin navigation'} aria-expanded={!isSidebarCollapsed} aria-controls="admin-navigation">
+        <button type="button" className="icon-button admin-sidebar-toggle min-w-[44px] min-h-[44px]" onClick={toggleSidebar} aria-label={isSidebarCollapsed ? 'Open admin navigation' : 'Toggle admin navigation'} aria-expanded={!isSidebarCollapsed} aria-controls="admin-navigation">
           <Menu size={20} />
         </button>
-        <span className="eyebrow">ADMIN CONTROL CENTER</span></div><div className="topbar-actions"><ThemeToggle /><button type="button" className="admin-2fa-topbar-btn" title="2FA Security (Google Authenticator)" onClick={() => setIsTwoFaOpen(true)}><ShieldCheck size={15} /><span className="hidden sm:inline">2FA Security</span></button><div className="admin-user"><div className="avatar">{(profile?.full_name || 'A').slice(0, 1).toUpperCase()}</div><span>{profile?.full_name || 'Administrator'}</span></div><button type="button" className="icon-button" title="Sign out" onClick={() => signOut().catch((error) => console.error('Unable to sign out:', error))}><LogOut size={17} /></button></div></header>
+        <span className="eyebrow">Admin Control Center</span></div><div className="topbar-actions"><ThemeToggle /><button type="button" className="admin-2fa-topbar-btn min-h-[44px]" title="2FA Security (Google Authenticator)" onClick={() => setIsTwoFaOpen(true)}><ShieldCheck size={15} /><span className="hidden sm:inline">2FA Security</span></button><div className="admin-user"><div className="avatar">{(profile?.full_name || 'A').slice(0, 1).toUpperCase()}</div><span>{profile?.full_name || 'Administrator'}</span></div><button type="button" className="icon-button min-w-[44px] min-h-[44px]" title="Sign out" aria-label="Sign out" onClick={() => signOut().catch((error) => console.error('Unable to sign out:', error))}><LogOut size={17} /></button></div></header>
       <main className="admin-content"><Outlet /></main>
     </div>
     <Admin2FAModal isOpen={isTwoFaOpen} onClose={() => setIsTwoFaOpen(false)} />

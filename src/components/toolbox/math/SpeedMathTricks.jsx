@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Zap, Sparkles, CheckCircle2, ArrowRight, HelpCircle } from 'lucide-react';
+import { Zap, Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 export default function SpeedMathTricks() {
@@ -116,7 +116,7 @@ export default function SpeedMathTricks() {
           <button
             type="button"
             onClick={() => setActiveTab('times11')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'times11'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -127,7 +127,7 @@ export default function SpeedMathTricks() {
           <button
             type="button"
             onClick={() => setActiveTab('fast5')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'fast5'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -138,7 +138,7 @@ export default function SpeedMathTricks() {
           <button
             type="button"
             onClick={() => setActiveTab('digitalSum')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'digitalSum'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -149,7 +149,7 @@ export default function SpeedMathTricks() {
           <button
             type="button"
             onClick={() => setActiveTab('base100')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'base100'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -271,7 +271,7 @@ export default function SpeedMathTricks() {
                       key={m}
                       type="button"
                       onClick={() => setMultiplier(m)}
-                      className={`p-2 rounded-xl text-xs font-black transition-all ${
+                      className={`p-2 rounded-xl text-xs font-black transition-colors ${
                         multiplier === m
                           ? 'bg-emerald-600 text-white shadow-xs'
                           : 'bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-emerald-400'

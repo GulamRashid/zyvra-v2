@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Superscript, Sparkles, BookOpen, Calculator, Zap } from 'lucide-react';
+import { Superscript, Sparkles, Zap } from 'lucide-react';
 import MathRenderer from '../../common/MathRenderer';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
@@ -52,7 +52,7 @@ export default function SquaresCubes() {
           <button
             type="button"
             onClick={() => setActiveTab('calc')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'calc'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -63,7 +63,7 @@ export default function SquaresCubes() {
           <button
             type="button"
             onClick={() => setActiveTab('table')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'table'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -74,7 +74,7 @@ export default function SquaresCubes() {
           <button
             type="button"
             onClick={() => setActiveTab('vedic')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTab === 'vedic'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -207,7 +207,7 @@ export default function SquaresCubes() {
                   key={n}
                   type="button"
                   onClick={() => setVedic5Num(n)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                     vedic5Num === n
                       ? 'bg-amber-600 text-white shadow-xs'
                       : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:border-amber-400'

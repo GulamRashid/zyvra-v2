@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, FlipHorizontal, Droplets, Compass, Sparkles, BookOpen } from 'lucide-react';
+import { Clock, Droplets, Sparkles } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 export function calculateMirrorTime(hours, minutes) {
@@ -178,7 +178,7 @@ export default function ClockMirrorTool() {
           <button
             type="button"
             onClick={() => setActiveTab('mirror')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'mirror'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -189,7 +189,7 @@ export default function ClockMirrorTool() {
           <button
             type="button"
             onClick={() => setActiveTab('water')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'water'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -200,7 +200,7 @@ export default function ClockMirrorTool() {
           <button
             type="button"
             onClick={() => setActiveTab('angle')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'angle'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -211,7 +211,7 @@ export default function ClockMirrorTool() {
           <button
             type="button"
             onClick={() => setActiveTab('rules')}
-            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all ${
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
               activeTab === 'rules'
                 ? 'bg-purple-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -275,7 +275,7 @@ export default function ClockMirrorTool() {
                   key={`${h}:${m}`}
                   type="button"
                   onClick={() => setPreset(h, m)}
-                  className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
+                  className={`px-2 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
                     hours === h && minutes === m
                       ? 'bg-purple-600 text-white shadow-xs'
                       : 'bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-purple-400'

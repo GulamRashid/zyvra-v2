@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowLeft, ArrowRight, BarChart3, Bookmark, BookOpen,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  CircleX, Clock3, Coins, Filter, Flame, Headphones, Lightbulb, MinusCircle, Pause, Play, Plus, Printer, RefreshCw, RotateCcw, Share2, Sparkles, Square, Swords, Target, Trophy, Volume2, X
+  CircleX, Clock3, Coins, Filter, Flame, Headphones, Lightbulb, MinusCircle, Pause, Play, Plus, Printer, RefreshCw, RotateCcw, Share2, Sparkles, Swords, Target, Trophy, X
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -95,7 +95,7 @@ export default function QuizResult() {
     try {
       const stored = localStorage.getItem(`zyvra_attempt_lang_${attemptId}`) || sessionStorage.getItem(`zyvra_attempt_lang_${attemptId}`);
       if (stored === 'en' || stored === 'hi') return stored;
-    } catch {}
+    } catch { /* storage unavailable */ }
     return appLanguage || 'en';
   });
 
@@ -173,7 +173,7 @@ export default function QuizResult() {
     try {
       const stored = sessionStorage.getItem(`zyvra_challenge_${attemptId}`);
       if (stored) return JSON.parse(stored);
-    } catch {}
+    } catch { /* ignore invalid challenge cache */ }
     return null;
   }, [location.state, location.search, attemptId]);
 
@@ -202,7 +202,7 @@ export default function QuizResult() {
     try {
       const stored = sessionStorage.getItem(`zyvra_guesses_${attemptId}`);
       if (stored) return new Set(JSON.parse(stored).map(String));
-    } catch {}
+    } catch { /* ignore invalid guesses cache */ }
     return new Set();
   }, [location.state, attemptId]);
 
@@ -221,7 +221,7 @@ export default function QuizResult() {
       const next = { ...prev, [idx]: prev[idx] === tag ? null : tag };
       try {
         localStorage.setItem(`zyvra_mistake_tags_${attemptId}`, JSON.stringify(next));
-      } catch {}
+      } catch { /* storage quota unavailable */ }
       return next;
     });
   };
@@ -807,13 +807,13 @@ export default function QuizResult() {
   }, [attemptId]);
 
   // Helper to resolve per-question time_spent_seconds
-  const getQuestionTimeSpent = (item) => {
+  const getQuestionTimeSpent = useCallback((item) => {
     const qId = item?.question_id || item?.question?.id || item?.id;
     const dbTime = Number(item?.time_spent_seconds || 0);
     if (dbTime > 0) return dbTime;
     const localTime = qId ? Number(storedTimeMap?.[qId] || 0) : 0;
     return localTime > 0 ? localTime : 0;
-  };
+  }, [storedTimeMap]);
 
   // Topic Analysis Aggregate: Real Question Grouping by Tags/Subject/Topic + Time
   const topicAnalysis = useMemo(() => {
@@ -870,7 +870,7 @@ export default function QuizResult() {
       avgTime: data.total > 0 ? Math.round(data.timeSpent / data.total) : 0,
       accuracy: Math.round((data.correct / Math.max(1, data.total)) * 100)
     })).sort((a, b) => b.total - a.total);
-  }, [solutions, result, storedTimeMap]);
+  }, [solutions, result, getQuestionTimeSpent]);
 
   // Difficulty Breakdown: Easy / Medium / Hard / Standard
   const difficultyAnalysis = useMemo(() => {
@@ -904,7 +904,7 @@ export default function QuizResult() {
         accuracy: Math.round((d.correct / Math.max(1, d.total)) * 100)
       }))
       .sort((a, b) => (order[a.difficulty] || 9) - (order[b.difficulty] || 9));
-  }, [solutions, storedTimeMap]);
+  }, [solutions, getQuestionTimeSpent]);
 
   // Per-question time breakdown
   const questionTimingRows = useMemo(() => {
@@ -922,7 +922,7 @@ export default function QuizResult() {
         status
       };
     });
-  }, [solutions, storedTimeMap]);
+  }, [solutions, getQuestionTimeSpent]);
 
   // Filtered Questions for Review List
   const filteredSolutions = useMemo(() => {
@@ -1056,7 +1056,7 @@ export default function QuizResult() {
           <button
             type="button"
             onClick={() => setActiveTab('review')}
-            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'review'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -1069,7 +1069,7 @@ export default function QuizResult() {
           <button
             type="button"
             onClick={() => setActiveTab('solutions')}
-            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'solutions'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -1082,7 +1082,7 @@ export default function QuizResult() {
           <button
             type="button"
             onClick={() => setActiveTab('analysis')}
-            className={`flex-1 min-w-[85px] sm:min-w-[120px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[85px] sm:min-w-[120px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'analysis'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -1095,7 +1095,7 @@ export default function QuizResult() {
           <button
             type="button"
             onClick={() => setActiveTab('compare')}
-            className={`flex-1 min-w-[75px] sm:min-w-[100px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[75px] sm:min-w-[100px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'compare'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -1149,7 +1149,7 @@ export default function QuizResult() {
             )}
 
             {/* Score Ring Gauge + Honest Result Summary */}
-            <div className="relative overflow-hidden dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm transition-all">
+            <div className="relative overflow-hidden dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm transition-colors">
               {/* Lottie Confetti Burst for Good Scores Only */}
               {percentage >= 60 && (
                 <div className="absolute -top-4 -right-4 sm:right-10 pointer-events-none z-0 opacity-80">
@@ -1301,7 +1301,7 @@ export default function QuizResult() {
             </div>
 
             {/* WhatsApp 1v1 Challenge Action Card */}
-            <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-emerald-950/20 bg-emerald-50/60 border border-emerald-500/25 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all hover:border-emerald-500/40">
+            <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-emerald-950/20 bg-emerald-50/60 border border-emerald-500/25 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors hover:border-emerald-500/40">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
                   <Swords size={20} />
@@ -1324,7 +1324,7 @@ export default function QuizResult() {
               <button
                 type="button"
                 onClick={handleWhatsAppChallenge}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shrink-0 shadow-md transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shrink-0 shadow-sm transition-colors active:scale-95 flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
               >
                 <Share2 size={15} />
                 <span>{appLanguage === 'hi' ? 'चुनौती भेजें' : 'Send Challenge'}</span>
@@ -1488,7 +1488,7 @@ export default function QuizResult() {
                       setWalkmanOpen(true);
                       speakCurrentMistake(0);
                     }}
-                    className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-all min-h-[44px] cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-colors min-h-[44px] cursor-pointer"
                     title="Listen to mistakes in audio format"
                   >
                     <Headphones size={14} className="text-indigo-500" />
@@ -1537,7 +1537,7 @@ export default function QuizResult() {
                       setCurrentSolutionIndex(origIndex);
                       setActiveTab('solutions');
                     }}
-                    className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 hover:border-indigo-500/40 transition-all cursor-pointer flex flex-col gap-2.5 group shadow-xs"
+                    className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 hover:border-indigo-500/40 transition-colors cursor-pointer flex flex-col gap-2.5 group shadow-xs"
                   >
                     <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full">
                       <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
@@ -1586,7 +1586,7 @@ export default function QuizResult() {
                             {language === 'hi' ? 'छोड़ा' : 'Skipped'}
                           </span>
                         )}
-                        <ChevronRight size={16} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-800 dark:group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight size={16} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-800 dark:group-hover:text-white group-hover:translate-x-0.5 transition-colors" />
                       </div>
                     </div>
 
@@ -1599,7 +1599,7 @@ export default function QuizResult() {
                             e.stopPropagation();
                             openAiForQuestion(item);
                           }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-all active:scale-[0.98] group/btn cursor-pointer shadow-2xs"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors active:scale-[0.98] group/btn cursor-pointer shadow-2xs"
                         >
                           <div className="flex items-center gap-1.5 min-w-0">
                             <Sparkles size={13} className="text-amber-500 shrink-0" />
@@ -1624,7 +1624,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'concept');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'concept'
                                   ? 'bg-indigo-600 text-white border-indigo-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-indigo-500/40'
@@ -1638,7 +1638,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'not_missed');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'not_missed'
                                   ? 'bg-amber-600 text-white border-amber-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-amber-500/40'
@@ -1652,7 +1652,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'hurry');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'hurry'
                                   ? 'bg-rose-600 text-white border-rose-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-rose-500/40'
@@ -1675,7 +1675,7 @@ export default function QuizResult() {
                 <button
                   type="button"
                   onClick={handleReattemptMistakes}
-                  className="w-full sm:flex-1 py-3 rounded-full bg-gradient-to-r from-rose-600 via-amber-600 to-rose-600 hover:from-rose-500 hover:to-amber-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition-transform hover:scale-[1.02] active:scale-95 min-h-[44px] shadow-sm cursor-pointer"
+                  className="w-full sm:flex-1 py-3 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors active:scale-95 min-h-[44px] shadow-sm cursor-pointer"
                 >
                   <RotateCcw size={15} />
                   <span>
@@ -1748,7 +1748,7 @@ export default function QuizResult() {
                         key={idx}
                         type="button"
                         onClick={() => setCurrentSolutionIndex(idx)}
-                        className={`w-8 h-8 rounded-full text-xs flex items-center justify-center shrink-0 transition-transform hover:scale-110 ${badgeClasses}`}
+                        className={`w-10 h-10 min-w-[44px] min-h-[44px] rounded-full text-xs tabular-nums flex items-center justify-center shrink-0 transition-colors ${badgeClasses}`}
                       >
                         {idx + 1}
                       </button>
@@ -1950,7 +1950,7 @@ export default function QuizResult() {
                         return (
                           <div
                             key={key}
-                            className={`p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-all ${optionClasses}`}
+                            className={`p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-colors ${optionClasses}`}
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                               <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badgeClasses}`}>
@@ -2014,7 +2014,7 @@ export default function QuizResult() {
                       type="button"
                       onClick={() => handleSaveToMistakeNotebook(question, currentParsed, chosenKey, correctKey, isCorrect)}
                       disabled={isSavedInMistakes}
-                      className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shrink-0 min-h-[44px] ${
+                      className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center justify-center gap-1.5 shrink-0 min-h-[44px] ${
                         isSavedInMistakes
                           ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 cursor-default'
                           : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs active:scale-95'
@@ -2052,7 +2052,7 @@ export default function QuizResult() {
                             e.stopPropagation();
                             openAiForQuestion(currentSolution);
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all active:scale-95 cursor-pointer shadow-xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors active:scale-95 cursor-pointer shadow-xs"
                           title="Ask Zyvra AI Guru for deep explanation or shortcut"
                         >
                           <Sparkles size={12} className="text-amber-500" />
@@ -2199,7 +2199,7 @@ export default function QuizResult() {
                   {/* Progress bar */}
                   <div className="w-full h-2 dark:bg-slate-900 bg-slate-200 rounded-full overflow-hidden border dark:border-slate-700 border-slate-300">
                     <div
-                      className={`h-full rounded-full transition-all duration-700 ${
+                      className={`h-full rounded-full transition-colors duration-700 ${
                         item.accuracy >= 70
                           ? 'bg-gradient-to-r from-emerald-500 to-emerald-400'
                           : item.accuracy >= 50
@@ -2428,7 +2428,7 @@ export default function QuizResult() {
       {toastMessage && (
         <aside
           aria-live="polite"
-          className={`fixed bottom-20 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 max-w-sm mx-auto sm:mx-0 z-50 px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-bold border transition-all ${
+          className={`fixed bottom-20 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 max-w-sm mx-auto sm:mx-0 z-50 px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-bold border transition-colors ${
             toastMessage.type === 'warning'
               ? 'bg-amber-500 text-slate-950 border-amber-400'
               : 'bg-emerald-600 text-white border-emerald-400'

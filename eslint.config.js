@@ -63,5 +63,26 @@ export default [
       'react/jsx-uses-react': 'error',
       'react/jsx-no-undef': 'error'
     }
+  },
+  {
+    files: ['api/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: {
+        process: 'readonly',
+        Buffer: 'readonly',
+        console: 'readonly',
+        Response: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly'
+      }
+    },
+    rules: {
+      'no-unused-vars': ['warn', { args: 'none', ignoreRestSiblings: true }],
+      'no-empty': 'warn'
+    }
   }
 ];

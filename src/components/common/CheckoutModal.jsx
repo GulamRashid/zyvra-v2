@@ -479,7 +479,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
 
                 <button
                   type="button"
-                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 min-h-[44px] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none"
+                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 min-h-[44px] transition-colors active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none"
                   onClick={checkout}
                   disabled={busy || !user || !purchasesEnabled}
                 >

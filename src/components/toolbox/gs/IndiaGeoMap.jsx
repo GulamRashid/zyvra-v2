@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
 import {
   MapPin, Waves, Mountain, Compass, Trees, Droplets, Globe, Search,
-  ZoomIn, ZoomOut, RotateCcw, Sparkles, BookOpen, X, HelpCircle,
-  CheckCircle2, AlertCircle, ArrowRight, Share2, Copy, Check,
-  Layers, Eye, EyeOff, Info, Sun, Moon
+  ZoomIn, ZoomOut, RotateCcw, Sparkles, BookOpen, X,
+  CheckCircle2, ArrowRight, Copy, Check,
+  Layers, Eye, EyeOff, Sun, Moon
 } from 'lucide-react';
 import {
   GEO_CATEGORIES, REGIONS_FILTER, RIVERS_DATA, MOUNTAINS_PEAKS_DATA,
@@ -200,7 +200,7 @@ export default function IndiaGeoMap() {
           <button
             type="button"
             onClick={() => setActiveTabMode('map')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTabMode === 'map'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -211,7 +211,7 @@ export default function IndiaGeoMap() {
           <button
             type="button"
             onClick={() => setActiveTabMode('list')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTabMode === 'list'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -222,7 +222,7 @@ export default function IndiaGeoMap() {
           <button
             type="button"
             onClick={() => setActiveTabMode('quiz')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
+            className={`px-3 py-1.5 rounded-lg transition-colors ${
               activeTabMode === 'quiz'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -255,7 +255,7 @@ export default function IndiaGeoMap() {
                       TROPIC_MERIDIAN_DATA[0];
                     setSelectedItem(firstItem);
                   }}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all ${
+                  className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                     isCatActive
                       ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-xs'
                       : 'bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-emerald-500'
@@ -285,7 +285,7 @@ export default function IndiaGeoMap() {
                     setSelectedRegion(reg.id);
                     setSelectedState(null);
                   }}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
                     selectedRegion === reg.id && !selectedState
                       ? 'bg-emerald-600 text-white'
                       : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -301,7 +301,7 @@ export default function IndiaGeoMap() {
               <button
                 type="button"
                 onClick={() => toggleMapTheme('light')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                   isLight
                     ? 'bg-white text-neutral-900 shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
@@ -314,7 +314,7 @@ export default function IndiaGeoMap() {
               <button
                 type="button"
                 onClick={() => toggleMapTheme('dark')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                   !isLight
                     ? 'bg-neutral-900 text-white shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
@@ -414,7 +414,7 @@ export default function IndiaGeoMap() {
               <button
                 type="button"
                 onClick={() => toggleMapTheme()}
-                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all border shadow-md ${
+                className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors border shadow-md ${
                   isLight
                     ? 'bg-white border-amber-300 text-amber-600 hover:bg-amber-50 shadow-amber-500/10'
                     : 'bg-neutral-900/90 border-neutral-700 text-amber-400 hover:text-white hover:bg-neutral-800'
@@ -948,7 +948,7 @@ export default function IndiaGeoMap() {
                     type="button"
                     onClick={() => handleSelect(item)}
                     style={{ left: `${item.x}%`, top: `${item.y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-all duration-150 z-20 ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-colors duration-150 z-20 ${
                       isSelected ? 'z-30 scale-110' : 'hover:scale-110'
                     }`}
                   >
@@ -977,7 +977,7 @@ export default function IndiaGeoMap() {
 
                     {/* Pin Label: High-contrast, clean & legible on mobile/desktop */}
                     <span
-                      className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap pointer-events-none transition-all ${
+                      className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap pointer-events-none transition-colors ${
                         isSelected
                           ? isLight
                             ? 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-600 text-white border-2 border-white shadow-xl'
@@ -1006,7 +1006,7 @@ export default function IndiaGeoMap() {
               <div
                 key={item.id}
                 onClick={() => handleSelect(item)}
-                className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
                   isSelected
                     ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-950/40 shadow-xs'
                     : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-800/80 hover:border-emerald-400'
@@ -1084,7 +1084,7 @@ export default function IndiaGeoMap() {
                   type="button"
                   disabled={quizAnswered}
                   onClick={() => handleQuizAnswer(idx)}
-                  className={`p-3 rounded-xl border text-xs font-bold text-left transition-all ${btnClass}`}
+                  className={`p-3 rounded-xl border text-xs font-bold text-left transition-colors ${btnClass}`}
                 >
                   <span className="mr-2 font-mono opacity-60">[{String.fromCharCode(65 + idx)}]</span>
                   {opt}

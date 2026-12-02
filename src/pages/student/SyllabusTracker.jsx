@@ -269,7 +269,7 @@ export default function SyllabusTracker() {
                         strokeLinecap="round"
                         strokeDasharray={ringCirc}
                         strokeDashoffset={ringOffset}
-                        className="stroke-emerald-500 transition-all duration-500"
+                        className="stroke-emerald-500 transition-colors duration-500"
                       />
                     </svg>
                     <span className="absolute text-xs font-black dark:text-white text-slate-900">

@@ -15,7 +15,7 @@ export function lazyWithRetry(componentImport) {
       // If load succeeds, clear any pending retry flag
       try {
         sessionStorage.removeItem(RETRY_KEY);
-      } catch {}
+      } catch { /* storage unavailable */ }
       return module;
     } catch (error) {
       const message = typeof error?.message === 'string' ? error.message : String(error || '');
@@ -26,12 +26,12 @@ export function lazyWithRetry(componentImport) {
       let alreadyRetried = false;
       try {
         alreadyRetried = sessionStorage.getItem(RETRY_KEY) === 'true';
-      } catch {}
+      } catch { /* storage unavailable */ }
 
       if (isChunkError && !alreadyRetried) {
         try {
           sessionStorage.setItem(RETRY_KEY, 'true');
-        } catch {}
+        } catch { /* storage unavailable */ }
         // Force reload from server to fetch current index.html with new asset hashes
         window.location.reload();
         return { default: () => null };

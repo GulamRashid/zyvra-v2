@@ -257,7 +257,7 @@ export default function AdminNotifications() {
                 <button
                   type="submit"
                   disabled={submitting || !title.trim() || !content.trim()}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs shadow-glowGold transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-98"
+                  className="w-full py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   <Send size={15} />
                   <span>{submitting ? 'Broadcasting…' : 'Publish Announcement'}</span>

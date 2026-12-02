@@ -113,7 +113,7 @@ export default function Flashcards({ isPremium = false, onUnlock = null }) {
           </div>
           <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
             <div
-              className={`h-full transition-all rounded-full ${
+              className={`h-full transition-colors rounded-full ${
                 isLimitReached ? 'bg-amber-500' : 'bg-indigo-600'
               }`}
               style={{ width: `${Math.min(100, (cards.length / FREE_FLASHCARDS_LIMIT) * 100)}%` }}
@@ -147,7 +147,7 @@ export default function Flashcards({ isPremium = false, onUnlock = null }) {
             type="button"
             onClick={() => setRevealed((current) => !current)}
             aria-label={t('tbFlashcardReveal')}
-            className="grid min-h-48 place-items-center rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-6 text-center text-lg font-bold leading-relaxed dark:text-slate-100 hover:border-indigo-500/40 transition-all cursor-pointer"
+            className="grid min-h-48 place-items-center rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-6 text-center text-lg font-bold leading-relaxed dark:text-slate-100 hover:border-indigo-500/40 transition-colors cursor-pointer"
           >
             <span>
               <small className="mb-3 block text-xs font-black uppercase tracking-wider text-indigo-500">

@@ -9,7 +9,6 @@ import {
   Globe,
   Mic,
   MicOff,
-  RotateCcw,
   Send,
   Sparkles,
   Volume2,
@@ -23,16 +22,11 @@ import {
   DEFAULT_AI_CONFIG,
   checkAiPermission,
   getAiConfig,
-  getDailyAiUsage,
   incrementDailyAiUsage,
-  queryZyvraAiGuru,
   streamZyvraAiGuru
 } from '../../../lib/gemini';
-import {
-  pickBestVoice,
-  prepareSpeechText,
-  splitIntoSentences
-} from '../../../lib/speechVoice';
+
+
 import { playRealisticSpeech, stopSpeech } from '../../../lib/hybridVoicePlayer';
 import useModalBack from '../../../hooks/useModalBack';
 
@@ -44,7 +38,7 @@ export default function ZyvraAiGuruModal({
   examTitle = ''
 }) {
   useModalBack(isOpen, onClose, 'ai-guru');
-  const { user, profile, coinBalance, supabase, refreshAccount } = useAuth();
+  const { user, coinBalance, supabase, refreshAccount } = useAuth();
   const { language } = useThemeLanguage();
   const [config, setConfig] = useState(DEFAULT_AI_CONFIG);
   const [messages, setMessages] = useState([]);
@@ -57,7 +51,6 @@ export default function ZyvraAiGuruModal({
 
   // Available OS Voices for Speech Synthesis
   const [voices, setVoices] = useState([]);
-  const speakingQueueRef = useRef({ active: false, stopFn: null });
 
   // Speech Recognition (Voice Input) state
   const [isListening, setIsListening] = useState(false);
@@ -201,14 +194,14 @@ export default function ZyvraAiGuruModal({
   }, [messages, loading]);
 
   // Cleanup speech on unmount or ESC key
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isListening && recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       setIsListening(false);
     }
     stopSpeaking();
     onClose();
-  };
+  }, [isListening, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -217,7 +210,7 @@ export default function ZyvraAiGuruModal({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, handleClose]);
 
   // Send message
   const handleSend = async (overridePrompt = null) => {
@@ -401,7 +394,7 @@ export default function ZyvraAiGuruModal({
       onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-2xl h-[92vh] max-h-[820px] flex flex-col rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl overflow-hidden transition-all text-slate-800 dark:text-slate-100"
+        className="relative w-full max-w-2xl h-[92vh] max-h-[820px] flex flex-col rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl overflow-hidden transition-colors text-slate-800 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Minimalist Topbar */}
@@ -491,7 +484,7 @@ export default function ZyvraAiGuruModal({
                     key={i}
                     type="button"
                     onClick={() => handleSend(qp.prompt)}
-                    className="w-full p-2.5 rounded-2xl text-left text-xs font-bold dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800/80 border-slate-200 hover:border-amber-500/50 dark:hover:border-amber-500/40 text-slate-700 dark:text-slate-300 transition-all flex items-center justify-between group active:scale-[0.99]"
+                    className="w-full p-2.5 rounded-2xl text-left text-xs font-bold dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800/80 border-slate-200 hover:border-amber-500/50 dark:hover:border-amber-500/40 text-slate-700 dark:text-slate-300 transition-colors flex items-center justify-between group active:scale-[0.99]"
                   >
                     <span>{isHi ? qp.labelHi : qp.labelEn}</span>
                     <CornerDownLeft size={13} className="text-slate-400 group-hover:text-amber-500 transition-colors" />
@@ -554,7 +547,7 @@ export default function ZyvraAiGuruModal({
                       <button
                         type="button"
                         onClick={() => handleSpeak(msg.text, idx)}
-                        className={`inline-flex items-center gap-1 text-[11px] font-bold transition-all px-2.5 py-1 rounded-lg ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold transition-colors px-2.5 py-1 rounded-lg ${
                           speakingIndex === idx
                             ? 'bg-amber-500 text-white shadow-xs animate-pulse'
                             : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -651,7 +644,7 @@ export default function ZyvraAiGuruModal({
             </div>
           )}
 
-          <div className="flex items-end gap-2 bg-slate-50 dark:bg-slate-900/80 border dark:border-slate-800 border-slate-200 rounded-2xl p-2 transition-all focus-within:border-amber-500/50 dark:focus-within:border-amber-500/50">
+          <div className="flex items-end gap-2 bg-slate-50 dark:bg-slate-900/80 border dark:border-slate-800 border-slate-200 rounded-2xl p-2 transition-colors focus-within:border-amber-500/50 dark:focus-within:border-amber-500/50">
             <textarea
               ref={inputRef}
               rows={2}
@@ -677,7 +670,7 @@ export default function ZyvraAiGuruModal({
                 <button
                   type="button"
                   onClick={toggleListening}
-                  className={`p-2 rounded-xl transition-all ${
+                  className={`p-2 rounded-xl transition-colors ${
                     isListening
                       ? 'bg-amber-500 text-white shadow-md shadow-amber-500/30 scale-105 animate-pulse'
                       : 'text-slate-400 hover:text-amber-500 hover:bg-slate-200/50 dark:hover:bg-slate-800'
@@ -698,7 +691,7 @@ export default function ZyvraAiGuruModal({
                 type="button"
                 onClick={() => handleSend()}
                 disabled={!inputText.trim() || loading}
-                className="p-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-md shadow-orange-500/20 disabled:opacity-30 disabled:cursor-not-allowed hover:from-orange-600 hover:to-amber-600 transition-all active:scale-95"
+                className="p-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-md shadow-orange-500/20 disabled:opacity-30 disabled:cursor-not-allowed hover:from-orange-600 hover:to-amber-600 transition-colors active:scale-95"
                 aria-label="Send query"
               >
                 <Send size={15} />

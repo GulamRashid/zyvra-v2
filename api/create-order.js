@@ -62,7 +62,7 @@ export default async function handler(req, res) {
     let body;
     try {
       body = await parseRequestBody(req);
-    } catch (parseErr) {
+    } catch {
       body = readBody(req);
     }
 
@@ -186,7 +186,7 @@ export default async function handler(req, res) {
           try {
             const payments = await razorpay.orders.fetchPayments(existingGatewayOrderId);
             capturedPayment = payments?.items?.find((p) => p.status === 'captured') || null;
-          } catch (_) {}
+          } catch { /* fallback if payments fetch fails */ }
 
           if (capturedPayment) {
             await supabaseAdminClient.rpc('complete_successful_checkout_webhook', {
@@ -217,7 +217,7 @@ export default async function handler(req, res) {
           try {
             const payments = await razorpay.orders.fetchPayments(existingGatewayOrderId);
             capturedPayment = payments?.items?.find((p) => p.status === 'captured') || null;
-          } catch (_) {}
+          } catch { /* fallback if payments fetch fails */ }
 
           if (capturedPayment) {
             await supabaseAdminClient.rpc('complete_successful_checkout_webhook', {
@@ -284,14 +284,14 @@ export default async function handler(req, res) {
         // It is now safe to cancel prior order to release reserved coins for the new order.
         try {
           await supabaseAdminClient.rpc('cancel_checkout_order', { p_order_id: activeOrder.id });
-        } catch (_) {}
+        } catch { /* non-fatal cleanup */ }
       } catch (rzpErr) {
         console.warn('Could not inspect existing Razorpay order:', rzpErr?.message);
       }
     } else if (activeOrder && !existingGatewayOrderId) {
       try {
         await supabaseAdminClient.rpc('cancel_checkout_order', { p_order_id: activeOrder.id });
-      } catch (_) {}
+      } catch { /* non-fatal cleanup */ }
     }
 
     let internalOrderId = null;
@@ -411,20 +411,20 @@ export default async function handler(req, res) {
         });
         try {
           await supabaseAdminClient.rpc('cancel_checkout_order', { p_order_id: internalOrderId });
-        } catch (_) {}
+        } catch { /* non-fatal cleanup */ }
         throw new Error('Unable to link the payment order. Please try checking out again.');
       }
 
       let attachResult = Array.isArray(attachData) ? attachData[0] : attachData;
       if (typeof attachResult === 'string') {
-        try { attachResult = JSON.parse(attachResult); } catch (_) {}
+        try { attachResult = JSON.parse(attachResult); } catch { /* keep original string */ }
       }
 
       if (!attachResult?.success) {
         console.error('attach_checkout_gateway_order rejected:', attachResult?.error);
         try {
           await supabaseAdminClient.rpc('cancel_checkout_order', { p_order_id: internalOrderId });
-        } catch (_) {}
+        } catch { /* non-fatal cleanup */ }
         throw new Error(attachResult?.error || 'Payment gateway order attachment failed.');
       }
     } else {

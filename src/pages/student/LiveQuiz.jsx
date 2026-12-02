@@ -10,7 +10,6 @@ import {
   ChevronRight,
   CircleX,
   Clock3,
-  FileText,
   Flag,
   Grid3X3,
   Info,
@@ -382,7 +381,6 @@ export default function LiveQuiz() {
   const [toast, setToast] = useState('');
   const [violationCount, setViolationCount] = useState(0);
   const [antiCheatWarning, setAntiCheatWarning] = useState('');
-  const [feedbackAction, setFeedbackAction] = useState('');
   const [bookmarkSaving, setBookmarkSaving] = useState(false);
   const [fontSizeLevel, setFontSizeLevel] = useState('md'); // 'sm' | 'md' | 'lg'
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -445,7 +443,7 @@ export default function LiveQuiz() {
   }, [isMistakesMode, location.state?.mistakeIds]);
 
   // Guesswork Risk Analyzer State with Session Persistence
-  const [guessedQuestions, setGuessedQuestions] = useState(() => {
+  const [guessedQuestions] = useState(() => {
     try {
       if (typeof window !== 'undefined' && testId) {
         const cached = sessionStorage.getItem(`zyvra_active_guesses_${testId}`);
@@ -454,24 +452,9 @@ export default function LiveQuiz() {
           if (Array.isArray(parsed)) return new Set(parsed);
         }
       }
-    } catch {}
+    } catch { /* ignore invalid session guesses */ }
     return new Set();
   });
-
-  const toggleGuess = useCallback((qId) => {
-    if (!qId) return;
-    setGuessedQuestions((prev) => {
-      const next = new Set(prev);
-      if (next.has(qId)) next.delete(qId);
-      else next.add(qId);
-      try {
-        if (testId) {
-          sessionStorage.setItem(`zyvra_active_guesses_${testId}`, JSON.stringify(Array.from(next)));
-        }
-      } catch {}
-      return next;
-    });
-  }, [testId]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -543,7 +526,7 @@ export default function LiveQuiz() {
     setQuizTheme((prev) => (prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light'));
   };
   useEffect(() => {
-    try { localStorage.setItem('zyvra_quiz_theme', quizTheme); } catch {}
+    try { localStorage.setItem('zyvra_quiz_theme', quizTheme); } catch { /* storage unavailable */ }
   }, [quizTheme]);
   const [timeExpired, setTimeExpired] = useState(false);
   const [language, setLanguage] = useState('en');
@@ -1703,7 +1686,7 @@ export default function LiveQuiz() {
       window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('keydown', preventClipboardShortcuts, true);
     };
-  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, submitting, recordViolation]);
+  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, submitting, test?.solution_mode, recordViolation]);
 
   // Hindi translation on question change
   useEffect(() => {
@@ -1919,7 +1902,7 @@ export default function LiveQuiz() {
             sessionStorage.removeItem(`zyvra_active_guesses_${testId}`);
             sessionStorage.setItem(`zyvra_last_submitted_quiz_${testId}`, String(Date.now()));
           }
-        } catch {}
+        } catch { /* storage unavailable */ }
       }
       navigate(`/quiz/result/${attemptId}`, { replace: true, state: { returnTo, challenger: challengerInfo, guesses: guessArray, quizLanguage: language } });
     } else {
@@ -1932,7 +1915,7 @@ export default function LiveQuiz() {
         technical: lastError?.message || (typeof lastError === 'object' ? JSON.stringify(lastError) : String(lastError))
       });
     }
-  }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language, timeExpired]);
+  }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language, timeExpired, challengerInfo, guessedQuestions, responses]);
   submitRef.current = submit;
 
   // Countdown timer effect
@@ -1977,7 +1960,7 @@ export default function LiveQuiz() {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilitySync);
     };
-  }, [testPhase, deadline, submitting, pausing, submit]);
+  }, [testPhase, deadline, submitting, pausing, timeExpired, language, submit]);
 
   const questionId = String(question?.id || question?.question_id || currentIndex);
   const questionTranslations = translatedData[questionId] || {};
@@ -2089,7 +2072,7 @@ export default function LiveQuiz() {
     [questions, responses, selectedSubjectFilter]
   );
 
-  const answer = async (option) => {
+  const answer = useCallback(async (option) => {
     if (!question?.id || !option || submitting || pausing) return;
     const qId = question.id;
     const targetQId = question.question_id || question.id;
@@ -2199,7 +2182,7 @@ export default function LiveQuiz() {
         })
         .catch((err) => console.warn('[LiveQuiz:answer] Background answer sync error:', err));
     }
-  };
+  }, [question, submitting, pausing, test?.solution_mode, responses, saveProgressSnapshot, supabase, attemptId, testId]);
 
   const clearResponse = useCallback(() => {
     if (!question?.id || submitting || pausing) return;
@@ -2299,7 +2282,7 @@ export default function LiveQuiz() {
     }
   };
 
-  const toggleReview = () => {
+  const toggleReview = useCallback(() => {
     if (bookmarkSaving) return;
     const isSavingBookmark = !responses[question.id]?.marked_for_review;
     setBookmarkSaving(true);
@@ -2342,9 +2325,9 @@ export default function LiveQuiz() {
     }
     setToast(nextResponses[question.id].marked_for_review ? 'Question bookmarked for review.' : 'Bookmark removed.');
     window.setTimeout(() => setBookmarkSaving(false), 250);
-  };
+  }, [bookmarkSaving, responses, question, saveProgressSnapshot, user?.id, testId, test?.title, language, questionHindi, questionEnglish, optionEntries]);
 
-  const goTo = (index) => {
+  const goTo = useCallback((index) => {
     setCurrentIndex(index);
     setPaletteOpen(false);
     const visited = new Set(stateRef.current.visitedQuestions);
@@ -2352,7 +2335,7 @@ export default function LiveQuiz() {
     if (questionId) visited.add(questionId);
     setVisitedQuestions(visited);
     saveProgressSnapshot({ currentIndex: index, visited }, true);
-  };
+  }, [questions, saveProgressSnapshot]);
 
   const markForReviewAndNext = () => {
     if (!question || bookmarkSaving || submitting || pausing) return;
@@ -2395,7 +2378,7 @@ export default function LiveQuiz() {
         });
       });
     }, 110);
-  }, [currentIndex, questions?.length]);
+  }, [currentIndex, questions?.length, goTo]);
 
   useEffect(() => () => {
     if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
@@ -2548,7 +2531,7 @@ export default function LiveQuiz() {
         </header>
 
       {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-all">
+        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
           <Wifi size={15} />
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
         </div>
@@ -2753,7 +2736,7 @@ export default function LiveQuiz() {
         </header>
 
       {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-all">
+        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
           <Wifi size={15} />
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
         </div>
@@ -3272,7 +3255,7 @@ export default function LiveQuiz() {
 
           <div className="quiz-header-sub-right">
             <div
-              className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-all ${
+              className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-colors ${
                 remaining < 60
                   ? 'timer-danger bg-rose-500/25 text-rose-500 dark:text-rose-400 border border-rose-500 animate-pulse'
                   : remaining <= 300
@@ -3363,7 +3346,7 @@ export default function LiveQuiz() {
       </header>
 
       {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-all">
+        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
           <Wifi size={15} />
           <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
         </div>
@@ -3641,7 +3624,7 @@ export default function LiveQuiz() {
                     key={key}
                     type="button"
                     disabled={isLocked || isEvaluating}
-                    className={`quiz-option py-3.5 px-4 min-h-[56px] transition-all rounded-2xl touch-manipulation select-none ${
+                    className={`quiz-option py-3.5 px-4 min-h-[56px] transition-colors rounded-2xl touch-manipulation select-none ${
                       selected
                         ? 'selected border-2 border-indigo-500 shadow-md'
                         : 'border hover:border-indigo-500/40'
@@ -3830,7 +3813,7 @@ export default function LiveQuiz() {
           <div className="flex items-center justify-between gap-2 pt-4 mt-2 border-t dark:border-slate-700/60 border-slate-200">
             <button
               type="button"
-              className="quiz-mobile-action-button px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white text-xs font-bold transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 min-h-[40px]"
+              className="quiz-mobile-action-button px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white text-xs font-bold transition-colors disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 min-h-[40px]"
               onClick={() => animateToQuestion(Math.max(0, currentIndex - 1), 'right')}
               disabled={!currentIndex}
             >
@@ -4384,7 +4367,7 @@ export default function LiveQuiz() {
                 <button
                   type="button"
                   onClick={() => submit(false)}
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2"
                 >
                   <RefreshCw size={15} />
                   <span>{language === 'hi' ? 'पुनः प्रयास करें (Retry Submission)' : 'Retry Submission Now'}</span>

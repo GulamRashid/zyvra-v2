@@ -107,35 +107,36 @@ export default function AdminWorkflowGuide() {
   };
 
   return (
-    <section className="rounded-3xl border dark:border-indigo-500/30 border-indigo-200 dark:bg-gradient-to-br dark:from-slate-900/90 dark:via-[#131b2e] dark:to-slate-900/90 bg-white p-4 sm:p-6 shadow-md transition-all">
+    <section className="rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900 bg-white p-4 sm:p-6 shadow-sm transition-colors">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 cursor-pointer select-none" onClick={toggle}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={isOpen}
+        className="w-full text-left flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl"
+      >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-            <Compass className="w-5 h-5 animate-pulse" />
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0">
+            <Compass className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                नया एडमिन गाइड / WORKFLOW CHEATSHEET
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                नया एडमिन गाइड · Workflow Cheatsheet
               </span>
-              <span className="text-xs text-slate-400 hidden sm:inline">• Zyvra कैसे काम करता है?</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">• Zyvra कैसे काम करता है?</span>
             </div>
-            <h2 className="text-sm sm:text-base font-black dark:text-white text-slate-900 tracking-tight mt-0.5">
+            <h2 className="text-sm sm:text-base font-semibold dark:text-white text-slate-900 tracking-tight mt-0.5">
               4 स्टेप्स में पूरा सिस्टम समझें (कंटेंट से लेकर पब्लिशिंग तक)
             </h2>
           </div>
         </div>
 
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          className="px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 hover:dark:bg-slate-700 text-xs font-bold dark:text-slate-200 text-slate-700 flex items-center gap-1.5 transition-all shrink-0"
-        >
+        <span className="px-3 py-2 min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 text-xs font-semibold dark:text-slate-200 text-slate-700 inline-flex items-center gap-1.5 shrink-0">
           <span>{isOpen ? 'गाइड छुपाएं' : 'गाइड देखें'}</span>
           {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </button>
-      </div>
+        </span>
+      </button>
 
       {/* Expandable Body */}
       {isOpen && (
@@ -153,14 +154,14 @@ export default function AdminWorkflowGuide() {
                 return (
                   <div
                     key={s.step}
-                    className="p-4 rounded-2xl dark:bg-slate-800/60 bg-slate-50 border dark:border-slate-700/60 border-slate-200 flex flex-col justify-between space-y-3 hover:border-indigo-500/50 transition-all group"
+                    className="p-4 rounded-2xl dark:bg-slate-800/60 bg-slate-50 border dark:border-slate-700/60 border-slate-200 flex flex-col justify-between space-y-3 hover:border-indigo-500/50 transition-colors group"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${s.badgeColor}`}>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${s.badgeColor}`}>
                           {s.badge}
                         </span>
-                        <div className="w-7 h-7 rounded-xl dark:bg-slate-900 bg-white flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
+                        <div className="w-7 h-7 rounded-xl dark:bg-slate-900 bg-white flex items-center justify-center text-indigo-500 dark:text-indigo-400">
                           <Icon size={14} />
                         </div>
                       </div>
@@ -203,16 +204,16 @@ export default function AdminWorkflowGuide() {
                   <Link
                     key={idx}
                     to={op.to}
-                    className="p-3 rounded-2xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200 hover:border-indigo-500/40 flex items-start gap-2.5 transition-all group"
+                    className="p-3 rounded-2xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200 hover:border-indigo-500/40 flex items-start gap-2.5 transition-colors group"
                   >
-                    <div className="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                    <div className="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
                       <Icon size={14} />
                     </div>
                     <div className="space-y-0.5">
-                      <h4 className="text-xs font-bold dark:text-slate-200 text-slate-800 group-hover:text-indigo-400 transition-colors">
+                      <h4 className="text-xs font-semibold dark:text-slate-200 text-slate-800 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors">
                         {op.title}
                       </h4>
-                      <p className="text-[10px] dark:text-slate-400 text-slate-500 leading-relaxed">
+                      <p className="text-[11px] dark:text-slate-400 text-slate-500 leading-relaxed">
                         {op.desc}
                       </p>
                     </div>

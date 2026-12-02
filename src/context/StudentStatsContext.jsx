@@ -82,7 +82,7 @@ export function StudentStatsProvider({ children }) {
             hydratedFromCache = true;
           }
         }
-      } catch {}
+      } catch { /* ignore invalid cache */ }
 
       if (active && !hydratedFromCache) {
         setLoading(true);
@@ -122,7 +122,7 @@ export function StudentStatsProvider({ children }) {
             responses: responseRows || [],
             ts: Date.now()
           }));
-        } catch {}
+        } catch { /* ignore sessionStorage quota errors */ }
       } catch (err) {
         console.warn('Unable to load unified student stats:', err);
         if (active) {

@@ -87,7 +87,7 @@ export default function ConstitutionArticles() {
                 setActiveTab(tab.id);
                 setSearchQuery('');
               }}
-              className={`w-full py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center gap-1.5 min-h-[44px] ${
+              className={`w-full py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors flex items-center justify-center gap-1.5 min-h-[44px] ${
                 isSelected
                   ? 'bg-indigo-600 text-white shadow-glowIndigo'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
@@ -144,7 +144,7 @@ export default function ConstitutionArticles() {
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
                 categoryFilter === cat
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -163,7 +163,7 @@ export default function ConstitutionArticles() {
             filteredArticles.map((article) => (
               <details
                 key={article.number}
-                className="group rounded-2xl border dark:border-slate-700/60 border-slate-200 dark:bg-slate-800/60 bg-white shadow-xs overflow-hidden transition-all"
+                className="group rounded-2xl border dark:border-slate-700/60 border-slate-200 dark:bg-slate-800/60 bg-white shadow-xs overflow-hidden transition-colors"
               >
                 <summary className="p-3.5 flex items-start justify-between gap-3 cursor-pointer select-none list-none hover:bg-slate-50 dark:hover:bg-slate-700/30">
                   <div className="flex items-start gap-2.5 min-w-0">

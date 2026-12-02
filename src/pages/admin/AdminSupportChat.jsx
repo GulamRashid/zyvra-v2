@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  MessageCircle, Search, Send, CheckCircle2, Clock, Mail,
-  RefreshCw, CheckCheck, User, Sparkles, Filter, ChevronRight, ChevronDown, ChevronUp,
-  ArrowLeft, Check, AlertCircle, Headphones
+  MessageCircle, Search, Send, CheckCircle2,
+  RefreshCw, ChevronDown, ChevronUp,
+  ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -299,7 +299,7 @@ export default function AdminSupportChat() {
                 Help Desk & Live Chat
               </span>
               {totalUnreadCount > 0 && (
-                <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-rose-500 text-white">
                   {totalUnreadCount} Unread
                 </span>
               )}
@@ -430,7 +430,7 @@ export default function AdminSupportChat() {
                               {thread.user_email || 'No email'}
                             </p>
                             {thread.needs_admin ? (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30 shrink-0 animate-pulse">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-500 border border-rose-500/30 shrink-0">
                                 🔴 Pending Human Reply
                               </span>
                             ) : thread.status === 'open' ? (
@@ -545,7 +545,7 @@ export default function AdminSupportChat() {
                     type="button"
                     onClick={() => handleToggleStatus()}
                     disabled={updatingStatus}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                       selectedThread.status === 'resolved'
                         ? 'dark:bg-slate-800 bg-slate-100 text-slate-700 dark:text-slate-300 hover:border-amber-500'
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs'
@@ -695,7 +695,7 @@ export default function AdminSupportChat() {
                 <button
                   type="submit"
                   disabled={!replyText.trim() || sending}
-                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-black shadow-sm transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+                  className="px-4 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 shrink-0"
                 >
                   <span>Send</span>
                   <Send size={13} className={sending ? 'animate-pulse' : ''} />

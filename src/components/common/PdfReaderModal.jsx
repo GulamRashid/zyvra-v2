@@ -5,7 +5,6 @@ import {
   Minimize,
   Minus,
   Plus,
-  RotateCcw,
   RotateCw,
   X,
   ExternalLink,
@@ -14,7 +13,6 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
-  Compass,
   FileText,
   BookOpen,
   Lightbulb
@@ -215,7 +213,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
 
         {/* Top Header / Toolbar */}
         {!zenMode && (
-          <header className={`shrink-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 transition-all ${
+          <header className={`shrink-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 transition-colors ${
             isLandscape ? 'min-h-[44px]' : 'min-h-[56px]'
           }`}>
             {/* Title & Badge */}
@@ -271,7 +269,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
               <button
                 type="button"
                 onClick={handleRotateToggle}
-                className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-amber-400 flex items-center justify-center transition-all active:scale-95"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-amber-400 flex items-center justify-center transition-colors active:scale-95"
                 title="Rotate Screen / Document 90° (Screen ghumayein)"
                 aria-label="Rotate Screen"
               >
@@ -282,7 +280,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
               <button
                 type="button"
                 onClick={cycleTheme}
-                className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-indigo-400 flex items-center justify-center transition-all active:scale-95"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-indigo-400 flex items-center justify-center transition-colors active:scale-95"
                 title={`Reading Mode: ${readingTheme.toUpperCase()} (Click to toggle Night / Sepia / Day)`}
                 aria-label="Toggle Reading Theme"
               >
@@ -304,7 +302,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                     setEngine(next);
                     showToast(next === 'gdocs' ? 'Switched to Google Cloud Docs Viewer' : 'Switched to Native PDF Stream');
                   }}
-                  className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all ${
+                  className={`hidden md:flex items-center gap-1 px-2.5 min-h-[44px] rounded-xl border text-[11px] font-semibold transition-colors ${
                     engine === 'gdocs'
                       ? 'bg-indigo-600/20 border-indigo-500/50 text-indigo-300'
                       : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
@@ -323,7 +321,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                   setZenMode(true);
                   showToast('Zen Reading Mode active. Tap the icon to restore toolbar.');
                 }}
-                className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-all active:scale-95"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-emerald-400 flex items-center justify-center transition-colors active:scale-95"
                 title="Zen Mode (Hide toolbar for distraction-free study)"
                 aria-label="Zen Mode"
               >
@@ -334,7 +332,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-all active:scale-95"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition-colors active:scale-95"
                 title={fullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
                 aria-label={fullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
               >
@@ -348,7 +346,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-xs shadow-md transition-all active:scale-95"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shadow-sm transition-colors active:scale-95"
                   title="Download Document"
                 >
                   <Download size={13} />
@@ -360,7 +358,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 hover:text-white flex items-center justify-center transition-all active:scale-95 ml-1"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 hover:text-white flex items-center justify-center transition-colors active:scale-95 ml-1"
                 title="Close Reader (Esc)"
                 aria-label="Close Reader"
               >
@@ -376,7 +374,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
             <button
               type="button"
               onClick={() => setZenMode(false)}
-              className="px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 text-xs font-semibold shadow-xl flex items-center gap-1.5 backdrop-blur-md transition-all active:scale-95"
+              className="px-3 min-h-[44px] rounded-full bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 text-xs font-semibold shadow-xl flex items-center gap-1.5 backdrop-blur-md transition-colors active:scale-95"
             >
               <Eye size={13} />
               <span>Show Controls</span>
@@ -384,7 +382,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow-xl backdrop-blur-md transition-all active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow-xl backdrop-blur-md transition-colors active:scale-95"
               aria-label="Close"
             >
               <X size={15} />

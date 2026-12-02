@@ -453,7 +453,7 @@ export default function QuestionPracticeModal({
                       setCurrentIndex(idx);
                       setPaletteOpen(false);
                     }}
-                    className={`h-8 rounded-lg text-xs font-bold border flex items-center justify-center transition-all active:scale-95 ${btnBg}`}
+                    className={`h-8 rounded-lg text-xs font-bold border flex items-center justify-center transition-colors active:scale-95 ${btnBg}`}
                   >
                     {idx + 1}
                   </button>
@@ -625,7 +625,7 @@ export default function QuestionPracticeModal({
             ) : (
               <button
                 type="button"
-                className="button button-gold !bg-emerald-600 hover:!bg-emerald-500 !text-white flex items-center gap-1.5 font-bold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
+                className="button button-gold !bg-emerald-600 hover:!bg-emerald-500 !text-white flex items-center gap-1.5 font-bold shadow-lg shadow-emerald-900/30 active:scale-95 transition-colors"
                 onClick={() => setShowSummary(true)}
               >
                 <CheckCircle2 size={16} />
@@ -694,7 +694,7 @@ export default function QuestionPracticeModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-all"
+                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-colors"
                 >
                   {language === 'hi' ? 'अध्याय पर वापस जाएं' : 'Done · Back to Chapter'}
                 </button>

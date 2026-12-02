@@ -43,7 +43,6 @@ export default function FolderView() {
   const [checkoutItem, setCheckoutItem] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [folderTests, setFolderTests] = useState([]);
-  const [folderTestsLoading, setFolderTestsLoading] = useState(false);
 
   const folder = folders.find((item) => item.id === folderId && isPublished(item));
   const exam = exams.find((item) => item.id === folder?.exam_id && isPublished(item));
@@ -80,7 +79,6 @@ export default function FolderView() {
   useEffect(() => {
     if (!folder?.id || !supabase) return;
     let isCancelled = false;
-    setFolderTestsLoading(true);
     supabase
       .from('tests')
       .select('id, title, duration_minutes, duration_mins, total_marks, is_free, solution_mode, status, pattern_type')
@@ -92,12 +90,9 @@ export default function FolderView() {
           if (!tErr && data) {
             setFolderTests(data);
           }
-          setFolderTestsLoading(false);
         }
       })
-      .catch(() => {
-        if (!isCancelled) setFolderTestsLoading(false);
-      });
+      .catch(() => { /* ignore optional folder tests load error */ });
     return () => {
       isCancelled = true;
     };
@@ -333,11 +328,11 @@ export default function FolderView() {
                     return (
                       <article
                         key={child.id}
-                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 transition-all flex flex-col justify-between space-y-2 group"
+                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 transition-colors flex flex-col justify-between space-y-2 group"
                       >
                         <Link to={`/folder/${child.id}`} className="flex items-start justify-between gap-2.5">
                           <div className="flex items-start gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 group-hover:scale-105 transition-transform mt-0.5">
+                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5">
                               <ContentIcon icon={child.icon_url || child.icon} title={child.title} className="w-4 h-4 text-indigo-500 dark:text-indigo-400" fallback={Folder} />
                             </div>
                             <div className="min-w-0">
@@ -404,10 +399,10 @@ export default function FolderView() {
                   {folderTests.map((test) => (
                     <article
                       key={test.id}
-                      className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-amber-400/40 transition-all flex items-center justify-between gap-3 group"
+                      className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-amber-400/40 transition-colors flex items-center justify-between gap-3 group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl dark:bg-amber-500/10 bg-amber-50 border dark:border-amber-500/20 border-amber-200 flex items-center justify-center text-amber-500 shrink-0 group-hover:scale-105 transition-transform">
+                        <div className="w-9 h-9 rounded-xl dark:bg-amber-500/10 bg-amber-50 border dark:border-amber-500/20 border-amber-200 flex items-center justify-center text-amber-500 shrink-0">
                           <Clock3 size={16} />
                         </div>
                         <div className="min-w-0">
@@ -463,11 +458,11 @@ export default function FolderView() {
                     return (
                       <article
                         key={chapter.id}
-                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all space-y-2 group"
+                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-colors space-y-2 group"
                       >
                         <Link to={`/chapter/${chapter.id}`} className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0">
                               <BookOpen size={16} />
                             </div>
                             <div className="min-w-0">

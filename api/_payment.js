@@ -49,7 +49,7 @@ export async function parseRequestBody(req) {
         return parsed;
       }
       throw new Error('Request body must be a JSON object.');
-    } catch (err) {
+    } catch {
       const error = new Error('Request body must be valid JSON.');
       error.statusCode = 400;
       throw error;
@@ -64,7 +64,7 @@ export async function parseRequestBody(req) {
         return parsed;
       }
       throw new Error('Request body must be a JSON object.');
-    } catch (err) {
+    } catch {
       const error = new Error('Request body must be valid JSON.');
       error.statusCode = 400;
       throw error;

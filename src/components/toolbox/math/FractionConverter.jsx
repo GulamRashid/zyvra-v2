@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Percent, ArrowRightLeft, Sparkles, BookOpen } from 'lucide-react';
+import { Percent, Sparkles, BookOpen } from 'lucide-react';
 import MathRenderer from '../../common/MathRenderer';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
@@ -90,7 +90,7 @@ export default function FractionConverter() {
         <button
           type="button"
           onClick={() => setActiveMode((m) => (m === 'chart' ? 'both' : 'chart'))}
-          className="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto hover:bg-amber-500/20 transition-all"
+          className="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto hover:bg-amber-500/20 transition-colors"
         >
           <BookOpen size={14} />
           {activeMode === 'chart'
@@ -115,7 +115,7 @@ export default function FractionConverter() {
                 key={`${item.num}/${item.den}`}
                 type="button"
                 onClick={() => selectGoldenFraction(item)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 ${
                   isCurrent
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:border-amber-400'

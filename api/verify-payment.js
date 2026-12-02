@@ -242,7 +242,7 @@ export default async function handler(req, res) {
 
     let result = Array.isArray(data) ? data[0] : data;
     if (typeof result === 'string') {
-      try { result = JSON.parse(result); } catch (_) {}
+      try { result = JSON.parse(result); } catch { /* keep string result */ }
     }
 
     if (!result?.success) {

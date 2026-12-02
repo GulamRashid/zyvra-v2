@@ -925,7 +925,7 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('coupons')}
-          className={`p-3.5 rounded-2xl border text-left transition-all ${
+          className={`p-3.5 rounded-2xl border text-left transition-colors ${
             activeTab === 'coupons'
               ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-glowGold'
               : 'bg-white dark:bg-[#1E293B] border-slate-200 dark:border-slate-700/60 hover:border-amber-400/60 shadow-sm'
@@ -941,7 +941,7 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('full_pass')}
-          className={`p-3.5 rounded-2xl border text-left transition-all ${
+          className={`p-3.5 rounded-2xl border text-left transition-colors ${
             activeTab === 'full_pass'
               ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-glowGold'
               : 'bg-white dark:bg-[#1E293B] border-slate-200 dark:border-slate-700/60 hover:border-amber-400/60 shadow-sm'
@@ -962,7 +962,7 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('tree')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
             activeTab === 'tree'
               ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
               : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
@@ -975,7 +975,7 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('coupons')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
             activeTab === 'coupons'
               ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-glowGold'
               : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
@@ -993,7 +993,7 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('full_pass')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
+          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
             activeTab === 'full_pass'
               ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-glowGold'
               : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
@@ -1246,7 +1246,7 @@ export default function PricingManager() {
                 ].map((type) => (
                   <label
                     key={type.id}
-                    className={`p-2.5 rounded-xl border cursor-pointer transition-all ${
+                    className={`p-2.5 rounded-xl border cursor-pointer transition-colors ${
                       formAccessType === type.id
                         ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white shadow-sm'
                         : 'bg-slate-50 dark:bg-slate-900/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1532,26 +1532,26 @@ export default function PricingManager() {
       {activeTab === 'full_pass' && (
         <div className="space-y-5">
           {/* Top Banner Notice */}
-          <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-indigo-500/15 border border-amber-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 flex items-center justify-center text-2xl shadow-glowGold shrink-0">
-                👑
+              <div className="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
+                <Crown size={22} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
                     All-Access Platform Pass
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                    fullPassConfig.is_active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                    fullPassConfig.is_active ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
                   }`}>
                     {fullPassConfig.is_active ? 'Active on Student Portal' : 'Paused / Hidden'}
                   </span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
                   {fullPassConfig.title || 'ZYVRA All-Access Full Pass'}
                 </h2>
-                <p className="text-xs text-slate-300 font-medium max-w-2xl mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium max-w-2xl mt-0.5">
                   छात्रों को 1 साल के लिए प्लेटफॉर्म के सभी कोर्सेज, टेस्ट्स और टूल्स का एक साथ एक्सेस देने के लिए यह मास्टर बंडल है। आप यहाँ तय कर सकते हैं कि पास चालू रहेगा या बंद, मूल्य कितना होगा, और इसमें कौन-कौन से कोर्सेज और टूल्स शामिल होंगे।
                 </p>
               </div>
@@ -1561,7 +1561,7 @@ export default function PricingManager() {
               type="button"
               disabled={saving}
               onClick={handleSaveFullPass}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-all flex items-center justify-center gap-2 disabled:opacity-50 shrink-0 active:scale-95"
+              className="px-5 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shrink-0"
             >
               <Save size={15} />
               <span>{saving ? 'Saving...' : 'Save Full Pass Settings'}</span>
@@ -1658,7 +1658,7 @@ export default function PricingManager() {
 
                 {/* Scope Mode: All-Inclusive vs Custom Selection */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <label className={`p-3 rounded-2xl border cursor-pointer transition-all ${
+                  <label className={`p-3 rounded-2xl border cursor-pointer transition-colors ${
                     fullPassConfig.include_all
                       ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white'
                       : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
@@ -1678,7 +1678,7 @@ export default function PricingManager() {
                     </p>
                   </label>
 
-                  <label className={`p-3 rounded-2xl border cursor-pointer transition-all ${
+                  <label className={`p-3 rounded-2xl border cursor-pointer transition-colors ${
                     !fullPassConfig.include_all
                       ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white'
                       : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
@@ -1737,7 +1737,7 @@ export default function PricingManager() {
                         return (
                           <label
                             key={exam.id}
-                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
+                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors cursor-pointer ${
                               isChecked
                                 ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-500/40 text-indigo-950 dark:text-white'
                                 : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/50 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900'
@@ -1807,7 +1807,7 @@ export default function PricingManager() {
                     return (
                       <label
                         key={tool.id}
-                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer ${
+                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border transition-colors cursor-pointer ${
                           isChecked
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/40 text-emerald-950 dark:text-white'
                             : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/50 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900'
@@ -1919,7 +1919,7 @@ export default function PricingManager() {
                   type="button"
                   disabled={saving}
                   onClick={handleSaveFullPass}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
                 >
                   <Save size={16} />
                   <span>{saving ? 'Updating Database...' : 'Save Full Pass Settings'}</span>
@@ -1936,24 +1936,24 @@ export default function PricingManager() {
       {activeTab === 'coupons' && (
         <div className="space-y-5">
           {/* Top Banner Notice */}
-          <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-indigo-500/15 border border-amber-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 text-slate-950 flex items-center justify-center text-2xl shadow-glowGold shrink-0">
-                🏷️
+              <div className="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
+                <BadgePercent size={22} />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
                     Promotions & Discounts
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                     {coupons.filter((c) => c.active !== false).length} Active Live
                   </span>
                 </div>
-                <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
                   Discount Coupons Studio
                 </h2>
-                <p className="text-xs text-slate-300 font-medium max-w-2xl mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium max-w-2xl mt-0.5">
                   यहाँ से आप अपने छात्रों के लिए नए डिस्काउंट कोड्स (Flat ₹ या % OFF) बना सकते हैं, चालू/बंद कर सकते हैं, या हमेशा के लिए डिलीट कर सकते हैं। यह चेकआउट के समय लाइव काम करता है।
                 </p>
               </div>
@@ -1973,10 +1973,10 @@ export default function PricingManager() {
                 });
                 setCreateCouponModalOpen(true);
               }}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-all flex items-center justify-center gap-2 shrink-0 active:scale-95"
+              className="px-5 py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 shrink-0"
             >
               <Plus size={15} />
-              <span>+ Create New Coupon</span>
+              <span>Create New Coupon</span>
             </button>
           </div>
 
@@ -2159,7 +2159,7 @@ export default function PricingManager() {
                   <button
                     type="submit"
                     disabled={saving || !couponDraft.code.trim() || !couponDraft.discount_value}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
                   >
                     <Plus size={16} />
                     <span>{saving ? 'Saving Coupon...' : 'Save & Publish Coupon'}</span>
@@ -2214,7 +2214,7 @@ export default function PricingManager() {
                       return (
                         <div
                           key={coupon.id || coupon.code}
-                          className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          className={`p-3.5 sm:p-4 rounded-2xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             isActive
                               ? 'bg-slate-50 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700/70 hover:border-amber-400/40'
                               : 'bg-slate-100/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-60'
@@ -2225,7 +2225,7 @@ export default function PricingManager() {
                             <button
                               type="button"
                               onClick={() => handleCopyCoupon(coupon.code)}
-                              className="px-3 py-2 rounded-xl bg-amber-500/10 dark:bg-amber-400/15 border border-amber-400/30 hover:border-amber-400 text-amber-700 dark:text-amber-300 font-mono font-black text-sm tracking-wider flex items-center gap-1.5 transition-all active:scale-95 group shrink-0"
+                              className="px-3 py-2 rounded-xl bg-amber-500/10 dark:bg-amber-400/15 border border-amber-400/30 hover:border-amber-400 text-amber-700 dark:text-amber-300 font-mono font-black text-sm tracking-wider flex items-center gap-1.5 transition-colors active:scale-95 group shrink-0"
                               title="Click to copy coupon code"
                             >
                               <span>{coupon.code}</span>
@@ -2263,7 +2263,7 @@ export default function PricingManager() {
                               type="button"
                               onClick={() => handleToggleCoupon(coupon.id || coupon.code)}
                               disabled={saving}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-all active:scale-95 ${
+                              className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-colors active:scale-95 ${
                                 isActive
                                   ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30 hover:bg-emerald-100'
                                   : 'bg-slate-200 dark:bg-neutral-800 text-slate-600 dark:text-neutral-400 border-slate-300 dark:border-neutral-700 hover:bg-slate-300'
@@ -2277,7 +2277,7 @@ export default function PricingManager() {
                               type="button"
                               onClick={() => handleDeleteCoupon(coupon.id || coupon.code)}
                               disabled={saving}
-                              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/20 border border-slate-200 dark:border-slate-700/60 transition-all active:scale-95"
+                              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/20 border border-slate-200 dark:border-slate-700/60 transition-colors active:scale-95"
                               title={`Delete ${coupon.code} coupon permanently`}
                             >
                               <Trash2 size={15} />

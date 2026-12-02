@@ -312,7 +312,7 @@ export default function StudentHome() {
           <button
             type="button"
             onClick={() => setStreakModalOpen(true)}
-            className="px-3 py-1.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs flex items-center gap-2 text-left hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
+            className="px-3 py-1.5 min-h-[44px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs flex items-center gap-2 text-left active:scale-95 transition-colors cursor-pointer"
             aria-label="View study streak"
           >
             <div className="w-7 h-7 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center shrink-0">
@@ -341,7 +341,7 @@ export default function StudentHome() {
                 <circle cx="16" cy="16" r={ringRadius} className="dark:stroke-slate-800 stroke-slate-200" strokeWidth="2.8" fill="none" />
                 <circle
                   cx="16" cy="16" r={ringRadius}
-                  className="stroke-amber-500 transition-all duration-700 ease-out"
+                  className="stroke-amber-500 transition-colors duration-700 ease-out"
                   strokeWidth="2.8"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={statsLoading ? ringCircumference : ringOffset}
@@ -387,7 +387,7 @@ export default function StudentHome() {
           </div>
           <Link
             to="/tests"
-            className="px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-xs shrink-0 shadow-sm transition-all hover:scale-[1.02] active:scale-95"
+            className="px-3.5 py-2 min-h-[44px] rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs shrink-0 shadow-xs transition-colors active:scale-95"
           >
             {language === 'hi' ? 'स्ट्रीक बचाएं' : 'Save Streak'}
           </Link>
@@ -412,7 +412,7 @@ export default function StudentHome() {
         <button
           type="button"
           onClick={() => setStreakModalOpen(true)}
-          className="w-full text-left flex items-center justify-between gap-2 p-2.5 sm:px-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 text-xs shadow-xs hover:border-amber-500/40 transition-all cursor-pointer group"
+          className="w-full text-left flex items-center justify-between gap-2 p-2.5 sm:px-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 text-xs shadow-xs hover:border-amber-500/40 transition-colors cursor-pointer group"
         >
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 min-w-0">
             <span className="text-sm shrink-0">{streakData.nextMilestone.icon}</span>
@@ -460,13 +460,13 @@ export default function StudentHome() {
         {/* 1. My Courses */}
         <Link
           to="/purchases"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-xs group"
+          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
         >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <GraduationCap size={20} />
             </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
@@ -481,13 +481,13 @@ export default function StudentHome() {
         {/* 2. Mock Tests */}
         <Link
           to="/tests?tab=tests"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-xs group"
+          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
         >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Target size={20} />
             </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
@@ -502,13 +502,13 @@ export default function StudentHome() {
         {/* 3. Explore Syllabus */}
         <Link
           to="/explore"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-xs group"
+          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
         >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Compass size={20} />
             </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
@@ -523,13 +523,13 @@ export default function StudentHome() {
         {/* 4. Study Toolbox */}
         <Link
           to="/toolbox"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-all hover:scale-[1.01] active:scale-[0.98] shadow-xs group"
+          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
         >
           <div className="flex items-center justify-between">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Wrench size={20} />
             </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
@@ -552,9 +552,9 @@ export default function StudentHome() {
             <Link
               key={tile.id}
               to={tile.path}
-              className="flex flex-col items-center justify-center p-2.5 sm:p-3 min-h-[58px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-all active:scale-95 group shadow-xs"
+              className="flex flex-col items-center justify-center p-2.5 sm:p-3 min-h-[58px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-1 shrink-0 dark:bg-slate-800/80 bg-slate-100 group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-1 shrink-0 dark:bg-slate-800/80 bg-slate-100">
                 <Icon size={16} className={tile.color} />
               </div>
               <span className="text-[10px] sm:text-xs font-bold dark:text-slate-200 text-slate-800 tracking-tight leading-tight truncate max-w-full">
@@ -569,7 +569,7 @@ export default function StudentHome() {
       {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (PSYCHOLOGY HOOK) */}
       {/* ======================================================== */}
       <section className="space-y-2">
-        <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-300/80 shadow-xs flex items-center justify-between gap-3 transition-all hover:border-amber-500/50">
+        <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-300/80 shadow-xs flex items-center justify-between gap-3 transition-colors hover:border-amber-500/50">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <Zap size={20} className="fill-amber-500 text-amber-500" />
@@ -604,7 +604,7 @@ export default function StudentHome() {
           <Link
             to={boosterPath}
             state={{ returnTo: '/', isBooster: true }}
-            className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shrink-0 shadow-xs transition-all hover:scale-[1.02] active:scale-95 flex items-center gap-1.5 min-h-[44px]"
+            className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center gap-1.5 min-h-[44px]"
           >
             <span>{language === 'hi' ? 'शुरू करें' : 'Start Booster'}</span>
             <ArrowRight size={14} strokeWidth={2.5} />
@@ -671,7 +671,7 @@ export default function StudentHome() {
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 rounded-full dark:bg-slate-800 bg-slate-200 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                    className="h-full rounded-full bg-emerald-500 transition-colors duration-500"
                     style={{ width: `${primarySyllabusExam.progressPercent || 0}%` }}
                   />
                 </div>
@@ -750,7 +750,7 @@ export default function StudentHome() {
             <div className="mt-2.5 h-3 w-1/3 rounded bg-indigo-500/10" />
           </div>
         ) : recommendation ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-all">
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-colors">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -765,7 +765,7 @@ export default function StudentHome() {
               </div>
               <Link
                 to={recommendation.path}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2 text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-95 transition-all"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2 text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-95 transition-colors"
               >
                 <span>
                   {recommendation.kind === 'resume'
@@ -779,7 +779,7 @@ export default function StudentHome() {
             </div>
           </div>
         ) : (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-all">
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-colors">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -794,7 +794,7 @@ export default function StudentHome() {
                   </p>
                   <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-1.5">
                     <div
-                      className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                      className="h-full bg-indigo-500 rounded-full transition-colors duration-500"
                       style={{ width: `${continueItem.progress}%` }}
                     />
                   </div>
@@ -836,7 +836,7 @@ export default function StudentHome() {
               <Link
                 key={exam.id}
                 to={exam.path}
-                className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/50 flex flex-col justify-between transition-all hover:scale-[1.01] active:scale-[0.98] shadow-xs group min-h-[105px]"
+                className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/50 flex flex-col justify-between transition-colors active:scale-[0.98] shadow-xs group min-h-[105px]"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="w-9 h-9 rounded-2xl flex items-center justify-center border bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 p-1.5">

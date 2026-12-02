@@ -68,14 +68,14 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl p-4 sm:p-6 text-left dark:text-slate-100 text-slate-800 transition-all custom-scrollbar"
+        className="relative w-full max-w-[min(32rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl p-4 sm:p-6 text-left dark:text-slate-100 text-slate-800 transition-colors custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="absolute top-4 right-4 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           aria-label={isHi ? 'बंद करें' : 'Close'}
         >
           <X size={20} />
@@ -93,41 +93,41 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
                 />
               </div>
             )}
-            <div className={`relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center shadow-lg transition-transform duration-300 hover:scale-105 ${
+            <div className={`relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center shadow-lg ${
               currentStreak > 0
                 ? 'bg-gradient-to-tr from-orange-500 via-amber-500 to-yellow-400 shadow-orange-500/30'
                 : 'bg-slate-800 border border-slate-700 text-slate-500'
             }`}>
               <Flame
                 size={48}
-                className={currentStreak > 0 ? 'text-white fill-white animate-pulse' : 'text-slate-500'}
+                className={currentStreak > 0 ? 'text-white fill-white' : 'text-slate-500'}
               />
             </div>
             {currentStreak > 0 && (
-              <span className="relative z-20 absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-neutral-950 text-amber-400 border border-amber-400/40 shadow-md flex items-center gap-1">
+              <span className="relative z-20 absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-neutral-950 text-amber-400 border border-amber-400/40 shadow-md flex items-center gap-1">
                 <Sparkles size={12} /> {currentStreak}d
               </span>
             )}
           </div>
 
-          <h2 id="streak-modal-title" className="text-2xl sm:text-3xl font-black tracking-tight dark:text-white text-slate-900">
+          <h2 id="streak-modal-title" className="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight dark:text-white text-slate-900">
             {currentStreak} {isHi ? 'दिन की अध्ययन स्ट्रीक' : 'Day Study Streak'}
           </h2>
 
           {/* Dynamic Status Badge */}
           <div className="mt-2.5">
             {isActiveToday ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-sm">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-sm">
                 <CheckCircle2 size={14} className="text-emerald-500" />
-                <span>{isHi ? 'आज की स्ट्रीक पूरी हो गई!' : 'Streak Secured for Today!'}</span>
+                <span>{isHi ? 'आज की स्ट्रीक पूरी हो गई!' : 'Streak Secured for Today'}</span>
               </div>
             ) : streakAtRisk ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 shadow-sm animate-pulse">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 shadow-sm">
                 <Clock size={14} className="text-amber-500" />
                 <span>{isHi ? 'आज का अभ्यास बाकी है • स्ट्रीक बढ़ाएं' : 'Pending Today • Study to Keep Alive'}</span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-indigo-500/15 border border-indigo-500/30 text-indigo-700 dark:text-indigo-400 shadow-sm">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 border border-indigo-500/30 text-indigo-700 dark:text-indigo-400 shadow-sm">
                 <Zap size={14} className="text-indigo-500" />
                 <span>{isHi ? 'आज से नई स्ट्रीक शुरू करें' : 'Start Your Streak Today'}</span>
               </div>
@@ -155,7 +155,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
             {last7Days.map((day) => (
               <div
                 key={day.date}
-                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all ${
+                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-colors ${
                   day.isToday
                     ? 'ring-2 ring-orange-500 dark:bg-orange-500/10 bg-orange-50'
                     : 'dark:bg-slate-800/60 bg-white border dark:border-slate-700/50 border-slate-200'
@@ -229,7 +229,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
           {/* Progress Bar */}
           <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-3">
             <div
-              className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full transition-all duration-500"
+              className="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full transition-colors duration-500"
               style={{ width: `${milestonePercent}%` }}
             />
           </div>
@@ -239,7 +239,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
             {milestones.map((m) => (
               <div
                 key={m.days}
-                className={`p-2 rounded-xl border flex flex-col items-center justify-center text-[10px] font-bold transition-all ${
+                className={`p-2 rounded-xl border flex flex-col items-center justify-center text-[10px] font-bold transition-colors ${
                   m.unlocked
                     ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                     : 'dark:bg-slate-800/40 bg-white border-slate-200 dark:border-slate-800 text-slate-400 opacity-60'
@@ -272,9 +272,9 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
           <button
             type="button"
             onClick={handleStartPractice}
-            className="flex-1 py-3 px-4 rounded-xl font-black text-sm bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-500/25 transition-all text-center flex items-center justify-center gap-2"
+            className="flex-1 py-3 min-h-[44px] px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition-colors text-center flex items-center justify-center gap-2"
           >
-            <Flame size={16} className="fill-white" />
+            <Flame size={16} className="fill-slate-950" />
             {isHi ? 'आज का टेस्ट / अभ्यास करें' : "Start Today's Practice"}
           </button>
           <button

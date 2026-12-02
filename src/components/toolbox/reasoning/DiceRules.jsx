@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Dices, HelpCircle, RotateCw, Sparkles } from 'lucide-react';
+import { Dices, RotateCw } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 const PRESET_ONE_COMMON = [
@@ -36,29 +36,10 @@ export default function DiceRules() {
   const [activeTab, setActiveTab] = useState('one-common'); // 'one-common' | 'open-dice' | 'standard-dice'
   const [selectedPresetIdx, setSelectedPresetIdx] = useState(0);
 
-  // Open Dice Active Box
-  const [selectedOpenBox, setSelectedOpenBox] = useState('A');
-
   // Standard dice validator state
   const [testFaces, setTestFaces] = useState([1, 2, 3]);
 
   const preset = PRESET_ONE_COMMON[selectedPresetIdx];
-
-  // Open dice net model (Classic Cross/T-Shape Net)
-  // Boxes:
-  //      [ 1 ]
-  // [ 5 ][ 2 ][ 6 ]
-  //      [ 3 ]
-  //      [ 4 ]
-  // Opposites: 1 ↔ 3 (1-skip in column), 2 ↔ 4 (1-skip in column), 5 ↔ 6 (wings)
-  const OPEN_DICE_BOXES = [
-    { id: 1, label: '1', pairId: 3, name: 'Top Box' },
-    { id: 2, label: '2', pairId: 4, name: 'Center Box' },
-    { id: 3, label: '3', pairId: 1, name: 'Middle-Lower Box' },
-    { id: 4, label: '4', pairId: 2, name: 'Bottom Box' },
-    { id: 5, label: '5', pairId: 6, name: 'Left Wing' },
-    { id: 6, label: '6', pairId: 5, name: 'Right Wing' }
-  ];
 
   // Standard dice check logic
   // If any 2 adjacent faces sum to 7 => Ordinary dice!
@@ -99,7 +80,7 @@ export default function DiceRules() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center min-h-[42px] ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors text-center min-h-[42px] ${
                 isSelected
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
@@ -121,7 +102,7 @@ export default function DiceRules() {
                 key={idx}
                 type="button"
                 onClick={() => setSelectedPresetIdx(idx)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
                   selectedPresetIdx === idx
                     ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
                     : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700'

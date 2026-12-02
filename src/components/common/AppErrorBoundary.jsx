@@ -23,7 +23,7 @@ export default class AppErrorBoundary extends Component {
   handleReload = () => {
     try {
       sessionStorage.removeItem('zyvra_chunk_retry_pending');
-    } catch {}
+    } catch { /* storage unavailable */ }
     window.location.reload();
   };
 
@@ -31,7 +31,7 @@ export default class AppErrorBoundary extends Component {
     try {
       sessionStorage.removeItem('zyvra_chunk_retry_pending');
       sessionStorage.removeItem('zyvra_active_route');
-    } catch {}
+    } catch { /* storage unavailable */ }
     window.location.href = '/';
   };
 
@@ -68,7 +68,7 @@ export default class AppErrorBoundary extends Component {
               <button
                 type="button"
                 onClick={this.handleReload}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-md active:scale-95 cursor-pointer"
               >
                 <RefreshCw size={15} />
                 <span>{isHindi ? 'पुनः लोड करें' : 'Reload Page'}</span>
@@ -77,7 +77,7 @@ export default class AppErrorBoundary extends Component {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all border border-slate-300 dark:border-slate-700 active:scale-95 cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors border border-slate-300 dark:border-slate-700 active:scale-95 cursor-pointer"
               >
                 <Home size={15} />
                 <span>{isHindi ? 'होम स्क्रीन' : 'Go Home'}</span>

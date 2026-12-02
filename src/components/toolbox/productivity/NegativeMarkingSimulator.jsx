@@ -134,7 +134,7 @@ export default function NegativeMarkingSimulator() {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all min-h-[40px] flex items-center justify-center shrink-0 ${
+                className={`px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors min-h-[40px] flex items-center justify-center shrink-0 ${
                   isSelected
                     ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
                     : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200'
