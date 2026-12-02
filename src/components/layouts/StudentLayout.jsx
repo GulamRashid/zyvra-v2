@@ -208,6 +208,7 @@ export default function StudentLayout() {
               key={to}
               to={to}
               end={to === '/'}
+              replace={location.pathname !== '/'}
               onClick={closeDrawer}
               className={({ isActive }) => `side-link ${isActive ? 'active font-semibold' : ''}`}
             >
