@@ -10,6 +10,7 @@ import {
   KeyRound,
   Mail,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   UserPlus,
   LogIn,
@@ -102,6 +103,18 @@ export default function AuthPage() {
   const [deviceConflictModal, setDeviceConflictModal] = useState(false);
   const [takeoverBusy, setTakeoverBusy] = useState(false);
   const [takeoverError, setTakeoverError] = useState('');
+
+  useEffect(() => {
+    if (!deviceConflictModal) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !takeoverBusy) {
+        setDeviceConflictModal(false);
+        setTakeoverError('');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [deviceConflictModal, takeoverBusy]);
 
   const [refCode, setRefCode] = useState(() => {
     try {
@@ -835,6 +848,10 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        enterKeyHint="next"
                       />
                     </div>
                   </label>
@@ -860,12 +877,14 @@ export default function AuthPage() {
                         required
                         placeholder={language === 'hi' ? 'अपना पासवर्ड दर्ज करें' : 'Your password'}
                         autoComplete="current-password"
+                        enterKeyHint="done"
                       />
                       <button
                         className="password-eye"
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label="Show or hide password"
+                        aria-pressed={showPassword}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                       </button>
@@ -911,6 +930,10 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        enterKeyHint="next"
                       />
                     </div>
                   </label>
@@ -939,7 +962,8 @@ export default function AuthPage() {
                         className="password-eye"
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label="Show or hide password"
+                        aria-pressed={showPassword}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                       </button>
@@ -976,8 +1000,8 @@ export default function AuthPage() {
                   {refCode ? (
                     <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-base shrink-0">
-                          🎁
+                        <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <Gift size={16} />
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 truncate">
@@ -1199,11 +1223,11 @@ export default function AuthPage() {
 
           <p className="auth-legal mt-3">
             {language === 'hi' ? 'जारी रखकर, आप Zyvra की ' : 'By continuing, you agree to Zyvra’s '}
-            <Link to="/terms" className="underline hover:text-white">
+            <Link to="/terms" className="underline hover:text-indigo-600 dark:hover:text-white">
               {language === 'hi' ? 'सेवा की शर्तें' : 'Terms of Service'}
             </Link>
             {language === 'hi' ? ' और ' : ' and '}
-            <Link to="/privacy" className="underline hover:text-white">
+            <Link to="/privacy" className="underline hover:text-indigo-600 dark:hover:text-white">
               {language === 'hi' ? 'गोपनीयता नीति' : 'Privacy Policy'}
             </Link>
             {language === 'hi' ? ' स्वीकार करते हैं।' : '.'}
@@ -1224,18 +1248,28 @@ export default function AuthPage() {
       {/* Device Conflict / 2-Device Limit Warning Modal */}
       {deviceConflictModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in"
-          role="dialog"
-          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overscroll-contain animate-in fade-in"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !takeoverBusy) {
+              setDeviceConflictModal(false);
+              setTakeoverError('');
+            }
+          }}
         >
-          <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl text-center space-y-4 animate-in zoom-in-95">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto text-2xl border border-amber-500/30">
-              📱
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="device-limit-title"
+            className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl text-center space-y-4 overscroll-contain animate-in zoom-in-95"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
+              <Smartphone size={22} />
             </div>
             <div className="space-y-1">
-              <div role="heading" aria-level="3" className="text-white font-black text-base" style={{ color: '#ffffff' }}>
+              <h3 id="device-limit-title" className="text-white font-bold text-base" style={{ color: '#ffffff' }}>
                 {language === 'hi' ? '2-डिवाइस सीमा पूर्ण हुई' : '2-Device Limit Reached'}
-              </div>
+              </h3>
               <p className="text-slate-300 text-xs leading-relaxed" style={{ color: '#cbd5e1' }}>
                 {language === 'hi'
                   ? 'आपका Zyvra खाता पहले से 2 डिवाइस पर सक्रिय है। आप अपने डिवाइस मैनेज कर सकते हैं (सभी अन्य डिवाइस से लॉगआउट) या केवल सबसे पुराने डिवाइस को बदल सकते हैं।'
@@ -1274,7 +1308,7 @@ export default function AuthPage() {
                 type="button"
                 onClick={() => handleForceTakeoverLogin('oldest')}
                 disabled={takeoverBusy}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm active:scale-95 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[44px] cursor-pointer"
               >
                 <span>
                   {language === 'hi'

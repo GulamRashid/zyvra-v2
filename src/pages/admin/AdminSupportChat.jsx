@@ -290,8 +290,8 @@ export default function AdminSupportChat() {
       {/* Top Banner */}
       <div className="p-4 sm:p-5 rounded-3xl dark:bg-[#111827] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
-            💬
+          <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <MessageCircle size={22} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -488,8 +488,8 @@ export default function AdminSupportChat() {
           {!selectedThread ? (
             /* Empty State when no conversation selected */
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3 dark:bg-[#0B1120] bg-slate-50/50">
-              <div className="w-16 h-16 rounded-3xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-3xl">
-                💬
+              <div className="w-16 h-16 rounded-3xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                <MessageCircle size={28} />
               </div>
               <div className="space-y-1">
                 <h3 className="text-base font-black dark:text-white text-slate-900">
@@ -647,7 +647,7 @@ export default function AdminSupportChat() {
                             {isAdmin
                               ? 'Zyvra Support Team (You)'
                               : isBot
-                              ? '🤖 Zyvra AI Sahayak (Auto-Response)'
+                              ? 'Zyvra AI Sahayak (Auto-Response)'
                               : selectedThread.user_name || 'Student'}
                           </span>
                           <p className="whitespace-pre-wrap break-words">{msg.message}</p>
@@ -670,9 +670,9 @@ export default function AdminSupportChat() {
                     key={idx}
                     type="button"
                     onClick={() => handleSendReply(canned)}
-                    className="px-2.5 py-1 rounded-lg dark:bg-slate-800 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 text-[11px] font-semibold dark:text-slate-300 text-slate-700 whitespace-nowrap transition-colors border dark:border-slate-700 border-slate-200"
+                    className="min-h-[36px] px-2.5 py-1 rounded-lg dark:bg-slate-800 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 text-[11px] font-semibold dark:text-slate-300 text-slate-700 whitespace-nowrap transition-colors border dark:border-slate-700 border-slate-200"
                   >
-                    💬 {canned.slice(0, 32)}...
+                    {canned.slice(0, 32)}...
                   </button>
                 ))}
               </div>

@@ -569,8 +569,8 @@ function cleanLanguagePrefix(text, lang) {
 
 function splitBilingualSections(text, includeHindiWords = true) {
   const headerRe = includeHindiWords
-    ? /^(English|EN|अंग्रेजी|अंग्रेज़ी|Hindi|HI|हिंदी|हिन्दी)\s*[:：\-–—]\s*(.*)$/i
-    : /^(English|EN|Hindi|HI)\s*[:：\-–—]\s*(.*)$/i;
+    ? /^(English|EN|अंग्रेजी|अंग्रेज़ी|Hindi|HI|हिंदी|हिन्दी)[\t ]*[:：\-–—]/i
+    : /^(English|EN|Hindi|HI)[\t ]*[:：\-–—]/i;
   const isHindiLabel = (label) => /^(hi|hindi|हिंदी|हिन्दी)$/i.test(label);
 
   const lines = String(text || '').split('\n');
@@ -583,17 +583,19 @@ function splitBilingualSections(text, includeHindiWords = true) {
   const withoutHiLines = [];
 
   for (const line of lines) {
-    const match = headerRe.exec(line.trimStart());
+    const trimmedStart = line.trimStart();
+    const match = headerRe.exec(trimmedStart);
     if (match) {
+      const rest = trimmedStart.slice(match[0].length).trimStart();
       if (isHindiLabel(match[1])) {
         active = 'hi';
         hasHi = true;
-        hiLines.push(match[2]);
+        hiLines.push(rest);
         withoutEnLines.push(line);
       } else {
         active = 'en';
         hasEn = true;
-        enLines.push(match[2]);
+        enLines.push(rest);
         withoutHiLines.push(line);
       }
       continue;
@@ -826,14 +828,14 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
     cleanedExplanation = cleanedExplanation.slice(0, whyWrongMatch.index).trim();
 
     // Parse individual options from this section e.g. "• A: ...", "A. ...", "- Option A: ..."
-    const optionLineRegex = /^([A-E])\s*[:.\-–—)]+\s*(.+)$/i;
+    const optionPrefixRegex = /^([A-E])[\t ]*[:.\-–—)]+/i;
     for (const rawLine of whyWrongSection.split('\n')) {
       const cleanedLine = rawLine.trim().replace(/^[-*•]\s*/, '').replace(/^Option\s+/i, '');
-      const match = optionLineRegex.exec(cleanedLine);
+      const match = optionPrefixRegex.exec(cleanedLine);
       if (match) {
         const optKey = match[1].toUpperCase();
-        const optReason = match[2].trim();
-        if (!parsedDistractors[optKey]) {
+        const optReason = cleanedLine.slice(match[0].length).trim();
+        if (optReason && !parsedDistractors[optKey]) {
           parsedDistractors[optKey] = optReason;
         }
       }
