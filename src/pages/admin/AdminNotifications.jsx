@@ -182,10 +182,11 @@ export default function AdminNotifications() {
 
             <form onSubmit={handleCreateAnnouncement} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label htmlFor="notice-title" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Subject / Heading *
                 </label>
                 <input
+                  id="notice-title"
                   type="text"
                   placeholder="e.g. BPSC Prelims 2026 Test Series is Now Live!"
                   value={title}
@@ -196,10 +197,11 @@ export default function AdminNotifications() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label htmlFor="notice-content" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                   Message Content *
                 </label>
                 <textarea
+                  id="notice-content"
                   rows={4}
                   placeholder="Provide details about exam dates, new question packs, or tips for learners..."
                   value={content}
@@ -211,10 +213,11 @@ export default function AdminNotifications() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label htmlFor="notice-audience" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Target Audience
                   </label>
                   <select
+                    id="notice-audience"
                     value={targetAudience}
                     onChange={(e) => setTargetAudience(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500"
@@ -227,10 +230,11 @@ export default function AdminNotifications() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label htmlFor="notice-priority" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                     Priority Level
                   </label>
                   <select
+                    id="notice-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500"

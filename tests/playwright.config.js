@@ -15,7 +15,7 @@ const baseURL = process.env.TEST_BASE_URL || 'http://localhost:5173';
 
 export default defineConfig({
   testDir: './',
-  testMatch: /.*\.spec\.js/,
+  testMatch: /\.spec\.js$/,
   timeout: 90000,
   expect: {
     timeout: 15000

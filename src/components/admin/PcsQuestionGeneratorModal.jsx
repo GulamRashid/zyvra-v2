@@ -314,9 +314,9 @@ export default function PcsQuestionGeneratorModal({
             <div className="space-y-5">
               {/* Exam Target Selector */}
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                <span className="block text-xs font-semibold text-slate-400 mb-2">
                   1. लक्ष्य परीक्षा प्रारूप (Target Commission Pattern)
-                </label>
+                </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {EXAM_PRESETS.map((preset) => {
                     const isSelected = examTarget === preset.id;
@@ -350,10 +350,11 @@ export default function PcsQuestionGeneratorModal({
               {/* Subject & Topic Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="pcs-subject" className="block text-xs font-semibold text-slate-400 mb-1.5">
                     2. विषय (Subject)
                   </label>
                   <select
+                    id="pcs-subject"
                     value={subject}
                     onChange={(e) => {
                       setSubject(e.target.value);
@@ -373,10 +374,11 @@ export default function PcsQuestionGeneratorModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="pcs-topic" className="block text-xs font-semibold text-slate-400 mb-1.5">
                     3. मुख्य विषय / टॉपिक (Main Curriculum Topic)
                   </label>
                   <input
+                    id="pcs-topic"
                     type="text"
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
@@ -414,10 +416,11 @@ export default function PcsQuestionGeneratorModal({
               {/* Pattern, Difficulty & Count */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="pcs-mix" className="block text-xs font-semibold text-slate-400 mb-1.5">
                     4. प्रश्न प्रारूप (Format Mix)
                   </label>
                   <select
+                    id="pcs-mix"
                     value={questionMix}
                     onChange={(e) => setQuestionMix(e.target.value)}
                     className="w-full text-xs font-semibold p-2.5 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-[#1E293B] bg-white dark:text-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -430,10 +433,11 @@ export default function PcsQuestionGeneratorModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="pcs-difficulty" className="block text-xs font-semibold text-slate-400 mb-1.5">
                     5. कठिनाई स्तर (Difficulty)
                   </label>
                   <select
+                    id="pcs-difficulty"
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value)}
                     className="w-full text-xs font-semibold p-2.5 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-[#1E293B] bg-white dark:text-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -445,10 +449,11 @@ export default function PcsQuestionGeneratorModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="pcs-count" className="block text-xs font-semibold text-slate-400 mb-1.5">
                     6. प्रश्नों की संख्या
                   </label>
                   <select
+                    id="pcs-count"
                     value={count}
                     onChange={(e) => setCount(Number(e.target.value))}
                     className="w-full text-xs font-semibold p-2.5 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-[#1E293B] bg-white dark:text-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -464,10 +469,11 @@ export default function PcsQuestionGeneratorModal({
               {/* Chapter & Test Linking (Optional) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t dark:border-slate-800/60 border-slate-100">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label htmlFor="pcs-chapter" className="block text-xs font-semibold text-slate-400 mb-1">
                     अध्याय से मैप करें (Map to Chapter - ऐच्छिक)
                   </label>
                   <select
+                    id="pcs-chapter"
                     value={selectedChapterId}
                     onChange={(e) => setSelectedChapterId(e.target.value)}
                     className="w-full text-xs p-2 rounded-xl border dark:border-slate-800 border-slate-200 dark:bg-[#1E293B] bg-white dark:text-white text-slate-900"
@@ -482,10 +488,11 @@ export default function PcsQuestionGeneratorModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label htmlFor="pcs-test" className="block text-xs font-semibold text-slate-400 mb-1">
                     सीधे टेस्ट में जोड़ें (Assign to Test - ऐच्छिक)
                   </label>
                   <select
+                    id="pcs-test"
                     value={selectedTestId}
                     onChange={(e) => setSelectedTestId(e.target.value)}
                     className="w-full text-xs p-2 rounded-xl border dark:border-slate-800 border-slate-200 dark:bg-[#1E293B] bg-white dark:text-white text-slate-900"

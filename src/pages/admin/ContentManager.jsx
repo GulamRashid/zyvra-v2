@@ -359,7 +359,7 @@ function ResourceManagerModal({ chapter, onClose }) {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <label className="field-label" style={{ marginBottom: 0 }}>Document URL or Direct Upload</label>
+              <span className="field-label" style={{ marginBottom: 0 }}>Document URL or Direct Upload</span>
               <input
                 type="file"
                 ref={fileInputRef}
@@ -732,7 +732,7 @@ function ContentDialog({ item, kind, exams, folders, chapters, defaultExamId, de
       />
       <label className="field-label">Exam <span className="required-mark">*</span><select className="text-input" value={values.exam_id} onChange={(event) => setValues((current) => ({ ...current, exam_id: event.target.value, parent_folder_id: '' }))} required><option value="">Select an exam</option>{exams.filter((exam) => exam.status !== 'archived').map((exam) => <option value={exam.id} key={exam.id}>{exam.title}</option>)}</select></label>
       <div className="space-y-1 mb-2">
-        <label className="field-label mb-1 block">Parent folder (Optional)</label>
+        <span className="field-label mb-1 block">Parent folder (Optional)</span>
         <HierarchicalFolderSelect
           folders={childFolders}
           exams={exams}
@@ -751,7 +751,7 @@ function ContentDialog({ item, kind, exams, folders, chapters, defaultExamId, de
     </>}
     {kind === 'chapter' && <>
       <div className="space-y-1 mb-2">
-        <label className="field-label mb-1 block">Parent folder <span className="required-mark">*</span></label>
+        <span className="field-label mb-1 block">Parent folder <span className="required-mark">*</span></span>
         <HierarchicalFolderSelect
           folders={folders.filter((folder) => folder.status !== 'archived')}
           exams={exams}

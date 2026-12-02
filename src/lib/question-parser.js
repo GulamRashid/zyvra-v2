@@ -8,13 +8,30 @@ export const POSTAMBLE_REGEX = /(?:^|[\s.\n|।;])(Select the correct|Which of t
 export function stripEmbeddedOptions(text) {
   if (!text || typeof text !== 'string') return text || '';
   return text
-    .replace(/\n*\s*A\)\s+[^\n]+(?:\n|\s)+B\)\s+[^\n]+(?:\n|\s)+C\)\s+[^\n]+(?:\n|\s)+D\)\s+[^\n]+(?:\n|\s)*(?:E\)\s+[^\n]+)?\s*$/is, '')
+    .replace(/\s+A\)\s+[^\n]+\s+B\)\s+[^\n]+\s+C\)\s+[^\n]+\s+D\)\s+[^\n]+(?:\s+E\)\s+[^\n]+)?\s*$/is, '')
     .trim();
+}
+
+function stripTrailingChars(str, charsSet) {
+  let end = str.length;
+  while (end > 0 && charsSet.has(str[end - 1])) {
+    end -= 1;
+  }
+  return str.slice(0, end);
+}
+
+function stripTrailingPipesAndDots(str) {
+  const step1 = stripTrailingChars(String(str || '').trim(), new Set(['|', ';', ' ', '\t', '\r', '\n']));
+  return stripTrailingChars(step1, new Set(['.', '।', ' ', '\t', '\r', '\n']));
 }
 
 export function cleanPunctuation(str) {
   if (!str) return '';
-  return str.replace(/^[.\n|।;:\s]+/, '').replace(/[.\n|।;:\s]+$/, '').trim();
+  const trimSet = new Set(['.', '\n', '\r', '|', '।', ';', ':', ' ', '\t']);
+  const s = String(str);
+  let start = 0;
+  while (start < s.length && trimSet.has(s[start])) start += 1;
+  return stripTrailingChars(s.slice(start), trimSet).trim();
 }
 
 /**
@@ -49,8 +66,7 @@ export function extractColumnItems(text, kind = 'number') {
     for (let i = 0; i < matches.length; i++) {
       const start = matches[i].index;
       const end = (i < matches.length - 1) ? matches[i + 1].index : text.length;
-      let itemContent = text.slice(start, end).trim();
-      itemContent = itemContent.replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim();
+      let itemContent = stripTrailingPipesAndDots(text.slice(start, end));
       items.push(itemContent);
     }
     return items;
@@ -61,9 +77,9 @@ export function extractColumnItems(text, kind = 'number') {
   const lineItems = [];
   for (const line of rawLines) {
     if (kind === 'number' && (/^\(?[1-9ivx]+\)?[.\s]/i.test(line) || /^[1-9]\./.test(line))) {
-      lineItems.push(line.replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim());
+      lineItems.push(stripTrailingPipesAndDots(line));
     } else if (kind === 'letter' && (/^\(?[A-Ea-e]\)?[.\s]/i.test(line) || /^[A-E]\./i.test(line))) {
-      lineItems.push(line.replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim());
+      lineItems.push(stripTrailingPipesAndDots(line));
     }
   }
 
@@ -81,8 +97,8 @@ export function parseMatchingQuestion(text) {
   const isHindi = /[\u0900-\u097F]/.test(text);
 
   // Find all occurrences of Col 1 header and Col 2 header
-  const col1Regex = /(?:^|\n|[|;]|\s)((?:Column|List|स्तंभ|सूची)\s*[-–—]?\s*(?:I|1))\b/gi;
-  const col2Regex = /(?:^|\n|[|;]|\s)((?:Column|List|स्तंभ|सूची)\s*[-–—]?\s*(?:II|2))\b/gi;
+  const col1Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *[-–—]? *(?:I|1))\b/gi;
+  const col2Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *[-–—]? *(?:II|2))\b/gi;
 
   const col1Matches = [];
   let m;
@@ -137,15 +153,15 @@ export function parseMatchingQuestion(text) {
         col2Body = col2Body.slice(0, postambleMatch.index).trim();
       }
 
-      const cleanCol1Body = col1Body.replace(/[|;]+$/, '').trim();
-      const cleanCol2Body = col2Body.replace(/[|;]+$/, '').trim();
+      const cleanCol1Body = stripTrailingChars(col1Body, new Set(['|', ';'])).trim();
+      const cleanCol2Body = stripTrailingChars(col2Body, new Set(['|', ';'])).trim();
 
       // Check row-by-row lines
       const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
       const pairedCol1 = [];
       const pairedCol2 = [];
       for (const line of lines) {
-        const splitPair = line.match(/^(\([0-9ivx]+\)[^|]+?)\s*(?:\||\t|\s{3,})\s*(\([A-Za-z]\).+)$/i);
+        const splitPair = line.match(/^(\([0-9ivx]+\)[^|]+?) *(?:\||\t| {3,}) *(\([A-Za-z]\).+)$/i);
         if (splitPair) {
           pairedCol1.push(splitPair[1].trim());
           pairedCol2.push(splitPair[2].trim());
@@ -222,8 +238,7 @@ export function parseMatchingQuestion(text) {
         for (let i = 0; i < group1Tokens.length; i++) {
           const start = group1Tokens[i].index;
           const end = (i < group1Tokens.length - 1) ? group1Tokens[i + 1].index : group2Tokens[0].index;
-          let itemStr = text.slice(start, end).trim();
-          itemStr = itemStr.replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim();
+          let itemStr = stripTrailingPipesAndDots(text.slice(start, end));
           group1Items.push(itemStr);
         }
 
@@ -233,17 +248,16 @@ export function parseMatchingQuestion(text) {
           const start = group2Tokens[i].index;
           if (i < group2Tokens.length - 1) {
             const end = group2Tokens[i + 1].index;
-            let itemStr = text.slice(start, end).trim();
-            itemStr = itemStr.replace(/[|;]+$/, '').trim();
+            const itemStr = stripTrailingChars(text.slice(start, end).trim(), new Set(['|', ';'])).trim();
             group2Items.push(itemStr);
           } else {
             const rest = text.slice(start).trim();
             const pMatch = rest.match(POSTAMBLE_REGEX);
             if (pMatch && pMatch.index !== undefined) {
-              group2Items.push(rest.slice(0, pMatch.index).replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim());
+              group2Items.push(stripTrailingPipesAndDots(rest.slice(0, pMatch.index)));
               postamble = cleanPunctuation(pMatch[0].trim());
             } else {
-              group2Items.push(rest.replace(/[|;]+$/, '').replace(/[.।\s]+$/, '').trim());
+              group2Items.push(stripTrailingPipesAndDots(rest));
             }
           }
         }
@@ -277,7 +291,7 @@ export function parseStatementQuestion(text) {
 
   // Require explicit colon after Assertion/Reason/अभिकथन/कारण so ordinary prose ("...के कारण...")
   // or intro sentences ("एक को अभिकथन (A) और दूसरे को कारण (R) कहा गया है:") are never split into badges.
-  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण)\s*(?:\([AR]\))?\s*[:：]|\([AR]\)\s*[:：]))(?=\s+\S)/gi;
+  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण) *(?:\([AR]\))? *[:：]|\([AR]\) *[:：]))(?=\s+\S)/gi;
   let match;
   const tokens = [];
   while ((match = tokenRegex.exec(text)) !== null) {
@@ -303,8 +317,7 @@ export function parseStatementQuestion(text) {
     const start = tokens[i].index + tokens[i].length;
     if (i < tokens.length - 1) {
       const end = tokens[i + 1].index;
-      let stmtText = text.slice(start, end).trim();
-      stmtText = stmtText.replace(/[|;]+$/, '').trim();
+      const stmtText = stripTrailingChars(text.slice(start, end).trim(), new Set(['|', ';'])).trim();
       statements.push({
         badge: tokens[i].badge,
         text: stmtText
@@ -315,13 +328,13 @@ export function parseStatementQuestion(text) {
       if (pMatch && pMatch.index !== undefined) {
         statements.push({
           badge: tokens[i].badge,
-          text: rest.slice(0, pMatch.index).replace(/[|;]+$/, '').trim()
+          text: stripTrailingChars(rest.slice(0, pMatch.index).trim(), new Set(['|', ';'])).trim()
         });
         postamble = cleanPunctuation(pMatch[0].trim());
       } else {
         statements.push({
           badge: tokens[i].badge,
-          text: rest.replace(/[|;]+$/, '').trim()
+          text: stripTrailingChars(rest, new Set(['|', ';'])).trim()
         });
       }
     }

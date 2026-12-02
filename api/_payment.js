@@ -101,7 +101,8 @@ export function getPaymentServices(req) {
     req?.headers?.authorization ||
     req?.headers?.Authorization ||
     '';
-  const accessToken = authorization.trim().match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  const trimmedAuth = authorization.trim();
+  const accessToken = trimmedAuth.toLowerCase().startsWith('bearer ') ? trimmedAuth.slice(7).trim() : '';
   if (!accessToken) {
     const error = new Error('Sign in before starting checkout.');
     error.statusCode = 401;

@@ -633,10 +633,11 @@ export default function AdminEngagement() {
               {/* Date & Reward Coins Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="qotd-target-date" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Target Date
                   </label>
                   <input
+                    id="qotd-target-date"
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
@@ -645,12 +646,13 @@ export default function AdminEngagement() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="qotd-reward-coins" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Reward Coins
                   </label>
                   <div className="relative">
                     <Coins size={14} className="absolute left-3 top-2.5 text-amber-400" />
                     <input
+                      id="qotd-reward-coins"
                       type="number"
                       min="1"
                       max="500"
@@ -789,23 +791,24 @@ export default function AdminEngagement() {
                   )
                 ) : (
                   questionResults.map((q) => (
-                    <div
+                    <button
                       key={q.id}
+                      type="button"
                       onClick={() => setSelectedQuestion(q)}
-                      className={`p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
+                      className={`w-full text-left p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
                         selectedQuestion?.id === q.id
                           ? 'dark:bg-indigo-600/25 border-indigo-500 text-white font-bold'
                           : 'dark:bg-slate-900/80 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:border-indigo-400 text-slate-300'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[10px] text-indigo-400 font-bold mb-1">
+                      <span className="flex items-center justify-between text-[10px] text-indigo-400 font-bold mb-1">
                         <span>{q.subject || 'Question'}</span>
                         <span className="font-mono text-slate-400">Key: {q.correct_answer}</span>
-                      </div>
-                      <div className="line-clamp-2">
+                      </span>
+                      <span className="line-clamp-2 block">
                         <MathRenderer content={q.question_text} />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   ))
                 )}
               </div>
@@ -830,17 +833,18 @@ export default function AdminEngagement() {
                     const isToday = c.target_date === todayStr;
 
                     return (
-                      <div
+                      <button
                         key={c.id}
+                        type="button"
                         onClick={() => setSelectedDate(c.target_date)}
-                        className={`p-3 rounded-2xl border cursor-pointer transition-colors ${
+                        className={`w-full text-left p-3 rounded-2xl border cursor-pointer transition-colors ${
                           selectedDate === c.target_date
                             ? 'dark:bg-indigo-600/20 border-indigo-500 shadow-sm'
                             : 'dark:bg-slate-900/70 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:dark:bg-slate-900'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs mb-1">
-                          <div className="flex items-center gap-1.5">
+                        <span className="flex items-center justify-between text-xs mb-1">
+                          <span className="flex items-center gap-1.5">
                             <span className="font-bold dark:text-white text-slate-900 font-mono">
                               {c.target_date}
                             </span>
@@ -849,15 +853,15 @@ export default function AdminEngagement() {
                                 Today
                               </span>
                             )}
-                          </div>
+                          </span>
                           <span className="text-[10px] font-bold text-amber-400 flex items-center gap-1">
                             <Coins size={11} /> +{c.reward_coins}
                           </span>
-                        </div>
-                        <div className="text-[11px] dark:text-slate-400 text-slate-600 line-clamp-1">
+                        </span>
+                        <span className="block text-[11px] dark:text-slate-400 text-slate-600 line-clamp-1">
                           {c.question?.question_text || 'Question linked'}
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     );
                   })
                 )}
@@ -898,9 +902,9 @@ export default function AdminEngagement() {
               <div className="space-y-2 p-3.5 rounded-2xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-800 border-slate-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
+                    <span className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
                       Banner Background Artwork (.svg, .png, .webp)
-                    </label>
+                    </span>
                     <span className="text-[10px] text-slate-400">
                       Renders edge-to-edge as the full-bleed background for the banner card.
                     </span>
@@ -965,8 +969,9 @@ export default function AdminEngagement() {
 
               {/* 2. Show Title & Subtitle Overlay Toggle */}
               <div className="p-3 rounded-2xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-800 border-slate-200">
-                <label className="flex items-center gap-3 cursor-pointer select-none">
+                <label htmlFor="banner-show-text-overlay" className="flex items-center gap-3 cursor-pointer select-none">
                   <input
+                    id="banner-show-text-overlay"
                     type="checkbox"
                     checked={bannerForm.show_text_overlay}
                     onChange={(e) => setBannerForm({ ...bannerForm, show_text_overlay: e.target.checked })}
@@ -1001,10 +1006,11 @@ export default function AdminEngagement() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-alt-text" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Image Alt Text (Accessibility)
                   </label>
                   <input
+                    id="banner-alt-text"
                     type="text"
                     placeholder="Describe the banner visual for screen readers"
                     value={bannerForm.alt_text}
@@ -1017,10 +1023,11 @@ export default function AdminEngagement() {
               {/* Overlay Scrim & Text Color Controls */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-overlay-opacity" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Overlay Scrim Opacity ({bannerForm.overlay_opacity}%)
                   </label>
                   <input
+                    id="banner-overlay-opacity"
                     type="range"
                     min="0"
                     max="95"
@@ -1031,11 +1038,12 @@ export default function AdminEngagement() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-text-color" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Overlay Text Colour
                   </label>
                   <div className="flex items-center gap-2">
                     <input
+                      id="banner-text-color"
                       type="color"
                       value={bannerForm.text_color || '#FFFFFF'}
                       onChange={(e) => setBannerForm({ ...bannerForm, text_color: e.target.value })}
@@ -1049,10 +1057,11 @@ export default function AdminEngagement() {
               {/* Start / End Date & Audience Targeting */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-start-date" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Start Date
                   </label>
                   <input
+                    id="banner-start-date"
                     type="date"
                     value={bannerForm.start_date}
                     onChange={(e) => setBannerForm({ ...bannerForm, start_date: e.target.value })}
@@ -1060,10 +1069,11 @@ export default function AdminEngagement() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-end-date" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     End Date
                   </label>
                   <input
+                    id="banner-end-date"
                     type="date"
                     value={bannerForm.end_date}
                     onChange={(e) => setBannerForm({ ...bannerForm, end_date: e.target.value })}
@@ -1071,10 +1081,11 @@ export default function AdminEngagement() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-target-audience" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Target Audience
                   </label>
                   <select
+                    id="banner-target-audience"
                     value={bannerForm.target_audience}
                     onChange={(e) => setBannerForm({ ...bannerForm, target_audience: e.target.value })}
                     className="w-full px-2.5 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-white text-slate-900"
@@ -1092,10 +1103,11 @@ export default function AdminEngagement() {
               {bannerForm.show_text_overlay && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                    <label htmlFor="banner-badge-text" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                       Badge Tag (e.g. NEW MOCK, OFFER)
                     </label>
                     <input
+                      id="banner-badge-text"
                       type="text"
                       placeholder="e.g. NEW MOCK"
                       value={bannerForm.badge_text}
@@ -1105,10 +1117,11 @@ export default function AdminEngagement() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                    <label htmlFor="banner-subtitle" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                       Subtitle / Description
                     </label>
                     <textarea
+                      id="banner-subtitle"
                       rows="2"
                       placeholder="e.g. Full-length mock tests with bilingual solutions and rank prediction."
                       value={bannerForm.subtitle}
@@ -1122,7 +1135,7 @@ export default function AdminEngagement() {
               {/* 5. Destination Link & CTA Button */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
+                  <label htmlFor="banner-cta-link" className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
                     Action Destination Link (`cta_link`) *
                   </label>
                   <span className="text-[10px] text-slate-400">Quick route:</span>
@@ -1141,6 +1154,7 @@ export default function AdminEngagement() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
+                    id="banner-cta-link"
                     type="text"
                     required
                     placeholder="/explore, /tests, or /folder/..."
@@ -1149,6 +1163,7 @@ export default function AdminEngagement() {
                     className="w-full px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-white text-slate-900 focus:outline-none focus:border-indigo-500"
                   />
                   <input
+                    aria-label="Button Text"
                     type="text"
                     placeholder="Button Text (e.g. Explore Now)"
                     value={bannerForm.cta_text}
@@ -1161,10 +1176,11 @@ export default function AdminEngagement() {
               {/* 6. Display Order & Active Toggle */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t dark:border-slate-800 border-slate-200">
                 <div>
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                  <label htmlFor="banner-display-order" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                     Display Order
                   </label>
                   <input
+                    id="banner-display-order"
                     type="number"
                     min="0"
                     value={bannerForm.display_order}

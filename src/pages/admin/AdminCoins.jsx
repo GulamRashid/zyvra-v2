@@ -302,8 +302,10 @@ export default function AdminCoins() {
                     <strong style={{ display: 'block', fontSize: '0.95rem' }}>Referral Program</strong>
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #94a3b8)' }}>Enable Share & Earn cards on student wallets</span>
                   </div>
-                  <label className="toggle-switch referral-toggle">
+                  <label htmlFor="referral-program-toggle" className="toggle-switch referral-toggle">
                     <input
+                      id="referral-program-toggle"
+                      aria-label="Enable Referral Program"
                       type="checkbox"
                       checked={settings.enabled}
                       onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })}

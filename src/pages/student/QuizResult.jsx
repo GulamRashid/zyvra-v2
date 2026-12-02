@@ -1533,14 +1533,17 @@ export default function QuizResult() {
                 return (
                   <div
                     key={item.id || idx}
-                    onClick={() => {
-                      setCurrentSolutionIndex(origIndex);
-                      setActiveTab('solutions');
-                    }}
-                    className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 hover:border-indigo-500/40 transition-colors cursor-pointer flex flex-col gap-2.5 group shadow-xs"
+                    className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 hover:border-indigo-500/40 transition-colors flex flex-col gap-2.5 group shadow-xs"
                   >
-                    <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full">
-                      <div className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentSolutionIndex(origIndex);
+                        setActiveTab('solutions');
+                      }}
+                      className="flex items-center justify-between gap-2.5 sm:gap-3 w-full text-left cursor-pointer"
+                    >
+                      <span className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
                         <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
                           isCorrect
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
@@ -1551,11 +1554,11 @@ export default function QuizResult() {
                           Q{origIndex + 1}
                         </span>
 
-                        <div className="space-y-1.5 flex-1 min-w-0">
-                          <p className="text-xs sm:text-sm font-semibold dark:text-white text-slate-900 line-clamp-2 leading-relaxed">
+                        <span className="space-y-1.5 flex-1 min-w-0 block">
+                          <span className="text-xs sm:text-sm font-semibold dark:text-white text-slate-900 line-clamp-2 leading-relaxed block">
                             {qText}
-                          </p>
-                          <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold">
+                          </span>
+                          <span className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold">
                             {hasSelection ? (
                               <span className="px-2 py-0.5 rounded-md dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-200 dark:text-slate-300 text-slate-700">
                                 {language === 'hi' ? 'आपका' : 'Your'}: {chosenKey}
@@ -1568,11 +1571,11 @@ export default function QuizResult() {
                             <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400">
                               {language === 'hi' ? 'उत्तर' : 'Ans'}: {correctKey || 'B'} ✓
                             </span>
-                          </div>
-                        </div>
-                      </div>
+                          </span>
+                        </span>
+                      </span>
 
-                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                      <span className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {isCorrect ? (
                           <span className="px-2 sm:px-2.5 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                             <Check size={12} strokeWidth={3} /> {language === 'hi' ? 'सही' : 'Correct'}
@@ -1587,8 +1590,8 @@ export default function QuizResult() {
                           </span>
                         )}
                         <ChevronRight size={16} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-800 dark:group-hover:text-white group-hover:translate-x-0.5 transition-colors" />
-                      </div>
-                    </div>
+                      </span>
+                    </button>
 
                     {/* Doubt-to-Confidence 1-Click AI Guru Bridge for Incorrect & Skipped questions */}
                     {!isCorrect && (
@@ -2037,28 +2040,35 @@ export default function QuizResult() {
                   {/* Structured Explanation Box (Matching Mockup 1794580723887.png) */}
                   <div className="dark:bg-[#1E293B]/85 bg-white shadow-sm backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-3xl p-4 sm:p-5 space-y-4">
                     {/* Header */}
-                    <div
-                      onClick={() => setExplanationExpanded(!explanationExpanded)}
-                      className="flex items-center justify-between cursor-pointer select-none flex-wrap gap-2"
-                    >
-                      <div className="flex items-center gap-2 text-sm sm:text-base font-black dark:text-amber-300 text-amber-700">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExplanationExpanded(!explanationExpanded)}
+                        aria-expanded={explanationExpanded}
+                        className="flex items-center gap-2 text-sm sm:text-base font-black dark:text-amber-300 text-amber-700 cursor-pointer text-left flex-1"
+                      >
                         <Lightbulb size={18} className="text-amber-500" />
                         <span>{language === 'hi' ? 'व्याख्या (Explanation)' : 'Detailed Explanation'}</span>
-                      </div>
+                      </button>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openAiForQuestion(currentSolution);
-                          }}
+                          onClick={() => openAiForQuestion(currentSolution)}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors active:scale-95 cursor-pointer shadow-xs"
                           title="Ask Zyvra AI Guru for deep explanation or shortcut"
                         >
                           <Sparkles size={12} className="text-amber-500" />
                           <span>{language === 'hi' ? 'AI से समझें' : 'Explain with AI'}</span>
                         </button>
-                        {explanationExpanded ? <ChevronUp size={18} className="dark:text-slate-400 text-slate-600" /> : <ChevronDown size={18} className="dark:text-slate-400 text-slate-600" />}
+                        <button
+                          type="button"
+                          onClick={() => setExplanationExpanded(!explanationExpanded)}
+                          aria-label={explanationExpanded ? 'Collapse explanation' : 'Expand explanation'}
+                          aria-expanded={explanationExpanded}
+                          className="p-1.5 rounded-lg dark:text-slate-400 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          {explanationExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                        </button>
                       </div>
                     </div>
 

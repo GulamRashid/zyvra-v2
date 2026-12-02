@@ -461,7 +461,7 @@ Ensure all ${count} questions are deep, rigorous, authentically phrased, and for
       }
 
       // Guard: strip any accidentally embedded A) B) C) D) options from stems and attach chapter_id
-      const embeddedOptPattern = /\n*\s*A\)\s+[^\n]+(?:\n|\s)+B\)\s+[^\n]+(?:\n|\s)+C\)\s+[^\n]+(?:\n|\s)+D\)\s+[^\n]+(?:\n|\s)*(?:E\)\s+[^\n]+)?\s*$/is;
+      const embeddedOptPattern = /\s+A\)\s+[^\n]+\s+B\)\s+[^\n]+\s+C\)\s+[^\n]+\s+D\)\s+[^\n]+(?:\s+E\)\s+[^\n]+)?\s*$/is;
       return questions.map((q) => ({
         ...q,
         question_text: typeof q.question_text === 'string' ? q.question_text.replace(embeddedOptPattern, '').trim() : q.question_text,

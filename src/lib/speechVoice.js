@@ -19,7 +19,7 @@ export function prepareSpeechText(rawText) {
   let s = String(rawText);
 
   // 1. Remove markdown links [title](url) -> title
-  s = s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  s = s.replace(/\[([^[\]\n]+)\]\([^()\n]+\)/g, '$1');
 
   // 2. Math transliterations to natural Hindi / English spoken terms
   s = s.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1 बटा $2');

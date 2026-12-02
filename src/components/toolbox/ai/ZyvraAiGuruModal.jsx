@@ -394,6 +394,7 @@ export default function ZyvraAiGuruModal({
       onClick={handleClose}
     >
       <div
+        role="presentation"
         className="relative w-full max-w-2xl h-[92vh] max-h-[820px] flex flex-col rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl overflow-hidden transition-colors text-slate-800 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >

@@ -330,6 +330,7 @@ export default function AdminOrders() {
           onClick={() => setSelectedOrder(null)}
         >
           <div
+            role="presentation"
             className="w-full max-w-lg rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-700 border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4 text-left"
             onClick={(e) => e.stopPropagation()}
           >

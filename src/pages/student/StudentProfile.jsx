@@ -1191,10 +1191,11 @@ export default function StudentProfile() {
                     {passwordStep === 'verify' && (
                       <form onSubmit={saveNewPassword} className="space-y-3 max-w-sm">
                         <div>
-                          <label className="text-[11px] font-bold text-slate-400 block mb-1">
+                          <label htmlFor="profile-pwd-otp" className="text-[11px] font-bold text-slate-400 block mb-1">
                             Email Verification Code
                           </label>
                           <input
+                            id="profile-pwd-otp"
                             type="text"
                             inputMode="numeric"
                             autoComplete="one-time-code"
@@ -1208,10 +1209,11 @@ export default function StudentProfile() {
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-slate-400 block mb-1">
+                          <label htmlFor="profile-new-pwd" className="text-[11px] font-bold text-slate-400 block mb-1">
                             New Password (min 8 characters)
                           </label>
                           <input
+                            id="profile-new-pwd"
                             type="password"
                             minLength={8}
                             value={newPassword}
@@ -1223,10 +1225,11 @@ export default function StudentProfile() {
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-slate-400 block mb-1">
+                          <label htmlFor="profile-confirm-pwd" className="text-[11px] font-bold text-slate-400 block mb-1">
                             Confirm New Password
                           </label>
                           <input
+                            id="profile-confirm-pwd"
                             type="password"
                             minLength={8}
                             value={confirmNewPassword}
@@ -1428,9 +1431,9 @@ export default function StudentProfile() {
             <form onSubmit={handleSaveProfile} className="space-y-4">
               {/* Photo Upload */}
               <div>
-                <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1.5">
+                <span className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1.5">
                   Profile Photo (प्रोफ़ाइल फोटो)
-                </label>
+                </span>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
                     {avatarUrl ? (
@@ -1467,10 +1470,11 @@ export default function StudentProfile() {
 
               {/* Full Name */}
               <div>
-                <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
+                <label htmlFor="profile-full-name" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
                   Full Name (पूरा नाम)
                 </label>
                 <input
+                  id="profile-full-name"
                   type="text"
                   required
                   value={fullName}
@@ -1483,7 +1487,7 @@ export default function StudentProfile() {
               {/* WhatsApp Mobile */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700">
+                  <label htmlFor="profile-mobile" className="text-xs font-bold dark:text-slate-300 text-slate-700">
                     WhatsApp / Mobile Number
                   </label>
                   <span className="text-[10px] text-emerald-500 font-bold">
@@ -1495,6 +1499,7 @@ export default function StudentProfile() {
                     +91
                   </span>
                   <input
+                    id="profile-mobile"
                     type="tel"
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -1511,9 +1516,9 @@ export default function StudentProfile() {
               {/* Target Exams Selection (Now integrated in Edit Profile!) */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold dark:text-slate-300 text-slate-700">
+                  <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
                     Target Exams (तैयारी की परीक्षाएं)
-                  </label>
+                  </span>
                   <span className="text-[10px] text-indigo-400 font-semibold">Select 1 or more</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200">
@@ -1619,9 +1624,9 @@ export default function StudentProfile() {
 
               {/* Target Exam Selection */}
               <div>
-                <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1.5">
+                <span className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1.5">
                   Select Target Exams (लक्ष्य परीक्षाएं):
-                </label>
+                </span>
                 <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200">
                   {modalExamOptions.map((exam) => {
                     const isSelected = targets.includes(exam);
@@ -1703,9 +1708,9 @@ export default function StudentProfile() {
 
             {/* Referral Code Box */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider dark:text-slate-400 text-slate-500">
+              <span className="text-xs font-semibold dark:text-slate-400 text-slate-500 block">
                 Aapka Referral Code
-              </label>
+              </span>
               <div className="p-3 rounded-2xl dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-between gap-2">
                 <span className="font-mono text-base font-black dark:text-amber-300 text-amber-700 tracking-wider">
                   {referralCode || 'Generating code...'}
@@ -1740,9 +1745,9 @@ export default function StudentProfile() {
 
             {/* Direct Share Options */}
             <div className="space-y-2 pt-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider dark:text-slate-400 text-slate-500">
+              <span className="text-xs font-semibold dark:text-slate-400 text-slate-500 block">
                 Direct WhatsApp / Share
-              </label>
+              </span>
               <div className="grid grid-cols-3 gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(inviteMessage)}`}

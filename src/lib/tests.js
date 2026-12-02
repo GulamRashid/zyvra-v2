@@ -163,7 +163,12 @@ export function normalizeCorrectAnswer(raw, options = []) {
   }
 
   // Strip JSON formatting or outer quotes/brackets: e.g. '["A"]' -> 'A', '"A"' -> 'A'
-  str = str.replace(/^\[\s*["']?|["']?\s*\]$/g, '').replace(/^["']|["']$/g, '').trim();
+  str = str
+    .replace(/^\[\s*["']?/, '')
+    .replace(/["']?\s*\]$/, '')
+    .replace(/^["']/, '')
+    .replace(/["']$/, '')
+    .trim();
 
   // 1. Direct option letter match: A, B, C, D, E (or a, b, c, d, e)
   if (/^[A-E]$/i.test(str)) {
@@ -320,7 +325,7 @@ export function parseImportCsv(text) {
     let qType = String(obj.question_type || obj.type || '').trim().toLowerCase();
     if (!['mcq', 'statement', 'matching'].includes(qType)) {
       const combined = `${obj.question_text || ''} ${obj.question_text_hi || ''}`.trim();
-      if (/(?:Column|List|स्तंभ|सूची)\s*[-–—]?\s*(?:I|1)\b/i.test(combined) && /(?:Column|List|स्तंभ|सूची)\s*[-–—]?\s*(?:II|2)\b/i.test(combined)) {
+      if (/(?:Column|List|स्तंभ|सूची) *[-–—]? *(?:I|1)\b/i.test(combined) && /(?:Column|List|स्तंभ|सूची) *[-–—]? *(?:II|2)\b/i.test(combined)) {
         qType = 'matching';
       } else if (/(?:^|\s|[|;])(?:\([1-9ivx]+\)|[1-9ivx]+\.)(?=\s+\S)/i.test(combined) && /(?:^|\s|[|;])(?:\([A-Ea-e]\)|[A-Ea-e]\.)(?=\s+\S)/i.test(combined)) {
         qType = 'matching';
@@ -593,8 +598,8 @@ export function extractLocalizedExplanation(rawExplanation, language = 'en', que
   if (!text) return '';
 
   // 3. Combined string format: "English: ... \n Hindi: ..."
-  const enRegex = /(?:^|\n)\s*(?:English|EN|अंग्रेजी|अंग्रेज़ी)\s*[:：\-–—]\s*([\s\S]*?)(?=(?:\n\s*(?:Hindi|HI|हिंदी|हिन्दी)\s*[:：\-–—]|$))/i;
-  const hiRegex = /(?:^|\n)\s*(?:Hindi|HI|हिंदी|हिन्दी)\s*[:：\-–—]\s*([\s\S]*?)(?=(?:\n\s*(?:English|EN|अंग्रेजी|अंग्रेज़ी)\s*[:：\-–—]|$))/i;
+  const enRegex = /(?:^|\n) *(?:English|EN|अंग्रेजी|अंग्रेज़ी) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:Hindi|HI|हिंदी|हिन्दी) *[:：\-–—]|$))/i;
+  const hiRegex = /(?:^|\n) *(?:Hindi|HI|हिंदी|हिन्दी) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:English|EN|अंग्रेजी|अंग्रेज़ी) *[:：\-–—]|$))/i;
 
   const enMatch = text.match(enRegex);
   const hiMatch = text.match(hiRegex);
@@ -641,12 +646,12 @@ export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') 
   };
 
   return explanation
-    .replace(/\*{0,2}\s*\[\s*Tier\s+\d+\s*:\s*([^\]\n]+?)\s*\]\s*\*{0,2}/gi, (_match, rawTitle) => {
+    .replace(/\*{0,2} *\[ *Tier +\d+ *:([^\]\n]+)\] *\*{0,2}/gi, (_match, rawTitle) => {
       const title = rawTitle.trim();
       const displayTitle = sectionTitles[title.toLowerCase()] || title;
       return `\n\n**${displayTitle}**\n`;
     })
-    .replace(/\bTier\s+(\d+)\s*:\s*/gi, (_match, tier) => (
+    .replace(/\bTier +(\d+) *: */gi, (_match, tier) => (
       Number(tier) === 1
         ? `**${isHindi ? 'स्रोत' : 'Source'}:** `
         : '\n\n'
@@ -654,10 +659,10 @@ export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') 
     .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\| *([^\]\n]+)\] *(:?) */gi, (_match, title, colon) => {
       return `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}${colon} `;
     })
-    .replace(/\bTrap\s*\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\]\s*\|\s*/gi, isHindi ? 'भ्रम: ' : 'Trap: ')
-    .replace(/\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\]/gi, '')
-    .replace(/^\s*[-*]\s+/gm, '• ')
-    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\] *\| */gi, isHindi ? 'भ्रम: ' : 'Trap: ')
+    .replace(/\[ *TRAP_?\d+_[A-Z0-9_]+ *\]/gi, '')
+    .replace(/^ *[-*] +/gm, '• ')
+    .replace(/ +\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -676,7 +681,7 @@ export function extractLocalizedDistractorNote(note, language = 'en') {
 
   // Pattern: "Hindi text / English text" or "English text / Hindi text"
   if (str.includes(' / ') || str.includes(' | ')) {
-    const parts = str.split(/\s*[/|]\s*/);
+    const parts = str.split(/ *[/|] */);
     if (parts.length >= 2) {
       const part0Dev = hasDevanagari(parts[0]);
       const part1Dev = hasDevanagari(parts[1]);
@@ -690,8 +695,8 @@ export function extractLocalizedDistractorNote(note, language = 'en') {
   }
 
   // Header patterns: "English: ... \n Hindi: ..."
-  const enMatch = str.match(/(?:^|\n)\s*(?:English|EN)\s*[:：\-–—]\s*([\s\S]*?)(?=(?:\n\s*(?:Hindi|HI)\s*[:：\-–—]|$))/i);
-  const hiMatch = str.match(/(?:^|\n)\s*(?:Hindi|HI)\s*[:：\-–—]\s*([\s\S]*?)(?=(?:\n\s*(?:English|EN)\s*[:：\-–—]|$))/i);
+  const enMatch = str.match(/(?:^|\n) *(?:English|EN) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:Hindi|HI) *[:：\-–—]|$))/i);
+  const hiMatch = str.match(/(?:^|\n) *(?:Hindi|HI) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:English|EN) *[:：\-–—]|$))/i);
   if (language === 'hi' && hiMatch) return cleanLanguagePrefix(hiMatch[1], 'hi');
   if (language === 'en' && enMatch) return cleanLanguagePrefix(enMatch[1], 'en');
   if (language === 'en' && hiMatch) return cleanLanguagePrefix(str.replace(hiMatch[0], ''), 'en');
@@ -711,7 +716,7 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
   let reference = rawReference || question?.reference || question?.source || '';
   let cleanedExplanation = localizedExp;
 
-  const refRegex = /(?:^|\n)\s*(?:Reference|Source|स्रोत|सन्दर्भ)\s*[:：\-–—]\s*([^\n]+)/i;
+  const refRegex = /(?:^|\n) *(?:Reference|Source|स्रोत|सन्दर्भ) *[:：\-–—] *([^\n]+)/i;
   const refMatch = cleanedExplanation.match(refRegex);
   if (refMatch) {
     if (!reference) reference = refMatch[1].trim();
@@ -728,7 +733,7 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
   }
 
   // 3. If no distractor notes from object, parse from markdown sections inside explanation text
-  const whyWrongRegex = /(?:^|\n)\s*(?:###?\s*)?(?:Why other options are wrong|Option Analysis|अन्य विकल्प क्यों गलत हैं\??|विकल्प विश्लेषण)\s*[:：\-–—]?\s*([\s\S]*)/i;
+  const whyWrongRegex = /(?:^|\n) *(?:###? *)?(?:Why other options are wrong|Option Analysis|अन्य विकल्प क्यों गलत हैं\??|विकल्प विश्लेषण) *[:：\-–—]? *([\s\S]*)/i;
   const whyWrongMatch = cleanedExplanation.match(whyWrongRegex);
 
   if (whyWrongMatch) {
@@ -736,7 +741,7 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
     cleanedExplanation = cleanedExplanation.slice(0, whyWrongMatch.index).trim();
 
     // Parse individual options from this section e.g. "• A: ...", "A. ...", "- Option A: ..."
-    const optionLineRegex = /(?:^|\n)\s*[-*•]?\s*(?:Option\s*)?([A-E])\s*[:.\-–—)]\s*([^\n]+)/gi;
+    const optionLineRegex = /(?:^|\n) *[-*•]? *(?:Option *)?([A-E]) *[:.\-–—)] *([^\n]+)/gi;
     let match;
     while ((match = optionLineRegex.exec(whyWrongSection)) !== null) {
       const optKey = match[1].toUpperCase();
@@ -864,7 +869,7 @@ export function formatScore(score) {
   const num = Number(score);
   if (Math.abs(num) < 0.0001) return '0';
   const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, '');
+  return Number.isInteger(rounded) ? String(rounded) : String(Number(rounded.toFixed(2)));
 }
 
 export function calculateTestScore({

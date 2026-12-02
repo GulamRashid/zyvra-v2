@@ -1066,24 +1066,18 @@ export default function PricingManager() {
                 <div key={examNode.id} className="space-y-0.5">
                   {/* Exam Row */}
                   <div
-                    onClick={() => {
-                      setSelectedItemId(examNode.id);
-                      setSelectedItemType('exam');
-                    }}
-                    className={`flex items-center justify-between p-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between p-2 rounded-xl text-xs font-bold transition-colors ${
                       selectedItemId === examNode.id
                         ? 'bg-indigo-50 dark:bg-indigo-600/25 border border-indigo-300 dark:border-indigo-500 text-indigo-900 dark:text-white'
                         : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleNode(examNode.id);
-                        }}
-                        className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        aria-label={expandedNodes.has(examNode.id) ? `Collapse ${examNode.title}` : `Expand ${examNode.title}`}
+                        onClick={() => toggleNode(examNode.id)}
+                        className="text-slate-400 hover:text-slate-900 dark:hover:text-white shrink-0"
                       >
                         {expandedNodes.has(examNode.id) ? (
                           <ChevronDown size={14} />
@@ -1091,12 +1085,23 @@ export default function PricingManager() {
                           <ChevronRight size={14} />
                         )}
                       </button>
-                      <ContentIcon icon={examNode.raw?.icon_url || examNode.raw?.icon} className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" fallback={GraduationCap} />
-                      <span className="truncate">{examNode.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedItemId(examNode.id);
+                          setSelectedItemType('exam');
+                        }}
+                        className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <ContentIcon icon={examNode.raw?.icon_url || examNode.raw?.icon} className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" fallback={GraduationCap} />
+                          <span className="truncate">{examNode.title}</span>
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 shrink-0">
+                          Exam · ₹{examNode.price}
+                        </span>
+                      </button>
                     </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 shrink-0">
-                      Exam · ₹{examNode.price}
-                    </span>
                   </div>
 
                   {/* Child Folders / Items under Exam */}
@@ -1106,24 +1111,18 @@ export default function PricingManager() {
                         <div key={folderNode.id} className="space-y-0.5">
                           {/* Folder Row */}
                           <div
-                            onClick={() => {
-                              setSelectedItemId(folderNode.id);
-                              setSelectedItemType('folder');
-                            }}
-                            className={`flex items-center justify-between p-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                            className={`flex items-center justify-between p-1.5 rounded-xl text-xs font-semibold transition-colors ${
                               selectedItemId === folderNode.id
                                 ? 'bg-indigo-50 dark:bg-indigo-600/25 border border-indigo-300 dark:border-indigo-500 text-indigo-900 dark:text-white'
                                 : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            <div className="flex items-center gap-2 truncate">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
                               <button
                                 type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleNode(folderNode.id);
-                                }}
-                                className="text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                aria-label={expandedNodes.has(folderNode.id) ? `Collapse ${folderNode.title}` : `Expand ${folderNode.title}`}
+                                onClick={() => toggleNode(folderNode.id)}
+                                className="text-slate-400 hover:text-slate-900 dark:hover:text-white shrink-0"
                               >
                                 {folderNode.children?.length > 0 ? (
                                   expandedNodes.has(folderNode.id) ? (
@@ -1135,27 +1134,39 @@ export default function PricingManager() {
                                   <span className="w-3 inline-block" />
                                 )}
                               </button>
-                              <ContentIcon icon={folderNode.raw?.icon_url || folderNode.raw?.icon} className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" fallback={Folder} />
-                              <span className="truncate">{folderNode.title}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedItemId(folderNode.id);
+                                  setSelectedItemType('folder');
+                                }}
+                                className="flex items-center justify-between gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                              >
+                                <span className="flex items-center gap-2 truncate">
+                                  <ContentIcon icon={folderNode.raw?.icon_url || folderNode.raw?.icon} className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" fallback={Folder} />
+                                  <span className="truncate">{folderNode.title}</span>
+                                </span>
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 shrink-0 ${
+                                  folderNode.accessMode === 'free' ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-300'
+                                }`}>
+                                  {folderNode.accessMode === 'free' ? 'Free' : `₹${folderNode.price}`}
+                                </span>
+                              </button>
                             </div>
-                            <span className={`text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 shrink-0 ${
-                              folderNode.accessMode === 'free' ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-300'
-                            }`}>
-                              {folderNode.accessMode === 'free' ? 'Free' : `₹${folderNode.price}`}
-                            </span>
                           </div>
 
                           {/* Children under Folder (Subfolders, Chapters, Tests) */}
                           {expandedNodes.has(folderNode.id) && folderNode.children?.length > 0 && (
                             <div className="pl-4 space-y-0.5 border-l border-slate-200 dark:border-slate-700/60 ml-2">
                               {folderNode.children.map((child) => (
-                                <div
+                                <button
                                   key={child.id}
+                                  type="button"
                                   onClick={() => {
                                     setSelectedItemId(child.id);
                                     setSelectedItemType(child.type);
                                   }}
-                                  className={`flex items-center justify-between p-1.5 rounded-xl text-[11px] font-medium cursor-pointer transition-colors ${
+                                  className={`w-full flex items-center justify-between p-1.5 rounded-xl text-[11px] font-medium cursor-pointer transition-colors text-left ${
                                     selectedItemId === child.id
                                       ? 'bg-indigo-50 dark:bg-indigo-600/25 border border-indigo-300 dark:border-indigo-500 text-indigo-900 dark:text-white font-bold'
                                       : 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-400'
@@ -1174,7 +1185,7 @@ export default function PricingManager() {
                                   <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-400 shrink-0">
                                     {child.type}
                                   </span>
-                                </div>
+                                </button>
                               ))}
                             </div>
                           )}
@@ -1234,9 +1245,9 @@ export default function PricingManager() {
 
             {/* Access Type Radio Group */}
             <div>
-              <label className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-2">
                 Access Type
-              </label>
+              </span>
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'free', label: 'Free (Everyone)', desc: 'Instant access without payment' },
@@ -1246,6 +1257,7 @@ export default function PricingManager() {
                 ].map((type) => (
                   <label
                     key={type.id}
+                    htmlFor={`pricing-access-type-${type.id}`}
                     className={`p-2.5 rounded-xl border cursor-pointer transition-colors ${
                       formAccessType === type.id
                         ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white shadow-sm'
@@ -1254,6 +1266,7 @@ export default function PricingManager() {
                   >
                     <div className="flex items-center gap-2">
                       <input
+                        id={`pricing-access-type-${type.id}`}
                         type="radio"
                         name="accessType"
                         value={type.id}
@@ -1274,10 +1287,11 @@ export default function PricingManager() {
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/60 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label htmlFor="pricing-base-price" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Base Price (₹)
                     </label>
                     <input
+                      id="pricing-base-price"
                       type="number"
                       min="0"
                       value={formPrice}
@@ -1287,11 +1301,12 @@ export default function PricingManager() {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label htmlFor="pricing-discount-value" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Discount ({formDiscountType === 'percentage' ? '%' : '₹'})
                     </label>
                     <div className="flex gap-1.5">
                       <input
+                        id="pricing-discount-value"
                         type="number"
                         min="0"
                         value={formDiscountValue}
@@ -1327,8 +1342,9 @@ export default function PricingManager() {
 
                 {/* Coin Purchase Option */}
                 <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-slate-700/60">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-white">
+                  <label htmlFor="pricing-allow-coins" className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-white">
                     <input
+                      id="pricing-allow-coins"
                       type="checkbox"
                       checked={formCoinAllowed}
                       onChange={(e) => {
@@ -1362,7 +1378,7 @@ export default function PricingManager() {
 
             {/* Recursive Inheritance Toggle (Zero DB row spamming) */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/60 space-y-1">
-              <label className="flex items-center justify-between cursor-pointer select-none">
+              <label htmlFor="pricing-recursive-inherit" className="flex items-center justify-between cursor-pointer select-none">
                 <div>
                   <span className="text-xs font-bold text-slate-900 dark:text-white block">Recursive Child Inheritance</span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
@@ -1370,6 +1386,7 @@ export default function PricingManager() {
                   </span>
                 </div>
                 <input
+                  id="pricing-recursive-inherit"
                   type="checkbox"
                   checked={formInherit}
                   onChange={(e) => setFormInherit(e.target.checked)}
@@ -1593,8 +1610,9 @@ export default function PricingManager() {
 
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Pass Title (नाम)</label>
+                    <label htmlFor="fullpass-title" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Pass Title (नाम)</label>
                     <input
+                      id="fullpass-title"
                       type="text"
                       value={fullPassConfig.title || ''}
                       onChange={(e) => setFullPassConfig((prev) => ({ ...prev, title: e.target.value }))}
@@ -1604,8 +1622,9 @@ export default function PricingManager() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Tagline / Subtitle (विवरण)</label>
+                    <label htmlFor="fullpass-subtitle" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Tagline / Subtitle (विवरण)</label>
                     <input
+                      id="fullpass-subtitle"
                       type="text"
                       value={fullPassConfig.subtitle || ''}
                       onChange={(e) => setFullPassConfig((prev) => ({ ...prev, subtitle: e.target.value }))}
@@ -1616,10 +1635,11 @@ export default function PricingManager() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Price in Rupees (₹ मूल्य)</label>
+                      <label htmlFor="fullpass-price" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Price in Rupees (₹ मूल्य)</label>
                       <div className="relative">
                         <span className="absolute left-3 top-2 text-slate-400 text-xs font-bold">₹</span>
                         <input
+                          id="fullpass-price"
                           type="number"
                           min="0"
                           value={fullPassConfig.price ?? 499}
@@ -1630,8 +1650,9 @@ export default function PricingManager() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Validity (दिनों में)</label>
+                      <label htmlFor="fullpass-validity" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Validity (दिनों में)</label>
                       <input
+                        id="fullpass-validity"
                         type="number"
                         min="1"
                         max="3650"
@@ -1994,10 +2015,11 @@ export default function PricingManager() {
 
                 <form onSubmit={handleCreateCoupon} className="space-y-3.5">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label htmlFor="coupon-draft-code" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Coupon Code (कूपन कोड) *
                     </label>
                     <input
+                      id="coupon-draft-code"
                       type="text"
                       required
                       placeholder="e.g. ZYVRA50, FESTIVAL20, DIWALI75"
@@ -2012,10 +2034,11 @@ export default function PricingManager() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      <label htmlFor="coupon-draft-type" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Discount Type
                       </label>
                       <select
+                        id="coupon-draft-type"
                         value={couponDraft.discount_type}
                         onChange={(e) => setCouponDraft((prev) => ({ ...prev, discount_type: e.target.value }))}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2026,7 +2049,7 @@ export default function PricingManager() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      <label htmlFor="coupon-draft-amount" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Discount Amount *
                       </label>
                       <div className="relative">
@@ -2034,6 +2057,7 @@ export default function PricingManager() {
                           {couponDraft.discount_type === 'percent' ? '%' : '₹'}
                         </span>
                         <input
+                          id="coupon-draft-amount"
                           type="number"
                           required
                           min="1"
@@ -2089,10 +2113,11 @@ export default function PricingManager() {
 
                   {/* Scope Selection */}
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label htmlFor="coupon-draft-scope" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Applicable Scope (कहाँ लागू होगा)
                     </label>
                     <select
+                      id="coupon-draft-scope"
                       value={couponDraft.scope}
                       onChange={(e) => setCouponDraft((prev) => ({ ...prev, scope: e.target.value }))}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2105,10 +2130,11 @@ export default function PricingManager() {
 
                   {couponDraft.scope === 'exam' && (
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      <label htmlFor="coupon-draft-exam" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Select Exam
                       </label>
                       <select
+                        id="coupon-draft-exam"
                         value={couponDraft.target_exam_id}
                         onChange={(e) => setCouponDraft((prev) => ({ ...prev, target_exam_id: e.target.value }))}
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2125,10 +2151,11 @@ export default function PricingManager() {
 
                   {couponDraft.scope === 'folder' && (
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      <label htmlFor="coupon-draft-folder" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                         Target Folder ID
                       </label>
                       <input
+                        id="coupon-draft-folder"
                         type="text"
                         placeholder="e.g. folder UUID"
                         value={couponDraft.target_folder_id}
@@ -2139,8 +2166,9 @@ export default function PricingManager() {
                   )}
 
                   {/* Active Toggle */}
-                  <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 cursor-pointer select-none">
+                  <label htmlFor="coupon-draft-active" className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 cursor-pointer select-none">
                     <input
+                      id="coupon-draft-active"
                       type="checkbox"
                       checked={Boolean(couponDraft.active)}
                       onChange={(e) => setCouponDraft((prev) => ({ ...prev, active: e.target.checked }))}
@@ -2314,10 +2342,11 @@ export default function PricingManager() {
 
             <form onSubmit={handleCreateCoupon} className="space-y-3.5">
               <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                <label htmlFor="coupon-modal-code" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Coupon Code *
                 </label>
                 <input
+                  id="coupon-modal-code"
                   type="text"
                   required
                   placeholder="e.g. ZYVRA50, NEWYEAR25"
@@ -2329,10 +2358,11 @@ export default function PricingManager() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="coupon-modal-type" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Discount Type
                   </label>
                   <select
+                    id="coupon-modal-type"
                     value={couponDraft.discount_type}
                     onChange={(e) => setCouponDraft((prev) => ({ ...prev, discount_type: e.target.value }))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2343,7 +2373,7 @@ export default function PricingManager() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="coupon-modal-amount" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Discount Amount *
                   </label>
                   <div className="relative">
@@ -2351,6 +2381,7 @@ export default function PricingManager() {
                       {couponDraft.discount_type === 'percent' ? '%' : '₹'}
                     </span>
                     <input
+                      id="coupon-modal-amount"
                       type="number"
                       required
                       min="1"
@@ -2365,10 +2396,11 @@ export default function PricingManager() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                <label htmlFor="coupon-modal-scope" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Applicable Scope
                 </label>
                 <select
+                  id="coupon-modal-scope"
                   value={couponDraft.scope}
                   onChange={(e) => setCouponDraft((prev) => ({ ...prev, scope: e.target.value }))}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2381,10 +2413,11 @@ export default function PricingManager() {
 
               {couponDraft.scope === 'exam' && (
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="coupon-modal-exam" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Select Exam
                   </label>
                   <select
+                    id="coupon-modal-exam"
                     value={couponDraft.target_exam_id}
                     onChange={(e) => setCouponDraft((prev) => ({ ...prev, target_exam_id: e.target.value }))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
@@ -2452,10 +2485,11 @@ export default function PricingManager() {
 
             <form onSubmit={handleCreateFolder} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                <label htmlFor="pricing-new-folder-title" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Folder Title *
                 </label>
                 <input
+                  id="pricing-new-folder-title"
                   type="text"
                   required
                   placeholder="e.g. Class 7 or Science"
@@ -2474,10 +2508,11 @@ export default function PricingManager() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                <label htmlFor="pricing-new-folder-access" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Initial Access
                 </label>
                 <select
+                  id="pricing-new-folder-access"
                   value={newFolderPricingMode}
                   onChange={(e) => setNewFolderPricingMode(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-indigo-500"
@@ -2490,10 +2525,11 @@ export default function PricingManager() {
 
               {newFolderPricingMode === 'paid' && (
                 <div>
-                  <label className="text-xs font-bold text-slate-300 block mb-1">
+                  <label htmlFor="pricing-new-folder-price" className="text-xs font-bold text-slate-300 block mb-1">
                     Price (₹)
                   </label>
                   <input
+                    id="pricing-new-folder-price"
                     type="number"
                     min="0"
                     value={newFolderPrice}

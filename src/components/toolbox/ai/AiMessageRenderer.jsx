@@ -104,7 +104,7 @@ export default function AiMessageRenderer({ content, className = '' }) {
     }
 
     // Markdown Headers: #, ##, ###
-    const headerMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    const headerMatch = trimmed.match(/^(#{1,4}) +(\S.*)$/);
     if (headerMatch) {
       flushList();
       const level = headerMatch[1].length;
@@ -125,7 +125,7 @@ export default function AiMessageRenderer({ content, className = '' }) {
     }
 
     // Bullet items: * text, - text, • text
-    const bulletMatch = trimmed.match(/^[*•-]\s+(.+)$/);
+    const bulletMatch = trimmed.match(/^[*•-] +(\S.*)$/);
     if (bulletMatch) {
       if (!currentList || currentList.type !== 'bullet') {
         flushList();
@@ -136,7 +136,7 @@ export default function AiMessageRenderer({ content, className = '' }) {
     }
 
     // Numbered items: 1. text, 2) text
-    const numberMatch = trimmed.match(/^(\d+)[.)]\s+(.+)$/);
+    const numberMatch = trimmed.match(/^(\d+)[.)] +(\S.*)$/);
     if (numberMatch) {
       if (!currentList || currentList.type !== 'number') {
         flushList();

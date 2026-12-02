@@ -23,7 +23,8 @@ function slugifyTestTitle(title) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'test';
+    .replace(/^-+/, '')
+    .replace(/-+$/, '') || 'test';
 }
 
 function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClose, onSaved }) {
@@ -723,9 +724,12 @@ export default function TestManager() {
               );
               const qTags = getQuestionTags(question);
 
+              const qCheckboxId = `compatible-question-${question.id}`;
+
               return (
-                <label className="compatible-question" key={question.id}>
+                <div className="compatible-question" key={question.id}>
                   <input
+                    id={qCheckboxId}
                     type="checkbox"
                     checked={selectedQuestionIds.includes(question.id)}
                     onChange={(event) =>
@@ -737,10 +741,12 @@ export default function TestManager() {
                     }
                   />
                   <span>
-                    <strong>{question.question_text?.en || question.question_text}</strong>
-                    <small>
-                      {question.subject} · {question.difficulty} · {question.usage_scope === 'test_only' ? 'Test Only' : 'Both'}
-                    </small>
+                    <label htmlFor={qCheckboxId} className="grid gap-[3px] cursor-pointer">
+                      <strong>{question.question_text?.en || question.question_text}</strong>
+                      <small>
+                        {question.subject} · {question.difficulty} · {question.usage_scope === 'test_only' ? 'Test Only' : 'Both'}
+                      </small>
+                    </label>
                     <span className="flex items-center gap-1.5 flex-wrap pt-1">
                       <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
                         {question.question_type || 'mcq'}
@@ -751,13 +757,10 @@ export default function TestManager() {
                         </span>
                       )}
                       {qTags.map((tag) => (
-                        <span
+                        <button
                           key={tag}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setTagFilter(tagFilter === tag ? 'all' : tag);
-                          }}
+                          type="button"
+                          onClick={() => setTagFilter(tagFilter === tag ? 'all' : tag)}
                           className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                             tagFilter === tag
                               ? 'bg-indigo-600 text-white'
@@ -766,11 +769,11 @@ export default function TestManager() {
                           title={`Filter by tag "${tag}"`}
                         >
                           #{tag}
-                        </span>
+                        </button>
                       ))}
                     </span>
                   </span>
-                </label>
+                </div>
               );
             })}
           </div>

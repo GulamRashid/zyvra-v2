@@ -15,7 +15,7 @@ export default function QuestionFormatter({ text, language, className = '' }) {
   const rawInput = stripEmbeddedOptions(typeof text === 'string' ? text : String(text || ''));
   // Ensure inline trailing questions after list items always start on a new line
   const rawText = rawInput.replace(
-    /([^\n])\s+((?:How many of the above|Which of the statements|Which of the above|Select the correct|Choose the correct|Find the correct|उपरोक्त में से|नीचे दिए गए)[^\n]*)/gi,
+    /([^\n\s])\s+((?:How many of the above|Which of the statements|Which of the above|Select the correct|Choose the correct|Find the correct|उपरोक्त में से|नीचे दिए गए)[^\n]*)/gi,
     '$1\n\n$2'
   );
 
@@ -112,7 +112,7 @@ export default function QuestionFormatter({ text, language, className = '' }) {
           return <div key={idx} className="h-2" />;
         }
 
-        const match = trimmed.match(/^(\s*(?:\([0-9ivxlcdmIVXLCDM]+\)|[0-9]{1,2}\.|\([A-Za-z]\))\s+)(.+)$/);
+        const match = trimmed.match(/^((?:\([0-9ivxlcdmIVXLCDM]+\)|[0-9]{1,2}\.|\([A-Za-z]\))) +(\S.*)$/);
         if (match) {
           const badge = match[1].trim();
           const statementContent = match[2].trim();

@@ -57,7 +57,7 @@ export async function uploadAsset(file, options = {}) {
   const timestamp = Date.now();
   const randomSuffix = Math.random().toString(36).substring(2, 7);
   const targetName = customFileName || `${sanitizedOriginal}_${timestamp}_${randomSuffix}.${extension}`;
-  const filePath = `${folder.replace(/^\/+|\/+$/g, '')}/${targetName}`;
+  const filePath = `${folder.replace(/^\/+/, '').replace(/\/+$/, '')}/${targetName}`;
 
   // 4. Upload to bucket
   const { error: uploadError } = await supabase.storage

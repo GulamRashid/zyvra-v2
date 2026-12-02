@@ -18,7 +18,7 @@ import { isPyqFolderOrTitle } from '../../lib/syllabusProgress';
 function normalizeSubjectFilterName(raw = '') {
   const cleaned = String(raw || '')
     .replace(/\bIndla\b/gi, 'India')
-    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return cleaned;

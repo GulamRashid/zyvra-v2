@@ -1003,16 +1003,17 @@ export default function IndiaGeoMap() {
           {filteredItems.map((item) => {
             const isSelected = selectedItem?.id === item.id;
             return (
-              <div
+              <button
                 key={item.id}
+                type="button"
                 onClick={() => handleSelect(item)}
-                className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
+                className={`w-full p-3 rounded-xl border text-left cursor-pointer transition-colors ${
                   isSelected
                     ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-950/40 shadow-xs'
                     : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-800/80 hover:border-emerald-400'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <span className="flex items-center justify-between mb-1">
                   <span className="text-xs font-black text-neutral-900 dark:text-white">
                     {isHi ? item.nameHi : item.nameEn}
                   </span>
@@ -1031,16 +1032,16 @@ export default function IndiaGeoMap() {
                       {isHi ? item.typeHi.split(' ')[0] : item.typeEn.split(' ')[0]}
                     </span>
                   )}
-                </div>
+                </span>
 
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                <span className="block text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
                   {item.originHi && (isHi ? `उद्गम: ${item.originHi}` : `Origin: ${item.originEn}`)}
                   {item.rangeHi && (isHi ? `पर्वतमाला: ${item.rangeHi}` : `Range: ${item.rangeEn}`)}
                   {item.connectsHi && (isHi ? `मार्ग: ${item.connectsHi}` : `Route: ${item.connectsEn}`)}
                   {item.keySpeciesHi && (isHi ? `जीव: ${item.keySpeciesHi}` : `Fauna: ${item.keySpeciesEn}`)}
                   {item.mnemonicHi && (isHi ? item.mnemonicHi : item.mnemonicEn)}
-                </div>
-              </div>
+                </span>
+              </button>
             );
           })}
         </div>

@@ -782,30 +782,33 @@ export default function AdminTools() {
                       onDragStart={() => onDragStart(toolIndex)}
                       onDragOver={(e) => onDragOver(e, toolIndex)}
                       onDragEnd={onDragEnd}
-                      onClick={() => setSelectedToolId(tool.id)}
-                      className={`flex items-center justify-between p-2.5 rounded-2xl border transition-colors cursor-pointer ${
+                      className={`flex items-center justify-between p-2.5 rounded-2xl border transition-colors ${
                         isSelected
                           ? 'bg-indigo-50 dark:bg-indigo-600/25 border-indigo-400 dark:border-indigo-500 text-indigo-950 dark:text-white shadow-sm ring-1 ring-indigo-500/30'
                           : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <div className="cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-500 hover:text-amber-500 dark:hover:text-amber-400">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedToolId(tool.id)}
+                        className="flex items-center gap-2 truncate flex-1 text-left cursor-pointer"
+                      >
+                        <span className="cursor-grab active:cursor-grabbing text-slate-400 dark:text-slate-500 hover:text-amber-500 dark:hover:text-amber-400 shrink-0">
                           <GripVertical size={15} />
-                        </div>
+                        </span>
                         <span className="text-lg shrink-0">{tool.iconChar}</span>
-                        <div className="truncate">
-                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                        <span className="truncate block">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
                             <span>{tool.name}</span>
                             {!tool.active && (
                               <span className="text-[9px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-400">
                                 Disabled
                               </span>
                             )}
-                          </div>
-                          <div className="text-[10px] text-slate-400 truncate">{tool.category}</div>
-                        </div>
-                      </div>
+                          </span>
+                          <span className="block text-[10px] text-slate-400 truncate">{tool.category}</span>
+                        </span>
+                      </button>
 
                       <div className="flex items-center gap-2 shrink-0">
                         <span
@@ -893,9 +896,9 @@ export default function AdminTools() {
 
               {/* Access Type Switch */}
               <div>
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
+                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
                   Tool Access Level
-                </label>
+                </span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -938,7 +941,7 @@ export default function AdminTools() {
                 <div className="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="tool-edit-price" className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
                         Price (₹ INR)
                       </label>
                       <span className="text-[10px] text-amber-500 font-bold">Charged at student checkout</span>
@@ -946,6 +949,7 @@ export default function AdminTools() {
                     <div className="relative">
                       <span className="absolute left-3 top-2 text-slate-400 font-bold text-xs">₹</span>
                       <input
+                        id="tool-edit-price"
                         type="number"
                         min="0"
                         step="1"
@@ -976,10 +980,11 @@ export default function AdminTools() {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label htmlFor="tool-edit-validity" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Access Validity (Days)
                     </label>
                     <input
+                      id="tool-edit-validity"
                       type="number"
                       min="1"
                       max="3650"
@@ -1129,12 +1134,13 @@ export default function AdminTools() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="tool-bundle-price" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Combo Bundle Price (₹)
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-2 text-slate-400 font-bold text-xs">₹</span>
                     <input
+                      id="tool-bundle-price"
                       type="number"
                       min="0"
                       value={bundlePrice}
@@ -1145,10 +1151,11 @@ export default function AdminTools() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="tool-bundle-validity" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Combo Validity (Days)
                   </label>
                   <input
+                    id="tool-bundle-validity"
                     type="number"
                     min="1"
                     max="3650"
@@ -1218,12 +1225,13 @@ export default function AdminTools() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="tool-fullpass-price" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Full Pass Price (₹)
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-2 text-slate-400 font-bold text-xs">₹</span>
                     <input
+                      id="tool-fullpass-price"
                       type="number"
                       min="0"
                       value={fullPassPrice}
@@ -1234,10 +1242,11 @@ export default function AdminTools() {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label htmlFor="tool-fullpass-validity" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Pass Validity (Days)
                   </label>
                   <input
+                    id="tool-fullpass-validity"
                     type="number"
                     min="1"
                     max="3650"
@@ -1380,10 +1389,11 @@ export default function AdminTools() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+              <label htmlFor="ai-free-questions" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Free Questions / Day
               </label>
               <input
+                id="ai-free-questions"
                 type="number"
                 min="0"
                 max="100"
@@ -1395,10 +1405,11 @@ export default function AdminTools() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+              <label htmlFor="ai-coins-per-q" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Coins / Extra Question
               </label>
               <input
+                id="ai-coins-per-q"
                 type="number"
                 min="0"
                 max="50"
@@ -1410,10 +1421,11 @@ export default function AdminTools() {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+              <label htmlFor="ai-pass-limit" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Full Pass Daily Limit
               </label>
               <input
+                id="ai-pass-limit"
                 type="number"
                 min="1"
                 max="500"
@@ -1426,11 +1438,12 @@ export default function AdminTools() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+            <label htmlFor="ai-api-key" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
               Google Gemini API Key (Optional Cloud Override)
             </label>
             <div className="relative">
               <input
+                id="ai-api-key"
                 type={showApiKey ? 'text' : 'password'}
                 value={aiConfig?.apiKey || ''}
                 onChange={(e) => setAiConfig((c) => ({ ...c, apiKey: e.target.value.trim() }))}
@@ -1439,6 +1452,7 @@ export default function AdminTools() {
               />
               <button
                 type="button"
+                aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
                 onClick={() => setShowApiKey(!showApiKey)}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200"
               >
@@ -1448,10 +1462,11 @@ export default function AdminTools() {
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+            <label htmlFor="ai-system-prompt" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
               AI Guru Exam Persona & Instructions
             </label>
             <textarea
+              id="ai-system-prompt"
               rows={5}
               value={aiConfig?.systemPrompt || ''}
               onChange={(e) => setAiConfig((c) => ({ ...c, systemPrompt: e.target.value }))}

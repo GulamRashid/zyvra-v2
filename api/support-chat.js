@@ -7,7 +7,8 @@ function getBearerToken(req) {
     req?.headers?.authorization ||
     req?.headers?.Authorization ||
     '';
-  return authorization.trim().match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || null;
+  const trimmed = authorization.trim();
+  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
 }
 
 // AI Bot Knowledge Base & Auto-Responder

@@ -1821,7 +1821,11 @@ export default function QBankManager() {
                   />
                   <span className="sr-only">Select all in chapter</span>
                 </label>
-                <div className="chapter-group-info" onClick={toggleCollapse} style={{ cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  className="chapter-group-info flex-1 text-left bg-transparent border-0 p-0 cursor-pointer"
+                  onClick={toggleCollapse}
+                >
                   <span className="chapter-group-breadcrumb">
                     {group.isUnassigned ? (
                       <span className="lineage-pill unassigned-pill"><AlertTriangle size={12} /> Unassigned Questions</span>
@@ -1829,7 +1833,7 @@ export default function QBankManager() {
                       <span className="lineage-pill"><BookOpen size={12} /> {group.breadcrumb}</span>
                     )}
                   </span>
-                </div>
+                </button>
                 <span className="chapter-group-count">{group.questions.length} question{group.questions.length === 1 ? '' : 's'}</span>
               </div>
 

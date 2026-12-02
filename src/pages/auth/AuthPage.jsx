@@ -24,7 +24,7 @@ import { ensureReferralCode, processReferralAward } from '../../lib/referrals';
 const RESEND_SECONDS = 45;
 
 function isValidEmail(val) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val).trim());
+  return /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/.test(String(val).trim());
 }
 
 function formatAuthError(authError, language) {
