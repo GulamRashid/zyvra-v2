@@ -15,6 +15,7 @@ import {
   extractLocalizedDistractorNote
 } from '../src/lib/tests.js';
 import {
+  confirmsAttemptPaused,
   createMonotonicDeadline,
   formatRemainingTime,
   getRemainingSeconds,
@@ -582,6 +583,14 @@ test('Exam timer normalizes fractional seconds for RPC payloads and display', ()
   assert.equal(normalizeRemainingSeconds(Number.NaN), 0);
   assert.equal(formatRemainingTime(563.707), '00:09:24');
   assert.equal(formatRemainingTime(3661.2), '01:01:02');
+});
+
+test('Pause confirmation requires the matching attempt to be paused on the server', () => {
+  assert.equal(confirmsAttemptPaused({ attempt_id: 'attempt-1', status: 'paused' }, 'attempt-1'), true);
+  assert.equal(confirmsAttemptPaused([{ attempt_id: 'attempt-1', status: 'paused' }], 'attempt-1'), true);
+  assert.equal(confirmsAttemptPaused({ attempt_id: 'attempt-1', status: 'in_progress' }, 'attempt-1'), false);
+  assert.equal(confirmsAttemptPaused({ attempt_id: 'attempt-2', status: 'paused' }, 'attempt-1'), false);
+  assert.equal(confirmsAttemptPaused({ attempt_id: '', status: 'paused' }, ''), false);
 });
 
 test('Exam requests reject with a clear timeout instead of waiting indefinitely', async () => {

@@ -18,6 +18,14 @@ export function normalizeRemainingSeconds(seconds) {
   return Number.isFinite(numericSeconds) ? Math.max(0, Math.ceil(numericSeconds)) : 0;
 }
 
+export function confirmsAttemptPaused(progressData, expectedAttemptId) {
+  const progress = Array.isArray(progressData) ? progressData[0] : progressData;
+  const expectedId = String(expectedAttemptId || '');
+  return Boolean(expectedId)
+    && String(progress?.attempt_id || '') === expectedId
+    && String(progress?.status || '').toLowerCase() === 'paused';
+}
+
 export function formatRemainingTime(seconds) {
   const safeSecs = normalizeRemainingSeconds(seconds);
   const hrs = Math.floor(safeSecs / 3600);

@@ -63,6 +63,7 @@ import {
 } from '../../lib/mistakeReattempt';
 import { installResumePromptBackHandler } from '../../lib/quizNavigation';
 import {
+  confirmsAttemptPaused,
   createMonotonicDeadline,
   formatRemainingTime,
   getMonotonicNow,
@@ -1514,11 +1515,24 @@ export default function LiveQuiz() {
       }
       const remainingAtPause = getRemainingSeconds(deadline);
       setRemaining(remainingAtPause);
-      const syncResult = await saveProgressSnapshot({
+      let syncResult = await saveProgressSnapshot({
         status: 'paused',
         remaining: remainingAtPause,
         currentIndex
       }, 'immediate');
+
+      if (!syncResult?.synced && !syncResult?.offline) {
+        const { data: verificationData, error: verificationError } = await withTimeout(
+          supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
+          PROGRESS_REQUEST_TIMEOUT_MS,
+          'Could not verify whether the pause reached the server.'
+        );
+        if (verificationError) throw verificationError;
+        if (confirmsAttemptPaused(verificationData, attemptId)) {
+          syncResult = { synced: true };
+        }
+      }
+
       if (!syncResult?.synced) {
         throw syncResult?.error || new Error('Could not confirm the paused attempt was saved.');
       }
@@ -1530,7 +1544,9 @@ export default function LiveQuiz() {
       });
     } catch (err) {
       console.error('Error pausing attempt:', err);
-      setPauseError('Could not sync progress to cloud. Your progress is saved locally. You may still exit.');
+      setPauseError(language === 'hi'
+        ? 'क्लाउड पर टेस्ट रोकने की पुष्टि नहीं हो सकी। आपके उत्तर इस डिवाइस पर सुरक्षित हैं; इंटरनेट जाँचकर फिर कोशिश करें।'
+        : 'Could not confirm the pause on the server. Your answers are saved on this device; check your connection and retry.');
       setPausing(false);
     }
   };
