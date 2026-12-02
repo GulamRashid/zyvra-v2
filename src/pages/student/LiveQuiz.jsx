@@ -60,6 +60,7 @@ import {
   getMistakeReattemptDurationSeconds,
   resolveMistakeQuestionIds
 } from '../../lib/mistakeReattempt';
+import { installResumePromptBackHandler } from '../../lib/quizNavigation';
 import {
   createMonotonicDeadline,
   formatRemainingTime,
@@ -668,25 +669,16 @@ export default function LiveQuiz() {
 
     pushResumePromptSentinel();
 
-    const handlePopState = () => {
-      const modals = activeModalsRef.current;
-      if (modals.confirmSubmit) {
-        setConfirmSubmit(false);
-        pushResumePromptSentinel();
-        return;
-      }
-      if (modals.showInstructionsModal) {
-        setShowInstructionsModal(false);
-        pushResumePromptSentinel();
-        return;
-      }
-
-      resumePromptSentinelRef.current = false;
-      navigate(returnTo, { replace: true });
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return installResumePromptBackHandler(window, {
+      getActiveModals: () => activeModalsRef.current,
+      closeConfirmSubmit: () => setConfirmSubmit(false),
+      closeInstructionsModal: () => setShowInstructionsModal(false),
+      restoreResumePromptSentinel: pushResumePromptSentinel,
+      navigateToReturn: () => {
+        resumePromptSentinelRef.current = false;
+        navigate(returnTo, { replace: true });
+      },
+    });
   }, [testPhase, navigate, returnTo]);
 
   // Synchronous state ref for guaranteed persistence across sudden lifecycle events (unload, hide)

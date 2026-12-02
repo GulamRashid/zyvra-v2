@@ -26,6 +26,7 @@ import {
   getMistakeReattemptDurationSeconds,
   resolveMistakeQuestionIds
 } from '../src/lib/mistakeReattempt.js';
+import { installResumePromptBackHandler } from '../src/lib/quizNavigation.js';
 
 test('Mistake reattempt uses only validated missed questions and one minute per question', () => {
   const questions = [
@@ -52,6 +53,55 @@ test('Mistake reattempt rejects empty, malformed, or unavailable question lists 
     /full test was not started/
   );
   assert.throws(() => getMistakeReattemptDurationSeconds(0), /at least one valid question/);
+});
+
+test('Resume prompt captures Android back before route navigation and returns to the saved section', () => {
+  let handler;
+  let useCapture;
+  const actions = [];
+  const windowObject = {
+    addEventListener(type, callback, capture) {
+      assert.equal(type, 'popstate');
+      handler = callback;
+      useCapture = capture;
+    },
+    removeEventListener() {},
+  };
+  const cleanup = installResumePromptBackHandler(windowObject, {
+    getActiveModals: () => ({}),
+    closeConfirmSubmit: () => actions.push('close-submit'),
+    closeInstructionsModal: () => actions.push('close-instructions'),
+    restoreResumePromptSentinel: () => actions.push('restore-sentinel'),
+    navigateToReturn: () => actions.push('navigate-to-tests'),
+  });
+  let stoppedRouterPop = false;
+
+  assert.equal(useCapture, true);
+  handler({ stopImmediatePropagation: () => { stoppedRouterPop = true; } });
+  assert.equal(stoppedRouterPop, true);
+  assert.deepEqual(actions, ['navigate-to-tests']);
+  cleanup();
+});
+
+test('Resume prompt hardware back dismisses an open modal before leaving', () => {
+  let handler;
+  const actions = [];
+  const windowObject = {
+    addEventListener(type, callback) {
+      handler = callback;
+    },
+    removeEventListener() {},
+  };
+  installResumePromptBackHandler(windowObject, {
+    getActiveModals: () => ({ confirmSubmit: true }),
+    closeConfirmSubmit: () => actions.push('close-submit'),
+    closeInstructionsModal: () => actions.push('close-instructions'),
+    restoreResumePromptSentinel: () => actions.push('restore-sentinel'),
+    navigateToReturn: () => actions.push('navigate-to-tests'),
+  });
+
+  handler({ stopImmediatePropagation() {} });
+  assert.deepEqual(actions, ['close-submit', 'restore-sentinel']);
 });
 
 test('Quiz reading theme accepts only supported modes and safely defaults invalid values', () => {
