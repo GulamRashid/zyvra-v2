@@ -528,7 +528,7 @@ export default function ChapterDetail() {
                 </div>
 
                 {accessLoading ? (
-                  <span className="inline-block h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800 animate-pulse" aria-hidden="true" />
+                  <span className="inline-block h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800 opacity-60" aria-hidden="true" />
                 ) : (
                   <span
                     className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
@@ -576,8 +576,8 @@ export default function ChapterDetail() {
             {/* Tab Bar: Gate behind loading skeletons so 0/0/0 never flashes before tests & notes arrive */}
             {testsLoading || resourcesLoading || accessLoading ? (
               <div className="flex items-center gap-2 p-1.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white border dark:border-slate-800 border-slate-200/80">
-                <span className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
-                <span className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                <span className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 opacity-60" />
+                <span className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 opacity-60" />
               </div>
             ) : tabsList.length > 1 && (
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

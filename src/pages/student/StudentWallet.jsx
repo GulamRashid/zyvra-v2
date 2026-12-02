@@ -243,9 +243,9 @@ export default function StudentWallet() {
             <div className="text-[10px] uppercase font-bold text-amber-300 tracking-wider">
               {isHindi ? 'उपलब्ध बैलेंस' : 'Available Balance'}
             </div>
-            <h2 className="text-2xl sm:text-4xl font-black !text-white tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-black !text-white tracking-tight tabular-nums">
               {!walletLoaded ? (
-                <span className="inline-block h-8 w-24 rounded-lg bg-white/15 animate-pulse align-middle" aria-hidden="true" />
+                <span className="inline-block h-8 w-24 rounded-lg bg-white/15 opacity-60 align-middle" aria-hidden="true" />
               ) : (
                 <>
                   {Number(coinBalance || 0).toLocaleString()}{' '}
@@ -266,9 +266,9 @@ export default function StudentWallet() {
             <span className="text-[10px] uppercase font-bold text-slate-300 block">
               {isHindi ? 'कुल अर्जित व समायोजित' : 'Total Earned'}
             </span>
-            <strong className="text-sm font-extrabold text-emerald-400 flex items-center gap-1">
+            <strong className="text-sm font-extrabold text-emerald-400 flex items-center gap-1 tabular-nums">
               {loading || !walletLoaded ? (
-                <span className="inline-block h-4 w-10 rounded bg-emerald-400/20 animate-pulse" aria-hidden="true" />
+                <span className="inline-block h-4 w-10 rounded bg-emerald-400/20 opacity-60" aria-hidden="true" />
               ) : (
                 <><ArrowDownLeft size={13} /> {summary.earned.toLocaleString()}</>
               )}
@@ -279,9 +279,9 @@ export default function StudentWallet() {
             <span className="text-[10px] uppercase font-bold text-slate-300 block">
               {isHindi ? 'कुल खर्च' : 'Total Spent'}
             </span>
-            <strong className="text-sm font-extrabold text-amber-300 flex items-center gap-1">
+            <strong className="text-sm font-extrabold text-amber-300 flex items-center gap-1 tabular-nums">
               {loading || !walletLoaded ? (
-                <span className="inline-block h-4 w-10 rounded bg-amber-300/20 animate-pulse" aria-hidden="true" />
+                <span className="inline-block h-4 w-10 rounded bg-amber-300/20 opacity-60" aria-hidden="true" />
               ) : (
                 <><ArrowUpRight size={13} /> {summary.spent.toLocaleString()}</>
               )}

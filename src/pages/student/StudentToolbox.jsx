@@ -789,7 +789,7 @@ export default function StudentToolbox() {
                           <Icon size={18} />
                         </div>
                         {tool.id === 'mistake-notebook' && dueMistakesCount > 0 && (
-                          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
                         )}
                       </div>
 
@@ -802,8 +802,8 @@ export default function StudentToolbox() {
                     {/* Bottom row: Free/Pro badge + Heart */}
                     <div className="flex items-center justify-between gap-1 mt-auto pt-2">
                       {locked ? (
-                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                          🔒 ₹{getToolConfig(tool).price ?? 49}
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
+                          <LockKeyhole size={10} /> ₹{getToolConfig(tool).price ?? 49}
                         </span>
                       ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
                         <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">

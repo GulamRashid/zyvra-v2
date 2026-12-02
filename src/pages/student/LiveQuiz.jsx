@@ -2479,6 +2479,18 @@ export default function LiveQuiz() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, submitting, submitFailed, paletteOpen, currentIndex, questions, test?.solution_mode, question, answer, clearResponse, toggleReview, goTo]);
 
+  useEffect(() => {
+    if (!confirmSubmit && !showPauseModal && !showInstructionsModal) return undefined;
+    const handleModalEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      if (showPauseModal && !pausing) setShowPauseModal(false);
+      else if (confirmSubmit && !submitting) setConfirmSubmit(false);
+      else if (showInstructionsModal) setShowInstructionsModal(false);
+    };
+    window.addEventListener('keydown', handleModalEscape);
+    return () => window.removeEventListener('keydown', handleModalEscape);
+  }, [confirmSubmit, showPauseModal, showInstructionsModal, pausing, submitting]);
+
   // Loading Screen
   if (loading) {
     return (
@@ -2828,8 +2840,16 @@ export default function LiveQuiz() {
 
         {/* Modal: Instructions */}
         {showInstructionsModal && (
-          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="instructions-modal-title">
-            <section className="instructions-modal">
+          <div
+            className="modal-backdrop overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="instructions-modal-title"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setShowInstructionsModal(false);
+            }}
+          >
+            <section className="instructions-modal overscroll-contain">
               <div className="instructions-modal-header">
                 <div className="flex items-center gap-2">
                   <Info className="text-accent" size={20} />
@@ -2855,8 +2875,14 @@ export default function LiveQuiz() {
 
         {/* Modal: Confirm Submit */}
         {confirmSubmit && (
-          <div className="modal-backdrop">
-            <section className="confirm-modal max-w-lg" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title-resume">
+          <div
+            className="modal-backdrop overscroll-contain"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !submitting) setConfirmSubmit(false);
+            }}
+          >
+            <section className="confirm-modal max-w-lg overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title-resume">
               <button
                 type="button"
                 className="modal-close"
@@ -3246,7 +3272,7 @@ export default function LiveQuiz() {
 
         {/* ROW 2: Question Counter on Left | Countdown Timer on Right */}
         <div className="quiz-header-sub-bar">
-          <div className="quiz-question-counter">
+          <div className="quiz-question-counter tabular-nums">
             <span className="counter-label">Question</span>
             <strong className="counter-current">{currentIndex + 1}</strong>
             <span className="counter-divider">of</span>
@@ -3257,9 +3283,9 @@ export default function LiveQuiz() {
             <div
               className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-colors ${
                 remaining < 60
-                  ? 'timer-danger bg-rose-500/25 text-rose-500 dark:text-rose-400 border border-rose-500 animate-pulse'
+                  ? 'timer-danger bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500 ring-1 ring-rose-500/35'
                   : remaining <= 300
-                  ? 'timer-warning bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500'
+                  ? 'timer-warning bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
               }`}
               aria-live="polite"
@@ -4118,8 +4144,16 @@ export default function LiveQuiz() {
 
       {/* Modal: Pause / Exit Modal */}
       {showPauseModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-modal-title">
-          <section className="pause-modal">
+        <div
+          className="modal-backdrop overscroll-contain"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pause-modal-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !pausing) setShowPauseModal(false);
+          }}
+        >
+          <section className="pause-modal overscroll-contain">
             <button className="modal-close" onClick={() => setShowPauseModal(false)} aria-label={language === 'hi' ? 'बंद करें' : 'Close pause modal'}>
               <X size={18} />
             </button>
@@ -4193,8 +4227,16 @@ export default function LiveQuiz() {
 
       {/* Modal: In-Test Instructions Modal */}
       {showInstructionsModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="in-test-instructions-title">
-          <section className="instructions-modal">
+        <div
+          className="modal-backdrop overscroll-contain"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="in-test-instructions-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowInstructionsModal(false);
+          }}
+        >
+          <section className="instructions-modal overscroll-contain">
             <div className="instructions-modal-header">
               <div className="flex items-center gap-2">
                 <Info className="text-accent" size={20} />
@@ -4220,8 +4262,14 @@ export default function LiveQuiz() {
 
       {/* Modal: Final Submit Confirmation */}
       {confirmSubmit && (
-        <div className="modal-backdrop">
-          <section className="confirm-modal max-w-lg" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+        <div
+          className="modal-backdrop overscroll-contain"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !submitting) setConfirmSubmit(false);
+          }}
+        >
+          <section className="confirm-modal max-w-lg overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
             <button
               type="button"
               className="modal-close"

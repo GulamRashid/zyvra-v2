@@ -282,6 +282,15 @@ export default function StudentHome() {
     }));
   }, [exams, chapters]);
 
+  useEffect(() => {
+    if (!inviteModalOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setInviteModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [inviteModalOpen]);
+
   const shouldShowOnboarding = Boolean(
     user && !guest && profile &&
     (profile.onboarding_completed === false || profile.onboarding_completed === null)
@@ -320,15 +329,15 @@ export default function StudentHome() {
             </div>
             <div>
               {statsLoading ? (
-                <div className="h-3.5 w-12 rounded bg-orange-500/20 animate-pulse" aria-hidden="true" />
+                <div className="h-3.5 w-12 rounded bg-orange-500/20 opacity-60" aria-hidden="true" />
               ) : (
-                <div className="text-xs font-black dark:text-orange-400 text-orange-600 leading-none">
+                <div className="text-xs font-black tabular-nums dark:text-orange-400 text-orange-600 leading-none">
                   {profileError && !streak ? '—' : streak}{' '}{language === 'hi' ? 'दिन' : (streak === 1 ? 'Day' : 'Days')}
                 </div>
               )}
               <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
                 {streakData?.isActiveToday
-                  ? (language === 'hi' ? '✓ आज पूर्ण' : 'active')
+                  ? (language === 'hi' ? 'आज पूर्ण' : 'active')
                   : (language === 'hi' ? 'अध्ययन स्ट्रीक' : 'Streak')}
               </div>
             </div>
@@ -349,15 +358,15 @@ export default function StudentHome() {
                   fill="none"
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[8px] font-black dark:text-amber-400 text-amber-600">
+              <span className="absolute inset-0 flex items-center justify-center text-[8px] font-black tabular-nums dark:text-amber-400 text-amber-600">
                 {statsLoading ? '·' : profileError ? '0' : `${goalPercent}%`}
               </span>
             </div>
             <div>
               {statsLoading ? (
-                <div className="h-3.5 w-12 rounded bg-slate-300 dark:bg-slate-700 animate-pulse" aria-hidden="true" />
+                <div className="h-3.5 w-12 rounded bg-slate-300 dark:bg-slate-700 opacity-60" aria-hidden="true" />
               ) : (
-                <div className="text-xs font-black dark:text-white text-slate-900 leading-none">
+                <div className="text-xs font-black tabular-nums dark:text-white text-slate-900 leading-none">
                   {profileError ? '—' : todayQuestionsSolved} / {dailyTarget}
                 </div>
               )}
@@ -745,9 +754,9 @@ export default function StudentHome() {
         </div>
 
         {dashboardLoading ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[90px] animate-pulse">
-            <div className="h-4 w-1/2 rounded bg-indigo-500/10" />
-            <div className="mt-2.5 h-3 w-1/3 rounded bg-indigo-500/10" />
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[90px] opacity-75">
+            <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-700/50" />
+            <div className="mt-2.5 h-3 w-1/3 rounded bg-slate-200/80 dark:bg-slate-700/40" />
           </div>
         ) : recommendation ? (
           <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-colors">
@@ -869,12 +878,24 @@ export default function StudentHome() {
 
       {/* Referral Share Modal */}
       {inviteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-6 rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-700/60 border-slate-300 relative shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setInviteModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share and earn referral coins"
+            className="w-full max-w-md p-6 rounded-3xl dark:bg-[#0B1120] bg-white border dark:border-slate-700/60 border-slate-300 relative shadow-2xl overscroll-contain"
+          >
             <button
               type="button"
               onClick={() => setInviteModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white dark:hover:bg-slate-800 hover:bg-slate-100 transition-colors z-10"
+              aria-label="Close invite modal"
+              className="absolute top-3 right-3 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white dark:hover:bg-slate-800 hover:bg-slate-100 transition-colors z-10"
             >
               <X size={18} />
             </button>

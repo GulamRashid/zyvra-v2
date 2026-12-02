@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, BarChart3, Bell, Bookmark, Check, CheckCircle2, ChevronRight,
-  Clock, Coins, Copy, Crown, Edit3, FileText, Flame,
+  Clock, Coins, Copy, Crown, Edit3, FileText, Flame, Gift,
   HelpCircle, KeyRound, LogOut, Mail, MessageCircle, Phone,
   Send, Share2, Smartphone, Target, Upload, Users,
-  X
+  X, Zap
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import MountainSunsetAura from '../../components/common/MountainSunsetAura';
@@ -75,8 +75,22 @@ export default function StudentProfile() {
   const [passwordFeedback, setPasswordFeedback] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [deviceActionBusy, setDeviceActionBusy] = useState(false);
+  const [confirmDeviceSignOut, setConfirmDeviceSignOut] = useState(false);
   const [deviceFeedback, setDeviceFeedback] = useState('');
   const [deviceError, setDeviceError] = useState('');
+
+  useEffect(() => {
+    if (!editProfileOpen && !goalsModalOpen && !inviteModalOpen && !supportModalOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      if (supportModalOpen) setSupportModalOpen(false);
+      else if (inviteModalOpen) setInviteModalOpen(false);
+      else if (goalsModalOpen) setGoalsModalOpen(false);
+      else if (editProfileOpen) setEditProfileOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editProfileOpen, goalsModalOpen, inviteModalOpen, supportModalOpen]);
 
   // Referral copy feedback & live reward settings
   const [copiedCode, setCopiedCode] = useState(false);
@@ -162,14 +176,13 @@ export default function StudentProfile() {
   // Sign out other devices
   const signOutOtherDevices = async () => {
     if (!supabase || deviceActionBusy) return;
-    const confirmed = window.confirm('This will sign out this account on every other device. This device will stay signed in. Continue?');
-    if (!confirmed) return;
     setDeviceActionBusy(true);
     setDeviceFeedback('');
     setDeviceError('');
     try {
       const { error } = await supabase.auth.signOut({ scope: 'others' });
       if (error) throw error;
+      setConfirmDeviceSignOut(false);
       setDeviceFeedback('You have been signed out on other devices. You can use this account on up to two devices.');
     } catch (error) {
       setDeviceError(error.message || 'Could not sign out the other devices. Please try again.');
@@ -482,13 +495,13 @@ export default function StudentProfile() {
                   navigate('/', { replace: true });
                 }
               }}
-              className="w-9 h-9 rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm active:scale-95"
               aria-label="Go Back"
             >
               <ArrowLeft size={18} />
             </button>
             <div className="flex items-center gap-2">
-              <span className="text-amber-400 font-extrabold text-xl leading-none">⚡</span>
+              <Zap size={18} className="text-amber-500 dark:text-amber-400 shrink-0" />
               <div>
                 <span className="dark:text-white text-slate-900 font-black tracking-wider text-base">Zyvra</span>
                 <span className="dark:text-indigo-400 text-indigo-600 text-[10px] block -mt-0.5 font-bold uppercase tracking-wider">
@@ -723,12 +736,12 @@ export default function StudentProfile() {
 
           <div className="text-right shrink-0">
             {accessStatus === 'loading' ? (
-              <span className="inline-block w-16 h-8 rounded-full dark:bg-slate-700 bg-slate-200 animate-pulse" />
+              <span className="inline-block w-16 h-8 rounded-full dark:bg-slate-700 bg-slate-200 opacity-60" />
             ) : accessStatus === 'error' ? (
               <button
                 type="button"
                 onClick={() => refreshAccount?.().catch(() => {})}
-                className="px-3 py-1.5 rounded-xl border border-rose-300 text-xs font-bold text-rose-600 dark:border-rose-500/40 dark:text-rose-300"
+                className="min-h-[44px] px-3 py-1.5 rounded-xl border border-rose-300 text-xs font-bold text-rose-600 dark:border-rose-500/40 dark:text-rose-300"
               >
                 {isHindi ? 'पुनः प्रयास' : 'Retry'}
               </button>
@@ -746,7 +759,7 @@ export default function StudentProfile() {
             ) : (
               <Link
                 to="/purchases"
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-md inline-flex items-center gap-1 active:scale-95 transition-colors"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs shadow-sm inline-flex items-center gap-1 active:scale-95 transition-colors"
               >
                 <span>{isHindi ? 'पास लें' : 'Get Pass'}</span>
                 <ChevronRight size={14} />
@@ -779,9 +792,9 @@ export default function StudentProfile() {
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
                 <Flame size={16} className={streakDays > 0 ? 'fill-orange-500' : 'text-slate-400'} />
               </div>
-              <div className="text-base sm:text-xl font-black dark:text-orange-400 text-orange-600 tracking-tight">
+              <div className="text-base sm:text-xl font-black tabular-nums dark:text-orange-400 text-orange-600 tracking-tight">
                 {statsLoading ? (
-                  <span className="inline-block h-5 w-12 rounded bg-orange-500/20 animate-pulse" aria-hidden="true" />
+                  <span className="inline-block h-5 w-12 rounded bg-orange-500/20 opacity-60" aria-hidden="true" />
                 ) : (
                   <span>{formatDays(streakDays, language)}</span>
                 )}
@@ -789,9 +802,9 @@ export default function StudentProfile() {
               <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 flex items-center gap-1">
                 <span>{isHindi ? 'स्ट्रीक' : 'Streak'}</span>
                 {streakData?.isActiveToday ? (
-                  <span className="text-emerald-500 font-black">✓</span>
+                  <Check size={10} className="text-emerald-500 shrink-0" />
                 ) : streakData?.streakAtRisk ? (
-                  <span className="text-amber-500 font-black">⚡</span>
+                  <Zap size={10} className="text-amber-500 shrink-0" />
                 ) : null}
               </div>
             </button>
@@ -827,9 +840,9 @@ export default function StudentProfile() {
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center mb-1.5">
                 <FileText size={16} />
               </div>
-              <div className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
+              <div className="text-base sm:text-xl font-black tabular-nums dark:text-white text-slate-900 tracking-tight">
                 {statsLoading ? (
-                  <span className="inline-block h-5 w-8 rounded bg-slate-300 dark:bg-slate-700 animate-pulse" aria-hidden="true" />
+                  <span className="inline-block h-5 w-8 rounded bg-slate-300 dark:bg-slate-700 opacity-60" aria-hidden="true" />
                 ) : (
                   testsAttemptedCount
                 )}
@@ -844,9 +857,9 @@ export default function StudentProfile() {
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
                 <CheckCircle2 size={16} />
               </div>
-              <div className="text-base sm:text-xl font-black dark:text-emerald-400 text-emerald-600 tracking-tight">
+              <div className="text-base sm:text-xl font-black tabular-nums dark:text-emerald-400 text-emerald-600 tracking-tight">
                 {statsLoading ? (
-                  <span className="inline-block h-5 w-10 rounded bg-emerald-500/20 animate-pulse" aria-hidden="true" />
+                  <span className="inline-block h-5 w-10 rounded bg-emerald-500/20 opacity-60" aria-hidden="true" />
                 ) : (
                   `${accuracyPercent}%`
                 )}
@@ -884,10 +897,10 @@ export default function StudentProfile() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-semibold text-xs tabular-nums">
-                <span>🪙</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-semibold text-xs tabular-nums">
+                <Coins size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
                 {!walletLoaded ? (
-                  <span className="inline-block h-3.5 w-8 rounded bg-amber-500/25 animate-pulse" aria-hidden="true" />
+                  <span className="inline-block h-3.5 w-8 rounded bg-amber-500/25 opacity-60" aria-hidden="true" />
                 ) : (
                   <span>{formatCoins(coinBalance || 0, language)}</span>
                 )}
@@ -1075,7 +1088,7 @@ export default function StudentProfile() {
                   </div>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
                     {referralSettingsLoading ? (
-                      <span className="inline-block h-3 w-48 rounded bg-slate-200 dark:bg-slate-700 animate-pulse align-middle" aria-hidden="true" />
+                      <span className="inline-block h-3 w-48 rounded bg-slate-200 dark:bg-slate-700 opacity-60 align-middle" aria-hidden="true" />
                     ) : isHindi ? (
                       `दोस्तों को जोड़ें और हर सफल रेफरल पर ${formatCoins(referralSettings?.referrerCoins ?? 0, 'hi')} पाएं`
                     ) : (
@@ -1180,7 +1193,7 @@ export default function StudentProfile() {
                           <button
                             type="button"
                             onClick={() => setPasswordPanelOpen(false)}
-                            className="px-3 py-2 text-xs font-bold text-slate-400 hover:text-slate-200"
+                            className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                           >
                             Cancel
                           </button>
@@ -1252,7 +1265,7 @@ export default function StudentProfile() {
                             type="button"
                             onClick={requestPasswordOtp}
                             disabled={passwordBusy}
-                            className="px-3 py-2 text-xs font-bold text-slate-400 hover:text-slate-200"
+                            className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                           >
                             Resend Code
                           </button>
@@ -1308,14 +1321,35 @@ export default function StudentProfile() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={signOutOtherDevices}
-                  disabled={deviceActionBusy}
-                  className="px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 hover:border-rose-400 text-xs font-bold dark:text-slate-300 text-slate-700 hover:text-rose-500 shrink-0 transition-colors active:scale-95 disabled:opacity-50"
-                >
-                  {deviceActionBusy ? (isHindi ? 'हटा रहे हैं...' : 'Signing out...') : (isHindi ? 'अन्य डिवाइस हटाएँ' : 'Sign out others')}
-                </button>
+                {confirmDeviceSignOut ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeviceSignOut(false)}
+                      disabled={deviceActionBusy}
+                      className="min-h-[44px] px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-300 text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                      {isHindi ? 'रद्द करें' : 'Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={signOutOtherDevices}
+                      disabled={deviceActionBusy}
+                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                    >
+                      {deviceActionBusy ? (isHindi ? 'हटा रहे हैं...' : 'Signing out...') : (isHindi ? 'पुष्टि करें' : 'Confirm')}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeviceSignOut(true)}
+                    disabled={deviceActionBusy}
+                    className="min-h-[44px] px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 hover:border-rose-400 text-xs font-bold dark:text-slate-300 text-slate-700 hover:text-rose-600 dark:hover:text-rose-400 shrink-0 transition-colors active:scale-95 disabled:opacity-50"
+                  >
+                    {isHindi ? 'अन्य डिवाइस हटाएँ' : 'Sign out others'}
+                  </button>
+                )}
               </div>
             )}
 
@@ -1350,8 +1384,8 @@ export default function StudentProfile() {
                     <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                       {isHindi ? 'सहायता डेस्क और AI चैट' : 'Help Desk & AI Support Chat'}
                     </span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 shrink-0">
-                      ⚡ {isHindi ? '24×7 सक्रिय' : '24×7 Active'}
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
+                      {isHindi ? '24×7 सक्रिय' : '24×7 Active'}
                     </span>
                   </div>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
@@ -1406,17 +1440,29 @@ export default function StudentProfile() {
 
       {/* MODAL 1: Edit Profile Modal (Name, Phone, Photo & Target Exams) */}
       {editProfileOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl my-8">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-4 overflow-y-auto"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setEditProfileOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-edit-modal-title"
+            className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl my-8 overscroll-contain"
+          >
             <div className="flex items-center justify-between pb-2 border-b dark:border-slate-800 border-slate-200">
-              <h3 className="text-base font-black flex items-center gap-2">
+              <h3 id="profile-edit-modal-title" className="text-base font-bold flex items-center gap-2">
                 <Edit3 size={18} className="text-amber-500" />
                 <span>Edit Student Profile</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setEditProfileOpen(false)}
-                className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
+                aria-label="Close edit profile"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               >
                 <X size={16} />
               </button>
@@ -1435,7 +1481,7 @@ export default function StudentProfile() {
                   Profile Photo (प्रोफ़ाइल फोटो)
                 </span>
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                     {avatarUrl ? (
                       <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
@@ -1567,17 +1613,29 @@ export default function StudentProfile() {
 
       {/* MODAL 2: Goals & Target Exam Modal */}
       {goalsModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl my-8">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-4 overflow-y-auto"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setGoalsModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-goals-modal-title"
+            className="w-full max-w-md p-5 sm:p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl my-8 overscroll-contain"
+          >
             <div className="flex items-center justify-between pb-2 border-b dark:border-slate-800 border-slate-200">
-              <h3 className="text-base font-black flex items-center gap-2">
+              <h3 id="profile-goals-modal-title" className="text-base font-bold flex items-center gap-2">
                 <Target size={18} className="text-amber-500" />
                 <span>My Exam Goals & Daily Target</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setGoalsModalOpen(false)}
-                className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
+                aria-label="Close exam goals"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               >
                 <X size={16} />
               </button>
@@ -1673,29 +1731,41 @@ export default function StudentProfile() {
 
       {/* MODAL 3: Invite Friends Modal */}
       {inviteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setInviteModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-invite-modal-title"
+            className="w-full max-w-md p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl overscroll-contain"
+          >
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-amber-400/20 text-amber-500 border border-amber-400/30 flex items-center justify-center text-xl">
-                🎁
+              <div className="w-10 h-10 rounded-2xl bg-amber-400/20 text-amber-600 dark:text-amber-400 border border-amber-400/30 flex items-center justify-center">
+                <Gift size={20} />
               </div>
               <button
                 type="button"
                 onClick={() => setInviteModalOpen(false)}
-                className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
+                aria-label="Close invite modal"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               >
                 <X size={16} />
               </button>
             </div>
 
             <div>
-              <h3 className="text-base font-black">
+              <h3 id="profile-invite-modal-title" className="text-base font-bold">
                 {isHindi ? 'दोस्तों को आमंत्रित करें और कॉइन्स कमाएँ' : 'Invite Friends & Earn Free Coins'}
               </h3>
               {referralSettingsLoading ? (
                 <div className="mt-1.5 space-y-1.5">
-                  <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
+                  <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-slate-700 opacity-60" />
+                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-700 opacity-60" />
                 </div>
               ) : (
                 <p className="text-xs dark:text-slate-400 text-slate-600 mt-1">
@@ -1800,17 +1870,29 @@ export default function StudentProfile() {
 
       {/* MODAL 4: 24x7 Help & Support Modal */}
       {supportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overscroll-contain flex items-center justify-center p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSupportModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-support-modal-title"
+            className="w-full max-w-sm p-6 rounded-3xl dark:bg-[#0f172a] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 space-y-4 shadow-2xl overscroll-contain"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black flex items-center gap-2">
+              <h3 id="profile-support-modal-title" className="text-base font-bold flex items-center gap-2">
                 <HelpCircle size={18} className="text-amber-500" />
                 <span>24×7 Student Help & Support</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setSupportModalOpen(false)}
-                className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors"
+                aria-label="Close help and support"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
               >
                 <X size={16} />
               </button>
@@ -1830,7 +1912,7 @@ export default function StudentProfile() {
                     window.dispatchEvent(new window.CustomEvent('zyvra:open-support-chat'));
                   }
                 }}
-                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-colors active:scale-95"
+                className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-95"
               >
                 <MessageCircle size={17} />
                 <span>Start Live Chat</span>

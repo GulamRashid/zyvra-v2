@@ -105,14 +105,14 @@ export default function StudentActivityPages({ type }) {
   const Icon = config.icon;
 
   return (
-    <div className="max-w-4xl mx-auto p-3.5 sm:p-6 space-y-4">
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6">
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="eyebrow">YOUR LEARNING SPACE</div>
           <h1 className="text-2xl sm:text-3xl font-black text-[var(--text)]">{config.title}</h1>
           <p className="text-sm text-[var(--muted)]">{config.subtitle}</p>
         </div>
-        <button type="button" className="icon-button" onClick={load} disabled={loading} aria-label="Refresh">
+        <button type="button" className="icon-button min-w-[44px] min-h-[44px]" onClick={load} disabled={loading} aria-label="Refresh">
           <RefreshCw size={18} className={loading ? 'spin' : ''} />
         </button>
       </header>
@@ -122,7 +122,7 @@ export default function StudentActivityPages({ type }) {
           <Icon size={28} className="mx-auto text-indigo-400" />
           <h2 className="font-bold text-[var(--text)]">{type === 'notifications' ? 'You are all caught up' : 'Nothing here yet'}</h2>
           <p className="text-sm text-[var(--muted)]">{type === 'bookmarks' ? 'Save a result from its review page to find it here.' : type === 'purchases' ? 'Your successful purchases will appear here.' : 'New announcements will appear here.'}</p>
-          {type === 'bookmarks' && <Link className="button button-primary inline-flex mt-2" to="/tests">Explore tests</Link>}
+          {type === 'bookmarks' && <Link className="button button-primary min-h-[44px] inline-flex mt-2" to="/tests">Explore tests</Link>}
         </section>
       ) : (
         <div className="space-y-3">
@@ -131,7 +131,7 @@ export default function StudentActivityPages({ type }) {
             if (type === 'bookmarks') return (
               <article key={id} className="panel-card p-4 sm:p-5 rounded-2xl flex items-center justify-between gap-3">
                 <div className="min-w-0"><h2 className="font-bold text-[var(--text)] truncate">{item.title || 'Saved test result'}</h2><p className="text-xs text-[var(--muted)]">Saved {item.savedAt ? new Date(item.savedAt).toLocaleDateString() : ''}</p></div>
-                <div className="flex items-center gap-2 shrink-0"><Link className="button button-outline min-h-10" to={item.kind === 'content' ? `/chapter/${item.chapter_id}` : `/quiz/result/${item.attemptId || item.id}`} aria-label={item.kind === 'content' ? 'Open saved chapter' : 'Open saved result'}><ExternalLink size={16} /></Link><button className="icon-button" onClick={() => removeBookmark(item)} aria-label="Remove bookmark"><Trash2 size={16} /></button></div>
+                <div className="flex items-center gap-2 shrink-0"><Link className="button button-outline min-w-[44px] min-h-[44px]" to={item.kind === 'content' ? `/chapter/${item.chapter_id}` : `/quiz/result/${item.attemptId || item.id}`} aria-label={item.kind === 'content' ? 'Open saved chapter' : 'Open saved result'}><ExternalLink size={16} /></Link><button type="button" className="icon-button min-w-[44px] min-h-[44px]" onClick={() => removeBookmark(item)} aria-label="Remove bookmark"><Trash2 size={16} /></button></div>
               </article>
             );
             if (type === 'purchases') {
