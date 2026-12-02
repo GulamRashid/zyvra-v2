@@ -261,7 +261,12 @@ export default function StudentToolbox() {
       } else {
           setBookmarks(bookmarkResult.data || []);
       }
-      const toolboxSetting = (settingsResult.data || []).find((item) => item?.setting_key === 'study_toolbox_config' || item?.key === 'study_toolbox_config');
+      const sortedSettings = [...(settingsResult.data || [])].sort((a, b) => {
+        const ta = a?.updated_at ? Date.parse(a.updated_at) : 0;
+        const tb = b?.updated_at ? Date.parse(b.updated_at) : 0;
+        return tb - ta;
+      });
+      const toolboxSetting = sortedSettings.find((item) => item?.setting_key === 'study_toolbox_config' || item?.key === 'study_toolbox_config');
       const rawTools = toolboxSetting?.setting_value ?? toolboxSetting?.value;
       const configuredTools = typeof rawTools === 'string' ? JSON.parse(rawTools) : rawTools;
       if (Array.isArray(configuredTools)) {
@@ -272,7 +277,7 @@ export default function StudentToolbox() {
           return visibility;
         }, { ...current }));
       }
-      const pricingSetting = (settingsResult.data || []).find((item) => item?.setting_key === 'toolbox_pricing' || item?.key === 'toolbox_pricing');
+      const pricingSetting = sortedSettings.find((item) => item?.setting_key === 'toolbox_pricing' || item?.key === 'toolbox_pricing');
       const rawPricing = pricingSetting?.setting_value ?? pricingSetting?.value;
       const parsedPricing = typeof rawPricing === 'string' ? JSON.parse(rawPricing) : rawPricing;
       const savedToolPricing = parsedPricing?.tools && typeof parsedPricing.tools === 'object' ? parsedPricing.tools : {};

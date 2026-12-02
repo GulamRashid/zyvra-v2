@@ -230,9 +230,9 @@ export default function AdminTools() {
     setLoading(true);
     try {
       const [{ data: toolsRows, error: toolsError }, { data: pricingRows }, { data: passRows }, { data: examsData, error: examsError }] = await Promise.all([
-        supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false }).limit(1),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false }).limit(1),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false }).limit(1),
+        supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
+        supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
+        supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
         supabase.from('exams').select('id,title,status,access_mode,pricing_mode,price').order('display_order', { ascending: true })
       ]);
       const data = toolsRows?.[0] || null;
@@ -399,44 +399,62 @@ export default function AdminTools() {
           };
         });
 
-        const now = new Date().toISOString();
-        const saveSettingRow = async (settingKey, payload) => {
-          const { data: existingRows, error: lookupErr } = await supabase
-            .from('platform_settings')
-            .select('setting_key, key')
-            .or(`setting_key.eq.${settingKey},key.eq.${settingKey}`)
-            .limit(1);
-
-          if (!lookupErr && existingRows?.[0]?.setting_key) {
-            const updateRes = await supabase
-              .from('platform_settings')
-              .update({
-                setting_value: payload,
-                value: payload,
-                updated_at: now
+        let savedViaApi = false;
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData?.session?.access_token;
+          if (token) {
+            const apiRes = await fetch('/api/save-toolbox-settings', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                study_toolbox_config: dbPayload,
+                toolbox_pricing: nextPricing
               })
-              .eq('setting_key', existingRows[0].setting_key)
-              .select('setting_key');
-            if (updateRes.error) return updateRes;
-            if (!updateRes.data || updateRes.data.length === 0) {
-              return { error: new Error(`Permission denied or row locked when updating "${settingKey}". Verify your admin role in Supabase profiles.`) };
+            });
+            if (apiRes.ok) {
+              savedViaApi = true;
+            } else if (apiRes.status !== 404) {
+              const errJson = await apiRes.json().catch(() => ({}));
+              throw new Error(errJson.error || `Server save failed (${apiRes.status})`);
             }
-            return updateRes;
           }
+        } catch (apiErr) {
+          if (apiErr?.message && !/fetch|network/i.test(apiErr.message)) {
+            throw apiErr;
+          }
+        }
 
-          const firstTry = await supabase
-            .from('platform_settings')
-            .upsert({
-              setting_key: settingKey,
-              key: settingKey,
-              setting_value: payload,
-              value: payload,
-              updated_at: now
-            }, { onConflict: 'setting_key' })
-            .select('setting_key');
+        if (!savedViaApi) {
+          const now = new Date().toISOString();
+          const saveSettingRow = async (settingKey, payload) => {
+            const { data: existingRows, error: lookupErr } = await supabase
+              .from('platform_settings')
+              .select('setting_key, key')
+              .or(`setting_key.eq.${settingKey},key.eq.${settingKey}`)
+              .limit(1);
 
-          if (firstTry.error) {
-            return supabase
+            if (!lookupErr && existingRows?.[0]?.setting_key) {
+              const updateRes = await supabase
+                .from('platform_settings')
+                .update({
+                  setting_value: payload,
+                  value: payload,
+                  updated_at: now
+                })
+                .eq('setting_key', existingRows[0].setting_key)
+                .select('setting_key');
+              if (updateRes.error) return updateRes;
+              if (!updateRes.data || updateRes.data.length === 0) {
+                return { error: new Error(`Permission denied or row locked when updating "${settingKey}". Verify your admin role in Supabase profiles.`) };
+              }
+              return updateRes;
+            }
+
+            const firstTry = await supabase
               .from('platform_settings')
               .upsert({
                 setting_key: settingKey,
@@ -444,19 +462,32 @@ export default function AdminTools() {
                 setting_value: payload,
                 value: payload,
                 updated_at: now
-              }, { onConflict: 'key' })
+              }, { onConflict: 'setting_key' })
               .select('setting_key');
-          }
-          return firstTry;
-        };
 
-        const [{ error: cfgError }, pricingResult] = await Promise.all([
-          saveSettingRow('study_toolbox_config', dbPayload),
-          saveSettingRow('toolbox_pricing', nextPricing)
-        ]);
+            if (firstTry.error) {
+              return supabase
+                .from('platform_settings')
+                .upsert({
+                  setting_key: settingKey,
+                  key: settingKey,
+                  setting_value: payload,
+                  value: payload,
+                  updated_at: now
+                }, { onConflict: 'key' })
+                .select('setting_key');
+            }
+            return firstTry;
+          };
 
-        if (cfgError) throw cfgError;
-        if (pricingResult.error) throw pricingResult.error;
+          const [{ error: cfgError }, pricingResult] = await Promise.all([
+            saveSettingRow('study_toolbox_config', dbPayload),
+            saveSettingRow('toolbox_pricing', nextPricing)
+          ]);
+
+          if (cfgError) throw cfgError;
+          if (pricingResult.error) throw pricingResult.error;
+        }
 
         setToolboxPricing(nextPricing);
         setStatusMessage({ text: 'Toolbox settings saved to cloud database successfully!', type: 'success' });
