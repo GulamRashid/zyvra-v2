@@ -401,28 +401,54 @@ export default function AdminTools() {
 
         const now = new Date().toISOString();
         const saveSettingRow = async (settingKey, payload) => {
-          const { data: existingRows } = await supabase
+          const { data: existingRows, error: lookupErr } = await supabase
             .from('platform_settings')
-            .select('id')
+            .select('setting_key, key')
             .or(`setting_key.eq.${settingKey},key.eq.${settingKey}`)
             .limit(1);
-          const existingId = existingRows?.[0]?.id;
-          if (existingId) {
-            return supabase.from('platform_settings').update({
+
+          if (!lookupErr && existingRows?.[0]?.setting_key) {
+            const updateRes = await supabase
+              .from('platform_settings')
+              .update({
+                key: settingKey,
+                setting_value: payload,
+                value: payload,
+                updated_at: now
+              })
+              .eq('setting_key', existingRows[0].setting_key)
+              .select('setting_key');
+            if (updateRes.error) return updateRes;
+            if (!updateRes.data || updateRes.data.length === 0) {
+              return { error: new Error(`Permission denied or row locked when updating "${settingKey}". Verify your admin role in Supabase profiles.`) };
+            }
+            return updateRes;
+          }
+
+          const firstTry = await supabase
+            .from('platform_settings')
+            .upsert({
               setting_key: settingKey,
               key: settingKey,
               setting_value: payload,
               value: payload,
               updated_at: now
-            }).eq('id', existingId);
+            }, { onConflict: 'setting_key' })
+            .select('setting_key');
+
+          if (firstTry.error) {
+            return supabase
+              .from('platform_settings')
+              .upsert({
+                setting_key: settingKey,
+                key: settingKey,
+                setting_value: payload,
+                value: payload,
+                updated_at: now
+              }, { onConflict: 'key' })
+              .select('setting_key');
           }
-          return supabase.from('platform_settings').insert({
-            setting_key: settingKey,
-            key: settingKey,
-            setting_value: payload,
-            value: payload,
-            updated_at: now
-          });
+          return firstTry;
         };
 
         const [{ error: cfgError }, pricingResult] = await Promise.all([
@@ -1194,6 +1220,16 @@ export default function AdminTools() {
 
             {/* PROMINENT SAVE ACTION FOR THIS TOOL */}
             <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
+              {statusMessage.text && (
+                <div className={`px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border ${
+                  statusMessage.type === 'success'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                    : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                }`}>
+                  {statusMessage.type === 'success' ? <CheckCircle2 size={13} /> : <AlertCircle size={13} />}
+                  <span>{statusMessage.text}</span>
+                </div>
+              )}
               {hasUnsavedChanges && (
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-500">
                   <AlertCircle size={13} />
