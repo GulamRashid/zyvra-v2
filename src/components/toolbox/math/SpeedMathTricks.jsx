@@ -133,7 +133,7 @@ export default function SpeedMathTricks() {
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            {isHi ? '× 5, 25, 125' : '× 5, 25, 125'}
+            × 5, 25, 125
           </button>
           <button
             type="button"

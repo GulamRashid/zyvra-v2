@@ -164,7 +164,7 @@ function getAttemptId(data) {
 
 function startAttemptOnce(supabase, testId, userId, mistakeAttempt = null) {
   const key = mistakeAttempt
-    ? `${userId}:${testId}:mistakes:${mistakeAttempt.sourceAttemptId}:${[...mistakeAttempt.questionIds].sort().join(',')}`
+    ? `${userId}:${testId}:mistakes:${mistakeAttempt.sourceAttemptId}:${[...mistakeAttempt.questionIds].sort((a, b) => String(a).localeCompare(String(b))).join(',')}`
     : `${userId}:${testId}`;
   if (pendingAttemptStarts.has(key)) return pendingAttemptStarts.get(key);
   const request = supabase.rpc(
@@ -493,13 +493,11 @@ export default function LiveQuiz() {
   }, []);
 
   const toggleFullscreen = () => {
-    try {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    } catch { /* fullscreen ignore */ }
+    if (!document.fullscreenElement) {
+      Promise.resolve(document.documentElement.requestFullscreen?.()).catch(() => {});
+    } else {
+      Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+    }
   };
 
   const submitLock = useRef(false);
@@ -764,7 +762,7 @@ export default function LiveQuiz() {
 
     // 2. Supabase Cloud Sync (Immediate on pause/unload, debounced during rapid question selection)
     if (syncCloud && supabase && activeAttId) {
-      const isImmediate = status === 'paused' || syncCloud === 'immediate';
+      const isImmediate = status === 'paused' || String(syncCloud) === 'immediate';
       const revision = ++cloudSyncRevisionRef.current;
       const performCloudSync = async () => {
         if (typeof navigator !== 'undefined' && !navigator.onLine) {

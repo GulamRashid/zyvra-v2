@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 
@@ -81,7 +82,7 @@ export async function handleUpdateProfile(req, res) {
       for (let attempt = 0; attempt < 25; attempt++) {
         candidate = 'ZYV';
         for (let i = 0; i < 3; i++) {
-          candidate += chars.charAt(Math.floor(Math.random() * chars.length));
+          candidate += chars.charAt(randomInt(0, chars.length));
         }
         const { data: existing } = await adminClient
           .from('profiles')

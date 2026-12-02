@@ -46,7 +46,7 @@ export default function DirectionCompass() {
     const diffCurr = Math.abs(curr.angle - normalizedAngle);
     const diffPrev = Math.abs(prev.angle - normalizedAngle);
     return diffCurr < diffPrev ? curr : prev;
-  });
+  }, DIRECTIONS[0]);
 
   // Calculate Shadow result
   const calculateShadow = () => {

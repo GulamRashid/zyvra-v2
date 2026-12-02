@@ -1294,7 +1294,7 @@ export default function QBankManager() {
     return [...list].sort((a, b) => a.title.localeCompare(b.title));
   }, [chapters, folders, selectedFolderId, selectedExamId]);
 
-  const subjects = useMemo(() => [...new Set(questions.map((question) => question.subject).filter(Boolean))].sort(), [questions]);
+  const subjects = useMemo(() => [...new Set(questions.map((question) => question.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [questions]);
 
   // Filtered Questions with full cascading logic
   const filteredQuestions = useMemo(() => questions.filter((question) => {

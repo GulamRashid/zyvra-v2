@@ -651,7 +651,7 @@ export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') 
         ? `**${isHindi ? 'स्रोत' : 'Source'}:** `
         : '\n\n'
     ))
-    .replace(/\bTrap\s*\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\|\s*([^\]\n]+)\]\s*(:?)\s*/gi, (_match, title, colon) => {
+    .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\| *([^\]\n]+)\] *(:?) */gi, (_match, title, colon) => {
       return `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}${colon} `;
     })
     .replace(/\bTrap\s*\[\s*TRAP_?\d+_[A-Z0-9_]+\s*\]\s*\|\s*/gi, isHindi ? 'भ्रम: ' : 'Trap: ')

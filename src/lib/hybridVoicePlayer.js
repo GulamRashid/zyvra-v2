@@ -68,7 +68,7 @@ async function fetchNeuralSpeechBlob(cleaned, lang) {
   const targetLang = isHindi ? 'hi' : 'en-IN';
 
   // 1. Direct Gemini Neural TTS when client key is configured
-  const clientAudio = await fetchClientGeminiSpeech(cleaned, isHindi);
+  const clientAudio = await fetchClientGeminiSpeech();
   if (clientAudio) return clientAudio;
 
   // 2. Fallback: call /api/tts endpoint

@@ -241,15 +241,17 @@ export default function DailyChallengeModal({
                   const optText = (language === 'hi' && optHi) ? optHi : optEn;
 
                   return (
-                    <div
+                    <button
                       key={letter}
+                      type="button"
+                      disabled={isAttempted}
                       onClick={() => !isAttempted && setSelectedOption(letter)}
-                      className={`p-3 rounded-2xl border flex items-center gap-3 transition-colors ${
+                      className={`w-full text-left p-3 min-h-[44px] rounded-2xl border flex items-center gap-3 transition-colors ${
                         !isAttempted ? 'cursor-pointer active:scale-[0.99]' : 'cursor-default'
                       } ${optionStateClasses}`}
                     >
                       <div
-                        className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                        className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
                           isSelected || (isAttempted && letter === submissionResult?.correct_option)
                             ? 'bg-indigo-600 text-white'
                             : 'dark:bg-slate-800 bg-slate-200 text-slate-400'
@@ -260,7 +262,7 @@ export default function DailyChallengeModal({
                       <div className="text-xs font-medium dark:text-slate-200 text-slate-800 flex-1">
                         <MathRenderer content={optText} />
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>

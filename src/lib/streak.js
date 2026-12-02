@@ -101,7 +101,7 @@ export function calculateStreakData(dates = [], referenceDate = new Date()) {
   }
 
   // Calculate historical longest streak
-  const sortedDates = Array.from(validDates).sort();
+  const sortedDates = Array.from(validDates).sort((a, b) => a.localeCompare(b));
   let longestStreak = 0;
   let running = 0;
   let prevDate = null;
