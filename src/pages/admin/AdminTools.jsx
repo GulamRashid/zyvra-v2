@@ -229,12 +229,15 @@ export default function AdminTools() {
     }
     setLoading(true);
     try {
-      const [{ data, error: toolsError }, { data: pricingRow }, { data: passRow }, { data: examsData, error: examsError }] = await Promise.all([
-        supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').maybeSingle(),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').maybeSingle(),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').maybeSingle(),
+      const [{ data: toolsRows, error: toolsError }, { data: pricingRows }, { data: passRows }, { data: examsData, error: examsError }] = await Promise.all([
+        supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false }).limit(1),
+        supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false }).limit(1),
+        supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false }).limit(1),
         supabase.from('exams').select('id,title,status,access_mode,pricing_mode,price').order('display_order', { ascending: true })
       ]);
+      const data = toolsRows?.[0] || null;
+      const pricingRow = pricingRows?.[0] || null;
+      const passRow = passRows?.[0] || null;
       if (toolsError) console.warn('Toolbox config load warning:', toolsError);
       if (examsError) throw examsError;
 
@@ -397,21 +400,34 @@ export default function AdminTools() {
         });
 
         const now = new Date().toISOString();
+        const saveSettingRow = async (settingKey, payload) => {
+          const { data: existingRows } = await supabase
+            .from('platform_settings')
+            .select('id')
+            .or(`setting_key.eq.${settingKey},key.eq.${settingKey}`)
+            .limit(1);
+          const existingId = existingRows?.[0]?.id;
+          if (existingId) {
+            return supabase.from('platform_settings').update({
+              setting_key: settingKey,
+              key: settingKey,
+              setting_value: payload,
+              value: payload,
+              updated_at: now
+            }).eq('id', existingId);
+          }
+          return supabase.from('platform_settings').insert({
+            setting_key: settingKey,
+            key: settingKey,
+            setting_value: payload,
+            value: payload,
+            updated_at: now
+          });
+        };
+
         const [{ error: cfgError }, pricingResult] = await Promise.all([
-          supabase.from('platform_settings').upsert({
-            setting_key: 'study_toolbox_config',
-            key: 'study_toolbox_config',
-            setting_value: dbPayload,
-            value: dbPayload,
-            updated_at: now
-          }, { onConflict: 'setting_key' }),
-          supabase.from('platform_settings').upsert({
-            setting_key: 'toolbox_pricing',
-            key: 'toolbox_pricing',
-            setting_value: nextPricing,
-            value: nextPricing,
-            updated_at: now
-          }, { onConflict: 'setting_key' })
+          saveSettingRow('study_toolbox_config', dbPayload),
+          saveSettingRow('toolbox_pricing', nextPricing)
         ]);
 
         if (cfgError) throw cfgError;
