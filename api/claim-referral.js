@@ -1,31 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
-import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
 
 const REFERRAL_RATE_WINDOW_MS = 15 * 60_000;
 const REFERRAL_RATE_MAX = 10;
-const referralRateBuckets = new Map();
-
-function isReferralRateLimited(userId) {
-  const now = Date.now();
-  const entries = (referralRateBuckets.get(userId) || []).filter((ts) => now - ts < REFERRAL_RATE_WINDOW_MS);
-  if (entries.length >= REFERRAL_RATE_MAX) {
-    referralRateBuckets.set(userId, entries);
-    return true;
-  }
-  entries.push(now);
-  referralRateBuckets.set(userId, entries);
-  return false;
-}
-
-function getBearerToken(req) {
-  const authorization =
-    (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
-    req?.headers?.authorization ||
-    req?.headers?.Authorization ||
-    '';
-  const trimmed = authorization.trim();
-  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
-}
 
 export async function handleClaimReferral(req, res) {
   const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
@@ -74,7 +52,8 @@ export async function handleClaimReferral(req, res) {
     }
 
     const user = userData.user;
-    if (isReferralRateLimited(user.id)) {
+    const adminClient = getPaymentAdminClient();
+    if (await isRateLimited({ scope: 'referral', key: user.id, windowMs: REFERRAL_RATE_WINDOW_MS, maxHits: REFERRAL_RATE_MAX, adminClient })) {
       return respond(429, { success: false, error: 'Too many referral attempts. Please try again later.' });
     }
     const body = await parseRequestBody(req);
@@ -83,8 +62,6 @@ export async function handleClaimReferral(req, res) {
     if (!cleanCode) {
       return respond(400, { error: 'Referral code is required.' });
     }
-
-    const adminClient = getPaymentAdminClient();
 
     // 1. Try claim_referral_code RPC via authenticated client first
     const rpcRes = await client.rpc('claim_referral_code', { p_ref_code: cleanCode });

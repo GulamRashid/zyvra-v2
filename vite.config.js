@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const hasSentryAuthToken = Boolean(process.env.SENTRY_AUTH_TOKEN);
 
 function devApiPlugin() {
   return {
@@ -62,9 +64,22 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true
       }
-    })
+    }),
+    ...(hasSentryAuthToken
+      ? [
+          sentryVitePlugin({
+            org: process.env.SENTRY_ORG || 'zyvra',
+            project: process.env.SENTRY_PROJECT || 'zyvra-v2',
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+            sourcemaps: {
+              filesToDeleteAfterUpload: ['./dist/**/*.map'],
+            },
+          }),
+        ]
+      : [])
   ],
   build: {
+    sourcemap: hasSentryAuthToken ? 'hidden' : false,
     rollupOptions: {
       output: {
         manualChunks: {

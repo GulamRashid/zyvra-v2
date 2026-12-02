@@ -343,6 +343,159 @@ function PaletteLegend({ compact = false, stats = null, language = 'en' }) {
   );
 }
 
+function LiveQuizSyncBanners({ showOnlineToast, isOnline, progressSyncBanner, language }) {
+  const strings = language === 'hi' ? SUBMIT_MODAL_STRINGS.hi : SUBMIT_MODAL_STRINGS.en;
+  return (
+    <>
+      {showOnlineToast && (
+        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
+          <Wifi size={15} />
+          <span>{strings.onlineToast}</span>
+        </div>
+      )}
+      {!isOnline && (
+        <div className="bg-amber-500 text-black px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-sm">
+          <WifiOff size={15} />
+          <span>{strings.offlineBanner}</span>
+        </div>
+      )}
+      {progressSyncBanner}
+    </>
+  );
+}
+
+function SubmitConfirmationModal({
+  open,
+  titleId,
+  submitting,
+  onClose,
+  onConfirm,
+  stats,
+  remaining,
+  error,
+  language
+}) {
+  if (!open) return null;
+  const strings = language === 'hi' ? SUBMIT_MODAL_STRINGS.hi : SUBMIT_MODAL_STRINGS.en;
+  const summaryTiles = [
+    {
+      label: strings.answered,
+      value: stats.answered,
+      cardClass: 'dark:bg-emerald-950/40 bg-emerald-50 border border-emerald-500/30',
+      textClass: 'text-emerald-600 dark:text-emerald-400'
+    },
+    {
+      label: strings.ansAndMarked,
+      value: stats.answeredAndMarked,
+      note: strings.ansAndMarkedNote,
+      cardClass: 'dark:bg-indigo-950/40 bg-indigo-50 border border-indigo-500/30',
+      textClass: 'text-indigo-600 dark:text-indigo-400'
+    },
+    {
+      label: strings.markedReview,
+      value: stats.markedOnly,
+      cardClass: 'dark:bg-purple-950/40 bg-purple-50 border border-purple-500/30',
+      textClass: 'text-purple-600 dark:text-purple-400'
+    },
+    {
+      label: strings.notAnswered,
+      value: stats.notAnswered,
+      cardClass: 'dark:bg-rose-950/40 bg-rose-50 border border-rose-500/30',
+      textClass: 'text-rose-600 dark:text-rose-400'
+    },
+    {
+      label: strings.notVisited,
+      value: stats.notVisited,
+      cardClass: 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300',
+      labelClass: 'text-slate-500 dark:text-slate-400',
+      valueClass: 'dark:text-slate-300 text-slate-700'
+    },
+    {
+      label: strings.total,
+      value: stats.totalQuestions,
+      cardClass: 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300',
+      labelClass: 'text-slate-500 dark:text-slate-400',
+      valueClass: 'dark:text-white text-slate-900'
+    }
+  ];
+
+  return (
+    <div
+      className="modal-backdrop overscroll-contain"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !submitting) onClose();
+      }}
+    >
+      <section className="confirm-modal max-w-lg overscroll-contain" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button
+          type="button"
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          <X size={18} />
+        </button>
+        <div className="flex items-center gap-2.5 mb-2">
+          <div className="w-10 h-10 rounded-2xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/20 border-emerald-200 flex items-center justify-center text-emerald-500 shrink-0">
+            <ListChecks size={22} />
+          </div>
+          <div>
+            <h2 id={titleId} className="text-base sm:text-lg font-black dark:text-white text-slate-900 m-0 text-left">
+              {strings.title}
+            </h2>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500 dark:text-amber-400">
+              <Clock3 size={13} />
+              <span>
+                {strings.timeRemaining}: <strong>{formatRemainingTime(remaining)}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs dark:text-slate-300 text-slate-600 mb-3 text-left">
+          {strings.subtitle}
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-3 text-center">
+          {summaryTiles.map((tile) => (
+            <div key={tile.label} className={`p-2.5 rounded-2xl ${tile.cardClass}`}>
+              <span className={`text-[10px] uppercase font-bold block truncate ${tile.labelClass || tile.textClass}`}>
+                {tile.label}
+              </span>
+              <strong className={`text-xl font-black ${tile.valueClass || tile.textClass}`}>
+                {tile.value}
+              </strong>
+              {tile.note && (
+                <span className="text-[9px] text-indigo-400 block -mt-0.5">
+                  {tile.note}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {stats.totalUnanswered > 0 && (
+          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-semibold my-2">
+            <AlertTriangle size={16} className="shrink-0" />
+            <span>{strings.unansweredWarning.replace('{count}', String(stats.totalUnanswered))}</span>
+          </div>
+        )}
+
+        {error && <div className="feedback error-feedback my-2">{typeof error === 'object' ? error.message : error}</div>}
+        <div className="modal-actions pt-2">
+          <button type="button" className="button button-outline" onClick={onClose}>
+            {strings.continueBtn}
+          </button>
+          <button type="button" className="button button-primary" disabled={submitting} onClick={onConfirm}>
+            {submitting ? strings.submittingBtn : strings.submitBtn}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function LiveQuiz() {
   const { testId } = useParams();
   const { user, supabase, refreshAccount } = useAuth();
@@ -2542,20 +2695,12 @@ export default function LiveQuiz() {
           </Link>
         </header>
 
-      {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
-          <Wifi size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
-        </div>
-      )}
-
-      {!isOnline && (
-        <div className="bg-amber-500 text-black px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-sm">
-          <WifiOff size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
-        </div>
-      )}
-      {progressSyncBanner}
+      <LiveQuizSyncBanners
+        showOnlineToast={showOnlineToast}
+        isOnline={isOnline}
+        progressSyncBanner={progressSyncBanner}
+        language={language}
+      />
 
         <div className="instructions-container">
           <div className="instructions-hero">
@@ -2747,20 +2892,12 @@ export default function LiveQuiz() {
           </Link>
         </header>
 
-      {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
-          <Wifi size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
-        </div>
-      )}
-
-      {!isOnline && (
-        <div className="bg-amber-500 text-black px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-sm">
-          <WifiOff size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
-        </div>
-      )}
-      {progressSyncBanner}
+      <LiveQuizSyncBanners
+        showOnlineToast={showOnlineToast}
+        isOnline={isOnline}
+        progressSyncBanner={progressSyncBanner}
+        language={language}
+      />
 
         <div className="instructions-container resume-container">
           {error && (
@@ -2874,129 +3011,17 @@ export default function LiveQuiz() {
         )}
 
         {/* Modal: Confirm Submit */}
-        {confirmSubmit && (
-          <div
-            className="modal-backdrop overscroll-contain"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget && !submitting) setConfirmSubmit(false);
-            }}
-          >
-            <section className="confirm-modal max-w-lg overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title-resume">
-              <button
-                type="button"
-                className="modal-close"
-                onClick={() => setConfirmSubmit(false)}
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-              <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-10 h-10 rounded-2xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/20 border-emerald-200 flex items-center justify-center text-emerald-500 shrink-0">
-                  <ListChecks size={22} />
-                </div>
-                <div>
-                  <h2 id="submit-confirm-title-resume" className="text-base sm:text-lg font-black dark:text-white text-slate-900 m-0 text-left">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.title : SUBMIT_MODAL_STRINGS.en.title}
-                  </h2>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500 dark:text-amber-400">
-                    <Clock3 size={13} />
-                    <span>
-                      {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.timeRemaining : SUBMIT_MODAL_STRINGS.en.timeRemaining}:{' '}
-                      <strong>{formatRemainingTime(remaining)}</strong>
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-xs dark:text-slate-300 text-slate-600 mb-3 text-left">
-                {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.subtitle : SUBMIT_MODAL_STRINGS.en.subtitle}
-              </p>
-
-              {/* 5-Status CBT Question Summary Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-3 text-center">
-                <div className="p-2.5 rounded-2xl dark:bg-emerald-950/40 bg-emerald-50 border border-emerald-500/30">
-                  <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.answered : SUBMIT_MODAL_STRINGS.en.answered}
-                  </span>
-                  <strong className="text-xl font-black text-emerald-600 dark:text-emerald-400">
-                    {stats.answered}
-                  </strong>
-                </div>
-
-                <div className="p-2.5 rounded-2xl dark:bg-indigo-950/40 bg-indigo-50 border border-indigo-500/30">
-                  <span className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.ansAndMarked : SUBMIT_MODAL_STRINGS.en.ansAndMarked}
-                  </span>
-                  <strong className="text-xl font-black text-indigo-600 dark:text-indigo-400">
-                    {stats.answeredAndMarked}
-                  </strong>
-                  <span className="text-[9px] text-indigo-400 block -mt-0.5">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.ansAndMarkedNote : SUBMIT_MODAL_STRINGS.en.ansAndMarkedNote}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-2xl dark:bg-purple-950/40 bg-purple-50 border border-purple-500/30">
-                  <span className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.markedReview : SUBMIT_MODAL_STRINGS.en.markedReview}
-                  </span>
-                  <strong className="text-xl font-black text-purple-600 dark:text-purple-400">
-                    {stats.markedOnly}
-                  </strong>
-                </div>
-
-                <div className="p-2.5 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-500/30">
-                  <span className="text-[10px] uppercase font-bold text-rose-600 dark:text-rose-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.notAnswered : SUBMIT_MODAL_STRINGS.en.notAnswered}
-                  </span>
-                  <strong className="text-xl font-black text-rose-600 dark:text-rose-400">
-                    {stats.notAnswered}
-                  </strong>
-                </div>
-
-                <div className="p-2.5 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.notVisited : SUBMIT_MODAL_STRINGS.en.notVisited}
-                  </span>
-                  <strong className="text-xl font-black dark:text-slate-300 text-slate-700">
-                    {stats.notVisited}
-                  </strong>
-                </div>
-
-                <div className="p-2.5 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block truncate">
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.total : SUBMIT_MODAL_STRINGS.en.total}
-                  </span>
-                  <strong className="text-xl font-black dark:text-white text-slate-900">
-                    {stats.totalQuestions}
-                  </strong>
-                </div>
-              </div>
-
-              {stats.totalUnanswered > 0 && (
-                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-semibold my-2">
-                  <AlertTriangle size={16} className="shrink-0" />
-                  <span>
-                    {(language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.unansweredWarning : SUBMIT_MODAL_STRINGS.en.unansweredWarning)
-                      .replace('{count}', String(stats.totalUnanswered))}
-                  </span>
-                </div>
-              )}
-
-              {error && <div className="feedback error-feedback my-2">{typeof error === 'object' ? error.message : error}</div>}
-              <div className="modal-actions pt-2">
-                <button type="button" className="button button-outline" onClick={() => setConfirmSubmit(false)}>
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.continueBtn : SUBMIT_MODAL_STRINGS.en.continueBtn}
-                </button>
-                <button type="button" className="button button-primary" disabled={submitting} onClick={() => submit(false)}>
-                  {submitting
-                    ? (language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.submittingBtn : SUBMIT_MODAL_STRINGS.en.submittingBtn)
-                    : (language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.submitBtn : SUBMIT_MODAL_STRINGS.en.submitBtn)}
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
+        <SubmitConfirmationModal
+          open={confirmSubmit}
+          titleId="submit-confirm-title-resume"
+          submitting={submitting}
+          onClose={() => setConfirmSubmit(false)}
+          onConfirm={() => submit(false)}
+          stats={stats}
+          remaining={remaining}
+          error={error}
+          language={language}
+        />
       </main>
     );
   }
@@ -3371,20 +3396,12 @@ export default function LiveQuiz() {
         )}
       </header>
 
-      {showOnlineToast && (
-        <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-md transition-colors">
-          <Wifi size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.onlineToast : SUBMIT_MODAL_STRINGS.en.onlineToast}</span>
-        </div>
-      )}
-
-      {!isOnline && (
-        <div className="bg-amber-500 text-black px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-sm">
-          <WifiOff size={15} />
-          <span>{language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.offlineBanner : SUBMIT_MODAL_STRINGS.en.offlineBanner}</span>
-        </div>
-      )}
-      {progressSyncBanner}
+      <LiveQuizSyncBanners
+        showOnlineToast={showOnlineToast}
+        isOnline={isOnline}
+        progressSyncBanner={progressSyncBanner}
+        language={language}
+      />
 
       {/* Note: The inline raw markdown instructions block above Question 1 has been permanently removed */}
 
@@ -4261,129 +4278,17 @@ export default function LiveQuiz() {
       )}
 
       {/* Modal: Final Submit Confirmation */}
-      {confirmSubmit && (
-        <div
-          className="modal-backdrop overscroll-contain"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !submitting) setConfirmSubmit(false);
-          }}
-        >
-          <section className="confirm-modal max-w-lg overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
-            <button
-              type="button"
-              className="modal-close"
-              onClick={() => setConfirmSubmit(false)}
-              aria-label="Close"
-            >
-              <X size={18} />
-            </button>
-            <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-10 h-10 rounded-2xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/20 border-emerald-200 flex items-center justify-center text-emerald-500 shrink-0">
-                <ListChecks size={22} />
-              </div>
-              <div>
-                <h2 id="submit-confirm-title" className="text-base sm:text-lg font-black dark:text-white text-slate-900 m-0 text-left">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.title : SUBMIT_MODAL_STRINGS.en.title}
-                </h2>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500 dark:text-amber-400">
-                  <Clock3 size={13} />
-                  <span>
-                    {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.timeRemaining : SUBMIT_MODAL_STRINGS.en.timeRemaining}:{' '}
-                    <strong>{formatRemainingTime(remaining)}</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs dark:text-slate-300 text-slate-600 mb-3 text-left">
-              {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.subtitle : SUBMIT_MODAL_STRINGS.en.subtitle}
-            </p>
-
-            {/* 5-Status CBT Question Summary Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-3 text-center">
-              <div className="p-2.5 rounded-2xl dark:bg-emerald-950/40 bg-emerald-50 border border-emerald-500/30">
-                <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.answered : SUBMIT_MODAL_STRINGS.en.answered}
-                </span>
-                <strong className="text-xl font-black text-emerald-600 dark:text-emerald-400">
-                  {stats.answered}
-                </strong>
-              </div>
-
-              <div className="p-2.5 rounded-2xl dark:bg-indigo-950/40 bg-indigo-50 border border-indigo-500/30">
-                <span className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.ansAndMarked : SUBMIT_MODAL_STRINGS.en.ansAndMarked}
-                </span>
-                <strong className="text-xl font-black text-indigo-600 dark:text-indigo-400">
-                  {stats.answeredAndMarked}
-                </strong>
-                <span className="text-[9px] text-indigo-400 block -mt-0.5">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.ansAndMarkedNote : SUBMIT_MODAL_STRINGS.en.ansAndMarkedNote}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded-2xl dark:bg-purple-950/40 bg-purple-50 border border-purple-500/30">
-                <span className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.markedReview : SUBMIT_MODAL_STRINGS.en.markedReview}
-                </span>
-                <strong className="text-xl font-black text-purple-600 dark:text-purple-400">
-                  {stats.markedOnly}
-                </strong>
-              </div>
-
-              <div className="p-2.5 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-500/30">
-                <span className="text-[10px] uppercase font-bold text-rose-600 dark:text-rose-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.notAnswered : SUBMIT_MODAL_STRINGS.en.notAnswered}
-                </span>
-                <strong className="text-xl font-black text-rose-600 dark:text-rose-400">
-                  {stats.notAnswered}
-                </strong>
-              </div>
-
-              <div className="p-2.5 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.notVisited : SUBMIT_MODAL_STRINGS.en.notVisited}
-                </span>
-                <strong className="text-xl font-black dark:text-slate-300 text-slate-700">
-                  {stats.notVisited}
-                </strong>
-              </div>
-
-              <div className="p-2.5 rounded-2xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block truncate">
-                  {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.total : SUBMIT_MODAL_STRINGS.en.total}
-                </span>
-                <strong className="text-xl font-black dark:text-white text-slate-900">
-                  {stats.totalQuestions}
-                </strong>
-              </div>
-            </div>
-
-            {stats.totalUnanswered > 0 && (
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-semibold my-2">
-                <AlertTriangle size={16} className="shrink-0" />
-                <span>
-                  {(language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.unansweredWarning : SUBMIT_MODAL_STRINGS.en.unansweredWarning)
-                    .replace('{count}', String(stats.totalUnanswered))}
-                </span>
-              </div>
-            )}
-
-            {error && <div className="feedback error-feedback my-2">{typeof error === 'object' ? error.message : error}</div>}
-            <div className="modal-actions pt-2">
-              <button type="button" className="button button-outline" onClick={() => setConfirmSubmit(false)}>
-                {language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.continueBtn : SUBMIT_MODAL_STRINGS.en.continueBtn}
-              </button>
-              <button type="button" className="button button-primary" disabled={submitting} onClick={() => submit(false)}>
-                {submitting
-                  ? (language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.submittingBtn : SUBMIT_MODAL_STRINGS.en.submittingBtn)
-                  : (language === 'hi' ? SUBMIT_MODAL_STRINGS.hi.submitBtn : SUBMIT_MODAL_STRINGS.en.submitBtn)}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <SubmitConfirmationModal
+        open={confirmSubmit}
+        titleId="submit-confirm-title"
+        submitting={submitting}
+        onClose={() => setConfirmSubmit(false)}
+        onConfirm={() => submit(false)}
+        stats={stats}
+        remaining={remaining}
+        error={error}
+        language={language}
+      />
 
       {/* Fullscreen Submitting Overlay & Resilient Retry Modal */}
       {(submitting || submitFailed) && (

@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { ArrowLeft, CircleAlert, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { reportReactError } from '../../lib/sentry';
 
 function isChunkLoadError(error) {
   const message = typeof error?.message === 'string' ? error.message : String(error || '');
@@ -16,6 +17,7 @@ export default class QuizErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('Quiz render error:', error, errorInfo);
+    reportReactError(error, errorInfo);
   }
 
   render() {

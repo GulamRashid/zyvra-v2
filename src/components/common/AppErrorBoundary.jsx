@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { AlertCircle, Home, RefreshCw } from 'lucide-react';
+import { reportReactError } from '../../lib/sentry';
 
 function isChunkLoadError(error) {
   const message = typeof error?.message === 'string' ? error.message : String(error || '');
@@ -18,6 +19,7 @@ export default class AppErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('Zyvra App Catch Boundary:', error, errorInfo);
+    reportReactError(error, errorInfo);
   }
 
   handleReload = () => {

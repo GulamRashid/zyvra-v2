@@ -1,37 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Binary, Bookmark, BookOpen, Brain, Calculator, Calendar, CalendarDays,
-  Clock, Clock3, Compass, Dices, Heart, Landmark, ListChecks, LockKeyhole, MapPin, Search,
+  Clock, Clock3, Compass, Dices, Heart, Landmark, Lightbulb, ListChecks, LockKeyhole, MapPin, Search,
   Scale, Send, Shapes, Sigma, Sparkles, StickyNote, Target, Zap
 } from 'lucide-react';
-import CheckoutModal from '../../components/common/CheckoutModal';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import useModalBack from '../../hooks/useModalBack';
-import SmartCalculator from '../../components/toolbox/math/SmartCalculator';
-import FractionConverter from '../../components/toolbox/math/FractionConverter';
-import SquaresCubes from '../../components/toolbox/math/SquaresCubes';
-import MathFormulaHub from '../../components/toolbox/math/MathFormulaHub';
-import UnitConverter from '../../components/toolbox/math/UnitConverter';
-import ProfitLossCalculator from '../../components/toolbox/math/ProfitLossCalculator';
-import InterestCalculator from '../../components/toolbox/math/InterestCalculator';
-import SpeedMathTricks from '../../components/toolbox/math/SpeedMathTricks';
-import AlphabetPositions from '../../components/toolbox/reasoning/AlphabetPositions';
-import BloodRelations from '../../components/toolbox/reasoning/BloodRelations';
-import DirectionCompass from '../../components/toolbox/reasoning/DirectionCompass';
-import DiceRules from '../../components/toolbox/reasoning/DiceRules';
-import ClockMirrorTool from '../../components/toolbox/reasoning/ClockMirrorTool';
-import CalendarDayTool from '../../components/toolbox/reasoning/CalendarDayTool';
-import ConstitutionArticles from '../../components/toolbox/gs/ConstitutionArticles';
-import IndiaGeoMap from '../../components/toolbox/gs/IndiaGeoMap';
-import NegativeMarkingSimulator from '../../components/toolbox/productivity/NegativeMarkingSimulator';
-import StickyNotes from '../../components/toolbox/productivity/StickyNotes';
-import PomodoroTimer from '../../components/toolbox/productivity/PomodoroTimer';
-import DailyTargets from '../../components/toolbox/productivity/DailyTargets';
-import ExamCountdown from '../../components/toolbox/productivity/ExamCountdown';
-import Flashcards from '../../components/toolbox/productivity/Flashcards';
-import MistakeNotebook from '../../components/toolbox/productivity/MistakeNotebook';
-import ToolUnlockModal from '../../components/toolbox/ToolUnlockModal';
-import ZyvraAiGuruModal from '../../components/toolbox/ai/ZyvraAiGuruModal';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { supabase } from '../../lib/supabase';
@@ -39,6 +15,33 @@ import { normalizeAccessResult } from '../../lib/commerce';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import useStudentToolboxData from '../../hooks/useStudentToolboxData';
 import { recordStudyActivity } from '../../lib/streak';
+
+const CheckoutModal = lazyWithRetry(() => import('../../components/common/CheckoutModal'));
+const SmartCalculator = lazyWithRetry(() => import('../../components/toolbox/math/SmartCalculator'));
+const FractionConverter = lazyWithRetry(() => import('../../components/toolbox/math/FractionConverter'));
+const SquaresCubes = lazyWithRetry(() => import('../../components/toolbox/math/SquaresCubes'));
+const MathFormulaHub = lazyWithRetry(() => import('../../components/toolbox/math/MathFormulaHub'));
+const UnitConverter = lazyWithRetry(() => import('../../components/toolbox/math/UnitConverter'));
+const ProfitLossCalculator = lazyWithRetry(() => import('../../components/toolbox/math/ProfitLossCalculator'));
+const InterestCalculator = lazyWithRetry(() => import('../../components/toolbox/math/InterestCalculator'));
+const SpeedMathTricks = lazyWithRetry(() => import('../../components/toolbox/math/SpeedMathTricks'));
+const AlphabetPositions = lazyWithRetry(() => import('../../components/toolbox/reasoning/AlphabetPositions'));
+const BloodRelations = lazyWithRetry(() => import('../../components/toolbox/reasoning/BloodRelations'));
+const DirectionCompass = lazyWithRetry(() => import('../../components/toolbox/reasoning/DirectionCompass'));
+const DiceRules = lazyWithRetry(() => import('../../components/toolbox/reasoning/DiceRules'));
+const ClockMirrorTool = lazyWithRetry(() => import('../../components/toolbox/reasoning/ClockMirrorTool'));
+const CalendarDayTool = lazyWithRetry(() => import('../../components/toolbox/reasoning/CalendarDayTool'));
+const ConstitutionArticles = lazyWithRetry(() => import('../../components/toolbox/gs/ConstitutionArticles'));
+const IndiaGeoMap = lazyWithRetry(() => import('../../components/toolbox/gs/IndiaGeoMap'));
+const NegativeMarkingSimulator = lazyWithRetry(() => import('../../components/toolbox/productivity/NegativeMarkingSimulator'));
+const StickyNotes = lazyWithRetry(() => import('../../components/toolbox/productivity/StickyNotes'));
+const PomodoroTimer = lazyWithRetry(() => import('../../components/toolbox/productivity/PomodoroTimer'));
+const DailyTargets = lazyWithRetry(() => import('../../components/toolbox/productivity/DailyTargets'));
+const ExamCountdown = lazyWithRetry(() => import('../../components/toolbox/productivity/ExamCountdown'));
+const Flashcards = lazyWithRetry(() => import('../../components/toolbox/productivity/Flashcards'));
+const MistakeNotebook = lazyWithRetry(() => import('../../components/toolbox/productivity/MistakeNotebook'));
+const ToolUnlockModal = lazyWithRetry(() => import('../../components/toolbox/ToolUnlockModal'));
+const ZyvraAiGuruModal = lazyWithRetry(() => import('../../components/toolbox/ai/ZyvraAiGuruModal'));
 
 const CATEGORY_CONFIG = [
   { id: 'math', titleKey: 'tbCategoryMath', subtitleKey: 'tbCategoryMathDesc', Icon: Calculator, color: 'gold' },
@@ -514,7 +517,7 @@ export default function StudentToolbox() {
                 role="tab"
                 aria-selected={calcTab === tab.id}
                 onClick={() => setCalcTab(tab.id)}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors min-h-[40px] ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors min-h-[44px] ${
                   calcTab === tab.id
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
@@ -594,7 +597,7 @@ export default function StudentToolbox() {
           <button
             type="button"
             onClick={goBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 text-xs font-bold transition-colors min-h-[40px] shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 text-xs font-bold transition-colors min-h-[44px] shrink-0"
           >
             <ArrowLeft size={16} />
             <span>{language === 'hi' ? 'टूलबॉक्स पर वापस' : 'Back to Tools'}</span>
@@ -621,7 +624,7 @@ export default function StudentToolbox() {
                 <button
                   type="button"
                   onClick={() => setToolSearch('')}
-                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 hover:underline"
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:underline"
                 >
                   {language === 'hi' ? 'हटाएं' : 'Clear'}
                 </button>
@@ -635,7 +638,7 @@ export default function StudentToolbox() {
               <button
                 type="button"
                 onClick={() => setActiveCategory(null)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[36px] ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[44px] ${
                   activeCategory === null
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
@@ -650,7 +653,7 @@ export default function StudentToolbox() {
                     key={id}
                     type="button"
                     onClick={() => setActiveCategory(isSelected ? null : id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[36px] ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 min-h-[44px] ${
                       isSelected
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
@@ -717,16 +720,18 @@ export default function StudentToolbox() {
                 <button
                   type="button"
                   onClick={() => openAiGuru('Photosynthesis kya hai?')}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-medium text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-colors"
                 >
-                  💡 Photosynthesis kya hai?
+                  <Lightbulb size={14} className="text-amber-300 shrink-0" />
+                  <span>Photosynthesis kya hai?</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => openAiGuru('×11 trick sikhao')}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-medium text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-colors"
                 >
-                  ⚡ ×11 trick sikhao
+                  <Zap size={14} className="text-amber-300 shrink-0" />
+                  <span>×11 trick sikhao</span>
                 </button>
               </div>
             </div>
@@ -822,7 +827,7 @@ export default function StudentToolbox() {
                           toggleFavorite(tool.id);
                         }}
                         aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
-                        className="p-1 -mr-1 rounded-lg text-slate-400 hover:text-rose-500 dark:text-slate-500 dark:hover:text-rose-400 transition-colors"
+                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 -my-2 rounded-xl text-slate-400 hover:text-rose-500 dark:text-slate-500 dark:hover:text-rose-400 transition-colors"
                       >
                         <Heart
                           size={14}
@@ -853,19 +858,23 @@ export default function StudentToolbox() {
                 Checking tool permissions...
               </div>
             ) : isToolLocked(currentTool) ? (
-              <ToolUnlockModal
-                title={currentToolTitle}
-                price={getToolConfig(currentTool).price}
-                validityDays={getToolConfig(currentTool).validity_days}
-                comboPrice={comboPricing.price}
-                comboValidityDays={comboPricing.validity_days}
-                onBuy={() => handleUnlockTool(currentTool.id, getToolConfig(currentTool).price)}
-                onBuyCombo={openComboCheckout}
-                onClose={goBack}
-              />
+              <Suspense fallback={<LoadingSkeleton variant="card" />}>
+                <ToolUnlockModal
+                  title={currentToolTitle}
+                  price={getToolConfig(currentTool).price}
+                  validityDays={getToolConfig(currentTool).validity_days}
+                  comboPrice={comboPricing.price}
+                  comboValidityDays={comboPricing.validity_days}
+                  onBuy={() => handleUnlockTool(currentTool.id, getToolConfig(currentTool).price)}
+                  onBuyCombo={openComboCheckout}
+                  onClose={goBack}
+                />
+              </Suspense>
             ) : (
               <div className="rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 p-3.5 sm:p-5 min-w-0 overflow-hidden">
-                {renderActiveTool()}
+                <Suspense fallback={<LoadingSkeleton variant="card" />}>
+                  {renderActiveTool()}
+                </Suspense>
               </div>
             )}
           </div>
@@ -873,31 +882,35 @@ export default function StudentToolbox() {
 
         {/* Unlock Modal & Checkout Modal */}
         {checkout && (
-          <CheckoutModal
-            {...checkout}
-            onClose={() => setCheckout(null)}
-            onCompleted={() => refreshToolAccess(toolPricing, comboPricing.price > 0).catch((accessError) => setError(accessError.message || t('tbPurchaseVerifyError')))}
-          />
+          <Suspense fallback={null}>
+            <CheckoutModal
+              {...checkout}
+              onClose={() => setCheckout(null)}
+              onCompleted={() => refreshToolAccess(toolPricing, comboPricing.price > 0).catch((accessError) => setError(accessError.message || t('tbPurchaseVerifyError')))}
+            />
+          </Suspense>
         )}
 
         {unlockTool && (
-          <ToolUnlockModal
-            title={t(unlockTool.titleKey)}
-            price={getToolConfig(unlockTool).price}
-            validityDays={getToolConfig(unlockTool).validity_days}
-            comboPrice={comboPricing.price}
-            comboValidityDays={comboPricing.validity_days}
-            onBuy={() => {
-              const selectedTool = unlockTool;
-              setUnlockTool(null);
-              handleUnlockTool(selectedTool.id, getToolConfig(selectedTool).price);
-            }}
-            onBuyCombo={() => {
-              setUnlockTool(null);
-              openComboCheckout();
-            }}
-            onClose={() => setUnlockTool(null)}
-          />
+          <Suspense fallback={null}>
+            <ToolUnlockModal
+              title={t(unlockTool.titleKey)}
+              price={getToolConfig(unlockTool).price}
+              validityDays={getToolConfig(unlockTool).validity_days}
+              comboPrice={comboPricing.price}
+              comboValidityDays={comboPricing.validity_days}
+              onBuy={() => {
+                const selectedTool = unlockTool;
+                setUnlockTool(null);
+                handleUnlockTool(selectedTool.id, getToolConfig(selectedTool).price);
+              }}
+              onBuyCombo={() => {
+                setUnlockTool(null);
+                openComboCheckout();
+              }}
+              onClose={() => setUnlockTool(null)}
+            />
+          </Suspense>
         )}
       </div>
   );

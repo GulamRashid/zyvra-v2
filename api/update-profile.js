@@ -1,16 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
-
-function getBearerToken(req) {
-  const authorization =
-    (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
-    req?.headers?.authorization ||
-    req?.headers?.Authorization ||
-    '';
-  const trimmed = authorization.trim();
-  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
-}
+import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 
 export async function handleUpdateProfile(req, res) {
   const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';

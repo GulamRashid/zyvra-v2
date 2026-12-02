@@ -1,21 +1,15 @@
 import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { getClientIp, isRateLimited } from './_rateLimit.js';
 
 const PHONE_RATE_WINDOW_MS = 15 * 60_000;
 const PHONE_RATE_MAX = 10;
-const phoneRateBuckets = new Map();
 
-function isPhoneRateLimited(key) {
-  const now = Date.now();
-  const entries = (phoneRateBuckets.get(key) || []).filter((ts) => now - ts < PHONE_RATE_WINDOW_MS);
-  if (entries.length >= PHONE_RATE_MAX) {
-    phoneRateBuckets.set(key, entries);
-    return true;
-  }
-  entries.push(now);
-  phoneRateBuckets.set(key, entries);
-  return false;
+export function derivePhoneAuthPassword(secret, cleanMobile) {
+  return createHmac('sha256', secret)
+    .update(`zyvra_phone_${cleanMobile}`)
+    .digest('hex');
 }
 
 export async function handlePhoneLogin(req, res) {
@@ -46,12 +40,12 @@ export async function handlePhoneLogin(req, res) {
     const body = await parseRequestBody(req);
     const idToken = String(body.idToken || '').trim();
     const providedMobile = String(body.mobile || '').replace(/\D/g, '').slice(-10);
-    const clientIp = (
-      (typeof req?.headers?.get === 'function' ? req.headers.get('x-forwarded-for') : req?.headers?.['x-forwarded-for']) ||
-      'unknown'
-    ).split(',')[0].trim();
+    const clientIp = getClientIp(req);
 
-    if (isPhoneRateLimited(`ip:${clientIp}`) || (providedMobile && isPhoneRateLimited(`mob:${providedMobile}`))) {
+    if (
+      await isRateLimited({ scope: 'phone', key: `ip:${clientIp}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX }) ||
+      (providedMobile && await isRateLimited({ scope: 'phone', key: `mob:${providedMobile}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX }))
+    ) {
       return respond(429, { error: 'Too many login attempts. Please try again in 15 minutes.' });
     }
 
@@ -60,8 +54,11 @@ export async function handlePhoneLogin(req, res) {
     }
 
     // Authoritative Google token verification
-    const apiKey = (process.env.VITE_FIREBASE_API_KEY || 'AIzaSyBJRvoM-gVYz3MTHG48WvENU-iwqMpDrow').trim();
-    const googleRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`, {
+    const apiKey = (process.env.FIREBASE_WEB_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim();
+    if (!apiKey) {
+      return respond(500, { error: 'Firebase phone verification is not configured on the server.' });
+    }
+    const googleRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken })
@@ -95,17 +92,40 @@ export async function handlePhoneLogin(req, res) {
     });
 
     const syntheticEmail = `phone_91${cleanMobile}@phone.zyvra.me`;
-    const deterministicPassword = createHmac('sha256', serviceRoleKey)
-      .update(`zyvra_phone_${cleanMobile}`)
-      .digest('hex');
+    const primarySecret = (process.env.PHONE_AUTH_SECRET || process.env.PHONE_AUTH_PEPPER || serviceRoleKey).trim();
+    const deterministicPassword = derivePhoneAuthPassword(primarySecret, cleanMobile);
 
-    // Attempt sign-in first
+    // Attempt sign-in with primary phone auth secret first
     let { data: signInData } = await supabaseAnon.auth.signInWithPassword({
       email: syntheticEmail,
       password: deterministicPassword
     });
 
     let session = signInData?.session || null;
+
+    // Seamless key-rotation migration: if dedicated PHONE_AUTH_SECRET failed, verify legacy service-role secret once and upgrade user password
+    if (!session && primarySecret !== serviceRoleKey) {
+      const legacyPassword = derivePhoneAuthPassword(serviceRoleKey, cleanMobile);
+      const { data: legacySignIn } = await supabaseAnon.auth.signInWithPassword({
+        email: syntheticEmail,
+        password: legacyPassword
+      });
+      if (legacySignIn?.session?.user?.id) {
+        const { error: migrateErr } = await supabaseAdmin.auth.admin.updateUserById(legacySignIn.session.user.id, {
+          password: deterministicPassword
+        });
+        if (!migrateErr) {
+          const { data: refreshedSignIn } = await supabaseAnon.auth.signInWithPassword({
+            email: syntheticEmail,
+            password: deterministicPassword
+          });
+          session = refreshedSignIn?.session || legacySignIn.session;
+        } else {
+          session = legacySignIn.session;
+        }
+      }
+    }
+
     let isNewUser = false;
 
     if (!session) {

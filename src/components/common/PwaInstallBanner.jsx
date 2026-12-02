@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Download, X } from 'lucide-react';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 
@@ -20,6 +21,7 @@ function canShowAfterDismissal() {
 
 export default function PwaInstallBanner() {
   const { t } = useThemeLanguage();
+  const location = useLocation();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [visible, setVisible] = useState(() => !isInstalled() && canShowAfterDismissal());
   const [showHelp, setShowHelp] = useState(false);
@@ -68,7 +70,7 @@ export default function PwaInstallBanner() {
     }
   };
 
-  if (!visible || isInstalled()) return null;
+  if (!visible || isInstalled() || /^\/(?:auth|quiz)/.test(location.pathname)) return null;
   return <aside className="pwa-install-banner" aria-label="Install Zyvra">
     <div className="pwa-install-mark"><Download size={18} /></div>
     <div className="pwa-install-copy">

@@ -1,31 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
-import { getPaymentAdminClient, parseRequestBody, sendJson } from './_payment.js';
+import { getBearerToken, getPaymentAdminClient, parseRequestBody, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
 
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_USER = 20;
-const userRateBuckets = new Map();
-
-function isRateLimited(userId) {
-  const now = Date.now();
-  const timestamps = (userRateBuckets.get(userId) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (timestamps.length >= MAX_REQUESTS_PER_USER) {
-    userRateBuckets.set(userId, timestamps);
-    return true;
-  }
-  timestamps.push(now);
-  userRateBuckets.set(userId, timestamps);
-  return false;
-}
-
-function getBearerToken(req) {
-  const authorization =
-    (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
-    req?.headers?.authorization ||
-    req?.headers?.Authorization ||
-    '';
-  const trimmed = authorization.trim();
-  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
-}
 
 const INJECTION_PATTERN = /(ignore (all )?(previous|above) instructions|reveal (your )?(system prompt|api ?key|secret|service_role|database)|dump (users|profiles|wallets|tables)|make me admin|bypass (rls|auth))/i;
 
@@ -80,7 +58,11 @@ export async function handleAiGuru(req, res) {
     }
 
     const userId = userData.user.id;
-    if (isRateLimited(userId)) {
+    let adminClient = null;
+    try {
+      adminClient = getPaymentAdminClient();
+    } catch { /* optional for local/unconfigured admin env */ }
+    if (await isRateLimited({ scope: 'ai_guru', key: userId, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
       return respond(429, { error: 'Too many AI requests. Please wait a minute before asking again.' });
     }
 

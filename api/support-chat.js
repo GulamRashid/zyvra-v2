@@ -1,18 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_CHAT_MESSAGES = 200;
-
-function getBearerToken(req) {
-  const authorization =
-    (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
-    req?.headers?.authorization ||
-    req?.headers?.Authorization ||
-    '';
-  const trimmed = authorization.trim();
-  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
-}
 
 // AI Bot Knowledge Base & Auto-Responder
 function generateBotReply(userMessage, preferredLang = null) {

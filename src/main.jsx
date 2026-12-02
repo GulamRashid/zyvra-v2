@@ -8,6 +8,9 @@ import { AuthProvider } from './context/AuthContext';
 import { StudentStatsProvider } from './context/StudentStatsContext';
 import { ThemeLanguageProvider } from './context/ThemeLanguageContext';
 import './styles.css';
+import { initSentry, Sentry } from './lib/sentry';
+
+initSentry();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,7 +23,9 @@ const queryClient = new QueryClient({
   }
 });
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+ReactDOM.createRoot(document.getElementById('root'), {
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>

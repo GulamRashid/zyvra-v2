@@ -454,7 +454,7 @@ export default function StudentHome() {
           <span>{dashboardError}</span>
           <button
             type="button"
-            className="shrink-0 min-h-[38px] rounded-xl border border-rose-300 px-3 py-1 text-xs font-bold hover:bg-rose-100 dark:border-rose-400/40 dark:hover:bg-rose-950/50"
+            className="shrink-0 min-h-[44px] min-w-[44px] rounded-xl border border-rose-300 px-3.5 py-2 text-xs font-bold hover:bg-rose-100 dark:border-rose-400/40 dark:hover:bg-rose-950/50"
             onClick={() => setOverviewRetry((count) => count + 1)}
           >
             Try again
@@ -578,7 +578,7 @@ export default function StudentHome() {
       {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (PSYCHOLOGY HOOK) */}
       {/* ======================================================== */}
       <section className="space-y-2">
-        <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-300/80 shadow-xs flex items-center justify-between gap-3 transition-colors hover:border-amber-500/50">
+        <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-300/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-500/50">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <Zap size={20} className="fill-amber-500 text-amber-500" />
@@ -613,7 +613,7 @@ export default function StudentHome() {
           <Link
             to={boosterPath}
             state={{ returnTo: '/', isBooster: true }}
-            className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center gap-1.5 min-h-[44px]"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px]"
           >
             <span>{language === 'hi' ? 'शुरू करें' : 'Start Booster'}</span>
             <ArrowRight size={14} strokeWidth={2.5} />

@@ -226,17 +226,17 @@ export default function LandingPage() {
             <BrandLogo />
           </Link>
 
-          <nav className={`hidden md:flex items-center gap-7 text-sm font-medium ${bodyText}`} aria-label="Primary navigation">
-            <a href="#exams" className={`py-2 transition-colors ${isDark ? 'hover:text-white' : 'hover:text-slate-900'}`}>
+          <nav className={`hidden md:flex items-center gap-3 text-sm font-medium ${bodyText}`} aria-label="Primary navigation">
+            <a href="#exams" className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-lg transition-colors ${isDark ? 'hover:text-white hover:bg-slate-800/50' : 'hover:text-slate-900 hover:bg-slate-100/80'}`}>
               {isHindi ? 'परीक्षाएँ' : 'Exams'}
             </a>
-            <a href="#features" className={`py-2 transition-colors ${isDark ? 'hover:text-white' : 'hover:text-slate-900'}`}>
+            <a href="#features" className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-lg transition-colors ${isDark ? 'hover:text-white hover:bg-slate-800/50' : 'hover:text-slate-900 hover:bg-slate-100/80'}`}>
               {isHindi ? 'विशेषताएँ' : 'Features'}
             </a>
-            <a href="#about" className={`py-2 transition-colors ${isDark ? 'hover:text-white' : 'hover:text-slate-900'}`}>
+            <a href="#about" className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-lg transition-colors ${isDark ? 'hover:text-white hover:bg-slate-800/50' : 'hover:text-slate-900 hover:bg-slate-100/80'}`}>
               {isHindi ? 'हमारे बारे में' : 'About'}
             </a>
-            <a href="#faq" className={`py-2 transition-colors ${isDark ? 'hover:text-white' : 'hover:text-slate-900'}`}>
+            <a href="#faq" className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-lg transition-colors ${isDark ? 'hover:text-white hover:bg-slate-800/50' : 'hover:text-slate-900 hover:bg-slate-100/80'}`}>
               {isHindi ? 'सवाल-जवाब' : 'FAQ'}
             </a>
           </nav>
@@ -260,7 +260,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setLanguage(isHindi ? 'en' : 'hi')}
-              className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
                 isDark
                   ? 'bg-slate-900 border-slate-800 text-slate-200 hover:border-slate-700'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -305,7 +305,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={toggleTheme}
-              className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-colors ${
+              className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition-colors ${
                 isDark ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700'
               }`}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -315,7 +315,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setLanguage(isHindi ? 'en' : 'hi')}
-              className={`w-11 h-11 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors ${
+              className={`min-w-[44px] min-h-[44px] px-2 rounded-xl border flex items-center justify-center text-xs font-bold transition-colors ${
                 isDark ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-700'
               }`}
               aria-label="Toggle language"
@@ -325,7 +325,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-colors ${
+              className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition-colors ${
                 isDark ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-700'
               }`}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -474,7 +474,7 @@ export default function LandingPage() {
         </AuroraHero>
 
         {/* Live Exam Catalog & Transparent Pricing */}
-        <section id="exams" className={`py-14 sm:py-18 border-t ${isDark ? 'border-slate-800/70' : 'border-slate-200/80'}`}>
+        <section id="exams" className={`py-14 sm:py-20 border-t ${isDark ? 'border-slate-800/70' : 'border-slate-200/80'}`}>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 landing-reveal">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -665,7 +665,7 @@ export default function LandingPage() {
         </section>
 
         {/* Core Features (Clean 3 Cards) */}
-        <section id="features" className={`py-14 sm:py-18 border-t ${isDark ? 'border-slate-800/70' : 'border-slate-200/80'}`}>
+        <section id="features" className={`py-14 sm:py-20 border-t ${isDark ? 'border-slate-800/70' : 'border-slate-200/80'}`}>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 landing-reveal">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -834,11 +834,11 @@ export default function LandingPage() {
             <h3 className={`text-xs font-bold uppercase tracking-wider ${headingText}`}>
               {isHindi ? 'प्लेटफ़ॉर्म' : 'Platform'}
             </h3>
-            <ul className="space-y-1.5">
-              <li><Link to="/explore/ncert" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'NCERT सीरीज़' : 'NCERT Series'}</Link></li>
-              <li><Link to="/explore" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'सभी परीक्षाएँ' : 'All Exams & Plans'}</Link></li>
-              <li><Link to="/syllabus" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'सिलेबस ट्रैकर' : 'Syllabus Tracker'}</Link></li>
-              <li><Link to="/auth?mode=signin" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'साइन इन' : 'Sign In'}</Link></li>
+            <ul className="space-y-0.5">
+              <li><Link to="/explore/ncert" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'NCERT सीरीज़' : 'NCERT Series'}</Link></li>
+              <li><Link to="/explore" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'सभी परीक्षाएँ' : 'All Exams & Plans'}</Link></li>
+              <li><Link to="/syllabus" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'सिलेबस ट्रैकर' : 'Syllabus Tracker'}</Link></li>
+              <li><Link to="/auth?mode=signin" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'साइन इन' : 'Sign In'}</Link></li>
             </ul>
           </div>
 
@@ -846,11 +846,11 @@ export default function LandingPage() {
             <h3 className={`text-xs font-bold uppercase tracking-wider ${headingText}`}>
               {isHindi ? 'कंपनी व सहायता' : 'About & Contact'}
             </h3>
-            <ul className="space-y-1.5">
-              <li><a href="#about" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'हमारे बारे में' : 'About ZYVRA'}</a></li>
-              <li><a href="#faq" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'सवाल-जवाब' : 'FAQ'}</a></li>
+            <ul className="space-y-0.5">
+              <li><a href="#about" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'हमारे बारे में' : 'About ZYVRA'}</a></li>
+              <li><a href="#faq" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'सवाल-जवाब' : 'FAQ'}</a></li>
               <li>
-                <a href="mailto:zyvra.education@gmail.com" className="inline-flex items-center gap-1.5 min-h-[36px] font-medium hover:underline">
+                <a href="mailto:zyvra.education@gmail.com" className="inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 font-medium hover:underline">
                   <Mail size={13} className="shrink-0" />
                   <span>zyvra.education@gmail.com</span>
                 </a>
@@ -862,10 +862,10 @@ export default function LandingPage() {
             <h3 className={`text-xs font-bold uppercase tracking-wider ${headingText}`}>
               {isHindi ? 'नीतियाँ' : 'Legal'}
             </h3>
-            <ul className="space-y-1.5">
-              <li><Link to="/privacy" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'गोपनीयता नीति' : 'Privacy Policy'}</Link></li>
-              <li><Link to="/terms" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'सेवा की शर्तें' : 'Terms of Service'}</Link></li>
-              <li><Link to="/refunds" className="inline-flex items-center min-h-[36px] hover:underline">{isHindi ? 'रिफंड नीति' : 'Refund Policy'}</Link></li>
+            <ul className="space-y-0.5">
+              <li><Link to="/privacy" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'गोपनीयता नीति' : 'Privacy Policy'}</Link></li>
+              <li><Link to="/terms" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'सेवा की शर्तें' : 'Terms of Service'}</Link></li>
+              <li><Link to="/refunds" className="inline-flex items-center min-h-[44px] min-w-[44px] pr-2 hover:underline">{isHindi ? 'रिफंड नीति' : 'Refund Policy'}</Link></li>
             </ul>
           </div>
         </div>

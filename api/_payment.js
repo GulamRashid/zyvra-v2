@@ -17,6 +17,16 @@ export function sanitizeErrorMessage(error, fallback = 'Unable to process reques
   return msg;
 }
 
+export function getBearerToken(req) {
+  const authorization =
+    (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
+    req?.headers?.authorization ||
+    req?.headers?.Authorization ||
+    '';
+  const trimmed = authorization.trim();
+  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() || null : null;
+}
+
 export function sendJson(res, status, payload) {
   if (!res) return;
   if (typeof res.status === 'function') {

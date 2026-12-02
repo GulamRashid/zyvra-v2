@@ -14,12 +14,14 @@ import {
   Sparkles,
   UserPlus,
   LogIn,
-  Loader2
+  Loader2,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import BrandLogo from '../../components/common/BrandLogo';
 import LanguageToggle from '../../components/common/LanguageToggle';
+import ThemeToggle from '../../components/common/ThemeToggle';
 import { ensureReferralCode, processReferralAward } from '../../lib/referrals';
 
 const RESEND_SECONDS = 45;
@@ -136,7 +138,7 @@ export default function AuthPage() {
   const emailInputRef = useRef(null);
   const inputRefs = useRef([]);
   const { user, loading, supabase, enterGuestMode, guestDemoEnabled, configurationError } = useAuth();
-  const { theme, setTheme, language } = useThemeLanguage();
+  const { language } = useThemeLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const destination = location.state?.from?.pathname || '/';
@@ -588,9 +590,7 @@ export default function AuthPage() {
         </a>
         <div className="auth-topbar-actions">
           <LanguageToggle compact={true} />
-          <button className="auth-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme">
-            {theme === 'dark' ? '☼ Light' : '◐ Dark'}
-          </button>
+          <ThemeToggle />
         </div>
       </div>
 
@@ -856,12 +856,12 @@ export default function AuthPage() {
                     </div>
                   </label>
 
-                  <label className="field-label">
+                  <div className="field-label">
                     <div className="flex justify-between items-center">
-                      <span>{language === 'hi' ? 'पासवर्ड' : 'Password'}</span>
+                      <label htmlFor="auth-signin-password">{language === 'hi' ? 'पासवर्ड' : 'Password'}</label>
                       <button
                         type="button"
-                        className="text-xs text-muted hover:underline"
+                        className="inline-flex items-center min-h-[44px] min-w-[44px] px-2 -my-2 text-xs text-muted hover:underline"
                         onClick={() => switchMode('recovery')}
                       >
                         {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
@@ -870,6 +870,7 @@ export default function AuthPage() {
                     <div className="input-with-icon">
                       <KeyRound size={17} />
                       <input
+                        id="auth-signin-password"
                         className="text-input"
                         type={showPassword ? 'text' : 'password'}
                         value={password}
@@ -889,7 +890,7 @@ export default function AuthPage() {
                         {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                       </button>
                     </div>
-                  </label>
+                  </div>
 
                   <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
                     {busy ? (
@@ -938,9 +939,9 @@ export default function AuthPage() {
                     </div>
                   </label>
 
-                  <label className="field-label">
+                  <div className="field-label">
                     <div className="flex justify-between items-center">
-                      <span>{language === 'hi' ? 'पासवर्ड बनाएं' : 'Create a password'}</span>
+                      <label htmlFor="auth-signup-password">{language === 'hi' ? 'पासवर्ड बनाएं' : 'Create a password'}</label>
                       <span className="optional-label">
                         {password.length >= 8
                           ? (language === 'hi' ? '✓ 8+ अक्षर' : '✓ 8+ chars')
@@ -950,6 +951,7 @@ export default function AuthPage() {
                     <div className="input-with-icon">
                       <KeyRound size={17} />
                       <input
+                        id="auth-signup-password"
                         className="text-input"
                         type={showPassword ? 'text' : 'password'}
                         value={password}
@@ -968,7 +970,7 @@ export default function AuthPage() {
                         {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                       </button>
                     </div>
-                  </label>
+                  </div>
 
                   {password && (
                     <label className="field-label">
@@ -1014,7 +1016,8 @@ export default function AuthPage() {
                       </div>
                       <button
                         type="button"
-                        className="text-xs text-slate-400 hover:text-rose-500 font-bold px-2 py-1 shrink-0"
+                        className="text-xs text-slate-400 hover:text-rose-500 font-bold min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 rounded-xl"
+                        aria-label={language === 'hi' ? 'रेफरल कोड हटाएं' : 'Remove referral code'}
                         title={language === 'hi' ? 'हटाएं' : 'Remove'}
                         onClick={() => {
                           setRefCode('');
@@ -1027,16 +1030,16 @@ export default function AuthPage() {
                           }
                         }}
                       >
-                        ✕
+                        <X size={16} />
                       </button>
                     </div>
                   ) : showReferralInput ? (
-                    <label className="field-label">
+                    <div className="field-label">
                       <div className="flex justify-between items-center">
-                        <span>{language === 'hi' ? 'रेफरल कोड (वैकल्पिक)' : 'Referral code (Optional)'}</span>
+                        <label htmlFor="auth-referral-input">{language === 'hi' ? 'रेफरल कोड (वैकल्पिक)' : 'Referral code (Optional)'}</label>
                         <button
                           type="button"
-                          className="text-xs text-muted hover:underline"
+                          className="inline-flex items-center min-h-[44px] min-w-[44px] px-2 -my-2 text-xs text-muted hover:underline"
                           onClick={() => { setShowReferralInput(false); setRefCode(''); }}
                         >
                           {language === 'hi' ? 'हटाएं' : 'Cancel'}
@@ -1045,6 +1048,7 @@ export default function AuthPage() {
                       <div className="input-with-icon">
                         <Gift size={17} />
                         <input
+                          id="auth-referral-input"
                           className="text-input uppercase font-mono tracking-wider"
                           value={refCode}
                           onChange={(event) => setRefCode(event.target.value.trim().toUpperCase())}
@@ -1052,7 +1056,7 @@ export default function AuthPage() {
                           autoComplete="off"
                         />
                       </div>
-                    </label>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -1174,28 +1178,26 @@ export default function AuthPage() {
               {/* HIGH CONTRAST FOOTER SWITCH BOX (Testbook / PW Style) */}
               <div className="auth-switch-box">
                 {mode === 'signin' ? (
-                  <div>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                      {language === 'hi' ? 'नए छात्र हैं? ' : 'New to Zyvra? '}
+                  <div className="flex flex-wrap items-center justify-center gap-x-1">
+                    <span className="text-xs text-[var(--muted)]">
+                      {language === 'hi' ? 'नए छात्र हैं?' : 'New to Zyvra?'}
                     </span>
                     <button
                       type="button"
                       className="text-button"
-                      style={{ fontSize: '12px', color: 'var(--gold)', fontWeight: 700 }}
                       onClick={() => switchMode('signup')}
                     >
                       {language === 'hi' ? 'नया खाता बनाएं (Sign up) →' : 'Create an account (Sign up) →'}
                     </button>
                   </div>
                 ) : mode === 'signup' ? (
-                  <div>
-                    <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                      {language === 'hi' ? 'पहले से खाता है? ' : 'Already have an account? '}
+                  <div className="flex flex-wrap items-center justify-center gap-x-1">
+                    <span className="text-xs text-[var(--muted)]">
+                      {language === 'hi' ? 'पहले से खाता है?' : 'Already have an account?'}
                     </span>
                     <button
                       type="button"
                       className="text-button"
-                      style={{ fontSize: '12px', color: 'var(--gold)', fontWeight: 700 }}
                       onClick={() => switchMode('signin')}
                     >
                       {language === 'hi' ? 'साइन इन करें (Sign in) →' : 'Sign in to existing account →'}
@@ -1205,7 +1207,6 @@ export default function AuthPage() {
                   <button
                     type="button"
                     className="text-button"
-                    style={{ fontSize: '12px', color: 'var(--gold)', fontWeight: 700 }}
                     onClick={() => switchMode('signin')}
                   >
                     {language === 'hi' ? '← मुख्य साइन इन पेज पर वापस जाएं' : '← Back to main sign in'}
@@ -1221,16 +1222,16 @@ export default function AuthPage() {
             </button>
           )}
 
-          <p className="auth-legal mt-3">
-            {language === 'hi' ? 'जारी रखकर, आप Zyvra की ' : 'By continuing, you agree to Zyvra’s '}
-            <Link to="/terms" className="underline hover:text-indigo-600 dark:hover:text-white">
+          <p className="auth-legal">
+            <span>{language === 'hi' ? 'जारी रखकर, आप Zyvra की' : 'By continuing, you agree to Zyvra’s'}</span>
+            <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1.5 underline hover:text-indigo-600 dark:hover:text-white">
               {language === 'hi' ? 'सेवा की शर्तें' : 'Terms of Service'}
             </Link>
-            {language === 'hi' ? ' और ' : ' and '}
-            <Link to="/privacy" className="underline hover:text-indigo-600 dark:hover:text-white">
+            <span>{language === 'hi' ? 'और' : 'and'}</span>
+            <Link to="/privacy" className="inline-flex items-center min-h-[44px] px-1.5 underline hover:text-indigo-600 dark:hover:text-white">
               {language === 'hi' ? 'गोपनीयता नीति' : 'Privacy Policy'}
             </Link>
-            {language === 'hi' ? ' स्वीकार करते हैं।' : '.'}
+            {language === 'hi' && <span>स्वीकार करते हैं।</span>}
           </p>
           <div className="secure-note">
             <ShieldCheck size={14} /> {language === 'hi' ? 'आपका खाता और प्रगति हमेशा सुरक्षित रहेगी।' : 'Your account and progress stay yours.'}

@@ -14,6 +14,8 @@ export default function BrandLogo({
       <img
         src={imageSrc}
         alt="ZYVRA"
+        width={isLarge ? 56 : 32}
+        height={isLarge ? 56 : 32}
         className={`${markSizeClass} object-contain shrink-0 border border-slate-200/80 bg-white/90 shadow-xs dark:border-white/25 dark:bg-slate-800/90 dark:ring-1 dark:ring-white/15`}
       />
       {!markOnly && (
