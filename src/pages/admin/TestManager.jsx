@@ -17,14 +17,15 @@ const initialTest = {
 };
 
 function slugifyTestTitle(title) {
-  return String(title || '')
+  let slug = String(title || '')
     .trim()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '') || 'test';
+    .replace(/[^a-z0-9]+/g, '-');
+  while (slug.startsWith('-')) slug = slug.slice(1);
+  while (slug.endsWith('-')) slug = slug.slice(0, -1);
+  return slug || 'test';
 }
 
 function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClose, onSaved }) {

@@ -15,13 +15,28 @@ import { prefetchLiveQuiz } from '../../lib/prefetchLiveQuiz';
 import { getAnsweredQuestionCount } from '../../lib/tests';
 import { isPyqFolderOrTitle } from '../../lib/syllabusProgress';
 
+function stripParentheticalSegments(input) {
+  let result = '';
+  let depth = 0;
+  for (const ch of input) {
+    if (ch === '(') {
+      depth += 1;
+    } else if (ch === ')' && depth > 0) {
+      depth -= 1;
+      if (depth === 0) result += ' ';
+    } else if (depth === 0) {
+      result += ch;
+    }
+  }
+  return result;
+}
+
 function normalizeSubjectFilterName(raw = '') {
-  const cleaned = String(raw || '')
-    .replace(/\bIndla\b/gi, 'India')
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return cleaned;
+  const withoutIndla = String(raw || '').replace(/\bIndla\b/gi, 'India');
+  return stripParentheticalSegments(withoutIndla)
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
 }
 
 function getSubjectIcon(title = '') {

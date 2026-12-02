@@ -163,12 +163,12 @@ export function normalizeCorrectAnswer(raw, options = []) {
   }
 
   // Strip JSON formatting or outer quotes/brackets: e.g. '["A"]' -> 'A', '"A"' -> 'A'
-  str = str
-    .replace(/^\[\s*["']?/, '')
-    .replace(/["']?\s*\]$/, '')
-    .replace(/^["']/, '')
-    .replace(/["']$/, '')
-    .trim();
+  if (str.startsWith('[') && str.endsWith(']')) {
+    str = str.slice(1, -1).trim();
+  }
+  if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
+    str = str.slice(1, -1).trim();
+  }
 
   // 1. Direct option letter match: A, B, C, D, E (or a, b, c, d, e)
   if (/^[A-E]$/i.test(str)) {
@@ -325,7 +325,7 @@ export function parseImportCsv(text) {
     let qType = String(obj.question_type || obj.type || '').trim().toLowerCase();
     if (!['mcq', 'statement', 'matching'].includes(qType)) {
       const combined = `${obj.question_text || ''} ${obj.question_text_hi || ''}`.trim();
-      if (/(?:Column|List|स्तंभ|सूची) *[-–—]? *(?:I|1)\b/i.test(combined) && /(?:Column|List|स्तंभ|सूची) *[-–—]? *(?:II|2)\b/i.test(combined)) {
+      if (/(?:Column|List|स्तंभ|सूची) *(?:[-–—] *)?(?:I|1)\b/i.test(combined) && /(?:Column|List|स्तंभ|सूची) *(?:[-–—] *)?(?:II|2)\b/i.test(combined)) {
         qType = 'matching';
       } else if (/(?:^|\s|[|;])(?:\([1-9ivx]+\)|[1-9ivx]+\.)(?=\s+\S)/i.test(combined) && /(?:^|\s|[|;])(?:\([A-Ea-e]\)|[A-Ea-e]\.)(?=\s+\S)/i.test(combined)) {
         qType = 'matching';
@@ -567,6 +567,98 @@ function cleanLanguagePrefix(text, lang) {
   return str.trim();
 }
 
+function splitBilingualSections(text, includeHindiWords = true) {
+  const headerRe = includeHindiWords
+    ? /^(English|EN|अंग्रेजी|अंग्रेज़ी|Hindi|HI|हिंदी|हिन्दी)\s*[:：\-–—]\s*(.*)$/i
+    : /^(English|EN|Hindi|HI)\s*[:：\-–—]\s*(.*)$/i;
+  const isHindiLabel = (label) => /^(hi|hindi|हिंदी|हिन्दी)$/i.test(label);
+
+  const lines = String(text || '').split('\n');
+  let active = null;
+  let hasEn = false;
+  let hasHi = false;
+  const enLines = [];
+  const hiLines = [];
+  const withoutEnLines = [];
+  const withoutHiLines = [];
+
+  for (const line of lines) {
+    const match = headerRe.exec(line.trimStart());
+    if (match) {
+      if (isHindiLabel(match[1])) {
+        active = 'hi';
+        hasHi = true;
+        hiLines.push(match[2]);
+        withoutEnLines.push(line);
+      } else {
+        active = 'en';
+        hasEn = true;
+        enLines.push(match[2]);
+        withoutHiLines.push(line);
+      }
+      continue;
+    }
+
+    if (active === 'en') {
+      enLines.push(line);
+      withoutHiLines.push(line);
+    } else if (active === 'hi') {
+      hiLines.push(line);
+      withoutEnLines.push(line);
+    } else {
+      withoutEnLines.push(line);
+      withoutHiLines.push(line);
+    }
+  }
+
+  return {
+    enText: hasEn ? enLines.join('\n').trim() : '',
+    hiText: hasHi ? hiLines.join('\n').trim() : '',
+    hasEn,
+    hasHi,
+    withoutEn: withoutEnLines.join('\n').trim(),
+    withoutHi: withoutHiLines.join('\n').trim()
+  };
+}
+
+function stripSurroundingBoldMarkers(str) {
+  let left = str.length;
+  while (left > 0 && (str[left - 1] === '*' || str[left - 1] === ' ')) left -= 1;
+  return str.slice(0, left);
+}
+
+function replaceTierMarkers(text, sectionTitles) {
+  const tierStartRe = /\[ *Tier +\d+ *:/i;
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const m = tierStartRe.exec(text.slice(cursor));
+    if (!m) {
+      result += text.slice(cursor);
+      break;
+    }
+    const markerIdx = cursor + m.index;
+    const closeIdx = text.indexOf(']', markerIdx + m[0].length);
+    if (closeIdx === -1) {
+      result += text.slice(cursor);
+      break;
+    }
+
+    const prefix = stripSurroundingBoldMarkers(text.slice(cursor, markerIdx));
+    const title = text.slice(markerIdx + m[0].length, closeIdx).trim();
+    const displayTitle = sectionTitles[title.toLowerCase()] || title;
+    let after = closeIdx + 1;
+    while (after < text.length && (text[after] === ' ' || text[after] === '*')) {
+      after += 1;
+    }
+    result += `${prefix}\n\n**${displayTitle}**\n`;
+    cursor = after;
+  }
+
+  return result;
+}
+
 /**
  * Extracts and filters explanations by language:
  * - When language === 'hi', extracts ONLY Hindi explanation (stripping 'Hindi:' prefix)
@@ -598,36 +690,30 @@ export function extractLocalizedExplanation(rawExplanation, language = 'en', que
   if (!text) return '';
 
   // 3. Combined string format: "English: ... \n Hindi: ..."
-  const enRegex = /(?:^|\n) *(?:English|EN|अंग्रेजी|अंग्रेज़ी) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:Hindi|HI|हिंदी|हिन्दी) *[:：\-–—]|$))/i;
-  const hiRegex = /(?:^|\n) *(?:Hindi|HI|हिंदी|हिन्दी) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:English|EN|अंग्रेजी|अंग्रेज़ी) *[:：\-–—]|$))/i;
-
-  const enMatch = text.match(enRegex);
-  const hiMatch = text.match(hiRegex);
+  const { enText, hiText, hasEn, hasHi, withoutEn, withoutHi } = splitBilingualSections(text, true);
 
   if (language === 'hi') {
-    if (hiMatch && hiMatch[1].trim()) {
-      return cleanLanguagePrefix(hiMatch[1], 'hi');
+    if (hiText) {
+      return cleanLanguagePrefix(hiText, 'hi');
     }
     // If no explicit header, but text contains Devanagari, return cleaned text
-    if (hasDevanagari(text) && !enMatch) {
+    if (hasDevanagari(text) && !hasEn) {
       return cleanLanguagePrefix(text, 'hi');
     }
     // If there is an English header, strip the English section out
-    if (enMatch) {
-      const stripped = text.replace(enRegex, '').trim();
-      return cleanLanguagePrefix(stripped, 'hi');
+    if (hasEn) {
+      return cleanLanguagePrefix(withoutEn, 'hi');
     }
     // Never silently show English while the student has selected Hindi.
     return '';
   } else {
     // English
-    if (enMatch && enMatch[1].trim()) {
-      return cleanLanguagePrefix(enMatch[1], 'en');
+    if (enText) {
+      return cleanLanguagePrefix(enText, 'en');
     }
     // If there's an explicit Hindi section in the text, strip it out completely
-    if (hiMatch) {
-      const withoutHindi = text.replace(hiRegex, '').trim();
-      return cleanLanguagePrefix(withoutHindi, 'en');
+    if (hasHi) {
+      return cleanLanguagePrefix(withoutHi, 'en');
     }
     return cleanLanguagePrefix(text, 'en');
   }
@@ -645,24 +731,23 @@ export function sanitizeQuizExplanationForDisplay(explanation, language = 'en') 
     "topper's exam-hall strategy": isHindi ? 'परीक्षा में ध्यान रखें' : 'Exam strategy'
   };
 
-  return explanation
-    .replace(/\*{0,2} *\[ *Tier +\d+ *:([^\]\n]+)\] *\*{0,2}/gi, (_match, rawTitle) => {
-      const title = rawTitle.trim();
-      const displayTitle = sectionTitles[title.toLowerCase()] || title;
-      return `\n\n**${displayTitle}**\n`;
-    })
-    .replace(/\bTier +(\d+) *: */gi, (_match, tier) => (
+  return replaceTierMarkers(explanation, sectionTitles)
+    .replace(/\bTier +(\d+): */gi, (_match, tier) => (
       Number(tier) === 1
         ? `**${isHindi ? 'स्रोत' : 'Source'}:** `
         : '\n\n'
     ))
-    .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\| *([^\]\n]+)\] *(:?) */gi, (_match, title, colon) => {
-      return `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}${colon} `;
-    })
+    .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\|([^\]\n]+)\] *: */gi, (_match, title) => (
+      `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()}: `
+    ))
+    .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\|([^\]\n]+)\] */gi, (_match, title) => (
+      `${isHindi ? 'भ्रम' : 'Trap'}: ${title.trim()} `
+    ))
     .replace(/\bTrap *\[ *TRAP_?\d+_[A-Z0-9_]+ *\] *\| */gi, isHindi ? 'भ्रम: ' : 'Trap: ')
     .replace(/\[ *TRAP_?\d+_[A-Z0-9_]+ *\]/gi, '')
-    .replace(/^ *[-*] +/gm, '• ')
-    .replace(/ +\n/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/^ *[-*] +/, '• ').trimEnd())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -681,7 +766,8 @@ export function extractLocalizedDistractorNote(note, language = 'en') {
 
   // Pattern: "Hindi text / English text" or "English text / Hindi text"
   if (str.includes(' / ') || str.includes(' | ')) {
-    const parts = str.split(/ *[/|] */);
+    const delim = str.includes(' | ') ? ' | ' : ' / ';
+    const parts = str.split(delim).map((p) => p.trim());
     if (parts.length >= 2) {
       const part0Dev = hasDevanagari(parts[0]);
       const part1Dev = hasDevanagari(parts[1]);
@@ -695,11 +781,10 @@ export function extractLocalizedDistractorNote(note, language = 'en') {
   }
 
   // Header patterns: "English: ... \n Hindi: ..."
-  const enMatch = str.match(/(?:^|\n) *(?:English|EN) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:Hindi|HI) *[:：\-–—]|$))/i);
-  const hiMatch = str.match(/(?:^|\n) *(?:Hindi|HI) *[:：\-–—] *([\s\S]*?)(?=(?:\n *(?:English|EN) *[:：\-–—]|$))/i);
-  if (language === 'hi' && hiMatch) return cleanLanguagePrefix(hiMatch[1], 'hi');
-  if (language === 'en' && enMatch) return cleanLanguagePrefix(enMatch[1], 'en');
-  if (language === 'en' && hiMatch) return cleanLanguagePrefix(str.replace(hiMatch[0], ''), 'en');
+  const { enText, hiText, hasEn, hasHi, withoutHi } = splitBilingualSections(str, false);
+  if (language === 'hi' && hasHi) return cleanLanguagePrefix(hiText, 'hi');
+  if (language === 'en' && hasEn) return cleanLanguagePrefix(enText, 'en');
+  if (language === 'en' && hasHi) return cleanLanguagePrefix(withoutHi, 'en');
 
   if ((language === 'hi' && !hasDevanagari(str)) || (language !== 'hi' && hasDevanagari(str) && !hasLatin(str))) return '';
 
@@ -741,13 +826,16 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
     cleanedExplanation = cleanedExplanation.slice(0, whyWrongMatch.index).trim();
 
     // Parse individual options from this section e.g. "• A: ...", "A. ...", "- Option A: ..."
-    const optionLineRegex = /(?:^|\n) *[-*•]? *(?:Option *)?([A-E]) *[:.\-–—)] *([^\n]+)/gi;
-    let match;
-    while ((match = optionLineRegex.exec(whyWrongSection)) !== null) {
-      const optKey = match[1].toUpperCase();
-      const optReason = match[2].trim();
-      if (!parsedDistractors[optKey]) {
-        parsedDistractors[optKey] = optReason;
+    const optionLineRegex = /^([A-E])\s*[:.\-–—)]+\s*(.+)$/i;
+    for (const rawLine of whyWrongSection.split('\n')) {
+      const cleanedLine = rawLine.trim().replace(/^[-*•]\s*/, '').replace(/^Option\s+/i, '');
+      const match = optionLineRegex.exec(cleanedLine);
+      if (match) {
+        const optKey = match[1].toUpperCase();
+        const optReason = match[2].trim();
+        if (!parsedDistractors[optKey]) {
+          parsedDistractors[optKey] = optReason;
+        }
       }
     }
   }

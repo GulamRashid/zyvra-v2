@@ -7,6 +7,7 @@
  */
 
 import { toLocalDateString } from './streak.js';
+import { stripEmbeddedOptions } from './question-parser.js';
 
 export const AI_USAGE_STORAGE_PREFIX = 'zyvra_ai_usage_';
 export const AI_CONFIG_STORAGE_KEY = 'zyvra_ai_tutor_config_cache';
@@ -461,11 +462,10 @@ Ensure all ${count} questions are deep, rigorous, authentically phrased, and for
       }
 
       // Guard: strip any accidentally embedded A) B) C) D) options from stems and attach chapter_id
-      const embeddedOptPattern = /\s+A\)\s+[^\n]+\s+B\)\s+[^\n]+\s+C\)\s+[^\n]+\s+D\)\s+[^\n]+(?:\s+E\)\s+[^\n]+)?\s*$/is;
       return questions.map((q) => ({
         ...q,
-        question_text: typeof q.question_text === 'string' ? q.question_text.replace(embeddedOptPattern, '').trim() : q.question_text,
-        question_text_hi: typeof q.question_text_hi === 'string' ? q.question_text_hi.replace(embeddedOptPattern, '').trim() : q.question_text_hi,
+        question_text: typeof q.question_text === 'string' ? stripEmbeddedOptions(q.question_text) : q.question_text,
+        question_text_hi: typeof q.question_text_hi === 'string' ? stripEmbeddedOptions(q.question_text_hi) : q.question_text_hi,
         chapter_id: chapterId || null,
         status: 'published',
         usage_scope: 'both'

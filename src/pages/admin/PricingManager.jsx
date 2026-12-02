@@ -1378,21 +1378,21 @@ export default function PricingManager() {
 
             {/* Recursive Inheritance Toggle (Zero DB row spamming) */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/60 space-y-1">
-              <label htmlFor="pricing-recursive-inherit" className="flex items-center justify-between cursor-pointer select-none">
-                <div>
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="pricing-recursive-inherit" className="cursor-pointer select-none flex-1">
                   <span className="text-xs font-bold text-slate-900 dark:text-white block">Recursive Child Inheritance</span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                     Automatically applies access rules to all subfolders & chapters without spamming DB rows.
                   </span>
-                </div>
+                </label>
                 <input
                   id="pricing-recursive-inherit"
                   type="checkbox"
                   checked={formInherit}
                   onChange={(e) => setFormInherit(e.target.checked)}
-                  className="accent-amber-400 w-4 h-4 cursor-pointer"
+                  className="accent-amber-400 w-4 h-4 cursor-pointer shrink-0"
                 />
-              </label>
+              </div>
             </div>
           </div>
 
@@ -1755,16 +1755,19 @@ export default function PricingManager() {
                         const isChecked = fullPassConfig.include_all || (fullPassConfig.included_exam_ids || []).includes(exam.id);
                         const examFolders = folders.filter((f) => f.exam_id === exam.id);
 
+                        const examCheckId = `fullpass-exam-${exam.id}`;
+
                         return (
-                          <label
+                          <div
                             key={exam.id}
-                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
                               isChecked
                                 ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-500/40 text-indigo-950 dark:text-white'
                                 : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/50 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900'
                             }`}
                           >
                             <input
+                              id={examCheckId}
                               type="checkbox"
                               disabled={fullPassConfig.include_all}
                               checked={isChecked}
@@ -1775,20 +1778,20 @@ export default function PricingManager() {
                                   : current.filter((id) => id !== exam.id);
                                 setFullPassConfig((prev) => ({ ...prev, included_exam_ids: next }));
                               }}
-                              className="accent-indigo-500 w-4 h-4 rounded cursor-pointer disabled:opacity-75"
+                              className="accent-indigo-500 w-4 h-4 rounded cursor-pointer disabled:opacity-75 shrink-0"
                             />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
+                            <label htmlFor={examCheckId} className="flex-1 min-w-0 cursor-pointer">
+                              <span className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-bold truncate text-slate-900 dark:text-slate-100">{exam.title}</span>
                                 <span className="text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
                                   {examFolders.length} folders
                                 </span>
-                              </div>
+                              </span>
                               <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
                                 {exam.description || `${exam.category || 'Exam'} syllabus & question sets`}
                               </span>
-                            </div>
-                          </label>
+                            </label>
+                          </div>
                         );
                       })
                     )}
@@ -2166,23 +2169,23 @@ export default function PricingManager() {
                   )}
 
                   {/* Active Toggle */}
-                  <label htmlFor="coupon-draft-active" className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 cursor-pointer select-none">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
                     <input
                       id="coupon-draft-active"
                       type="checkbox"
                       checked={Boolean(couponDraft.active)}
                       onChange={(e) => setCouponDraft((prev) => ({ ...prev, active: e.target.checked }))}
-                      className="accent-amber-400 w-4 h-4 rounded cursor-pointer"
+                      className="accent-amber-400 w-4 h-4 rounded cursor-pointer shrink-0"
                     />
-                    <div className="min-w-0 flex-1">
+                    <label htmlFor="coupon-draft-active" className="min-w-0 flex-1 cursor-pointer select-none">
                       <strong className="text-xs font-bold text-slate-900 dark:text-white block">
                         Activate Immediately
                       </strong>
                       <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                         बनाते ही छात्र इस कूपन का उपयोग चेकआउट में कर सकेंगे।
                       </span>
-                    </div>
-                  </label>
+                    </label>
+                  </div>
 
                   <button
                     type="submit"

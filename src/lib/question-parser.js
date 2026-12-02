@@ -7,9 +7,41 @@ export const POSTAMBLE_REGEX = /(?:^|[\s.\n|।;])(Select the correct|Which of t
  */
 export function stripEmbeddedOptions(text) {
   if (!text || typeof text !== 'string') return text || '';
-  return text
-    .replace(/\s+A\)\s+[^\n]+\s+B\)\s+[^\n]+\s+C\)\s+[^\n]+\s+D\)\s+[^\n]+(?:\s+E\)\s+[^\n]+)?\s*$/is, '')
-    .trim();
+  const trimmed = text.trim();
+  const lower = trimmed.toLowerCase();
+
+  let candidateStart = -1;
+  let searchFrom = 0;
+  while (searchFrom < lower.length) {
+    const idx = lower.indexOf('a)', searchFrom);
+    if (idx > 0 && /\s/.test(lower[idx - 1]) && idx + 2 < lower.length && /\s/.test(lower[idx + 2])) {
+      candidateStart = idx - 1;
+    }
+    if (idx === -1) break;
+    searchFrom = idx + 2;
+  }
+  if (candidateStart === -1) return trimmed;
+
+  while (candidateStart > 0 && /\s/.test(trimmed[candidateStart - 1])) {
+    candidateStart -= 1;
+  }
+
+  const tailLower = lower.slice(candidateStart);
+  const bPos = tailLower.search(/\sb\)\s/);
+  if (bPos < 0) return trimmed;
+  const cPosRel = tailLower.slice(bPos).search(/\sc\)\s/);
+  if (cPosRel < 0) return trimmed;
+  const cPos = bPos + cPosRel;
+  const dPosRel = tailLower.slice(cPos).search(/\sd\)\s/);
+  if (dPosRel < 0) return trimmed;
+  const dPos = cPos + dPosRel;
+  const ePosRel = tailLower.slice(dPos).search(/\se\)\s/);
+  const lastBodyStart = ePosRel >= 0 ? dPos + ePosRel + 4 : dPos + 4;
+  if (!tailLower.slice(lastBodyStart).trim() || tailLower.slice(lastBodyStart).trim().includes('\n')) {
+    return trimmed;
+  }
+
+  return trimmed.slice(0, candidateStart).trim();
 }
 
 function stripTrailingChars(str, charsSet) {
@@ -97,8 +129,8 @@ export function parseMatchingQuestion(text) {
   const isHindi = /[\u0900-\u097F]/.test(text);
 
   // Find all occurrences of Col 1 header and Col 2 header
-  const col1Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *[-–—]? *(?:I|1))\b/gi;
-  const col2Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *[-–—]? *(?:II|2))\b/gi;
+  const col1Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *(?:[-–—] *)?(?:I|1))\b/gi;
+  const col2Regex = /(?:^|[|;]|\s)((?:Column|List|स्तंभ|सूची) *(?:[-–—] *)?(?:II|2))\b/gi;
 
   const col1Matches = [];
   let m;
@@ -161,10 +193,16 @@ export function parseMatchingQuestion(text) {
       const pairedCol1 = [];
       const pairedCol2 = [];
       for (const line of lines) {
-        const splitPair = line.match(/^(\([0-9ivx]+\)[^|]+?) *(?:\||\t| {3,}) *(\([A-Za-z]\).+)$/i);
-        if (splitPair) {
-          pairedCol1.push(splitPair[1].trim());
-          pairedCol2.push(splitPair[2].trim());
+        if (/^\([0-9ivx]+\)/i.test(line)) {
+          const delimMatch = /(?:\||\t| {3,})/.exec(line);
+          if (delimMatch) {
+            const left = line.slice(0, delimMatch.index).trim();
+            const right = line.slice(delimMatch.index + delimMatch[0].length).trim();
+            if (left && /^\([A-Za-z]\).+/.test(right)) {
+              pairedCol1.push(left);
+              pairedCol2.push(right);
+            }
+          }
         }
       }
 
@@ -291,7 +329,7 @@ export function parseStatementQuestion(text) {
 
   // Require explicit colon after Assertion/Reason/अभिकथन/कारण so ordinary prose ("...के कारण...")
   // or intro sentences ("एक को अभिकथन (A) और दूसरे को कारण (R) कहा गया है:") are never split into badges.
-  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण) *(?:\([AR]\))? *[:：]|\([AR]\) *[:：]))(?=\s+\S)/gi;
+  const tokenRegex = /(?:^|\s|[|;])(?:\(([1-9ivxlcdm]+)\)|([1-9ivxlcdm]+)\.|((?:Assertion|Reason|अभिकथन|कारण) *(?:\([AR]\) *)?[:：]|\([AR]\) *[:：]))(?=\s+\S)/gi;
   let match;
   const tokens = [];
   while ((match = tokenRegex.exec(text)) !== null) {

@@ -3,7 +3,7 @@ import { getCachedKatex, loadKatex } from '../../lib/loadKatex';
 import 'katex/dist/katex.min.css';
 
 const delimiters = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g;
-const bareFormula = /\\(?:d?frac|sqrt)\{[^{}]+\}(?:\{[^{}]+\})?|[A-Za-z0-9]+(?:\^\{[^{}]+\}|_[{][^{}]+[}]|\^[A-Za-z0-9]+|_[A-Za-z0-9]+)/g;
+const bareFormula = /\\(?:d?frac|sqrt)\{[^{}]{1,80}\}(?:\{[^{}]{1,80}\})?|[A-Za-z0-9]{1,32}[_^](?:\{[^{}]{1,80}\}|[A-Za-z0-9]{1,32})/g;
 
 // High-speed in-memory LRU/Map cache for KaTeX rendered HTML strings
 const katexRenderCache = new Map();

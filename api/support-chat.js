@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_CHAT_MESSAGES = 200;
+
 function getBearerToken(req) {
   const authorization =
     (typeof req?.headers?.get === 'function' ? req.headers.get('authorization') : null) ||
@@ -141,6 +144,13 @@ export async function handleSupportChat(req, res) {
 
   const method = req?.method || 'POST';
   if (method !== 'POST') {
+    if (isWebStandard) {
+      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+        status: 405,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', Allow: 'POST' }
+      });
+    }
+    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
     return respond(405, { error: 'Method Not Allowed' });
   }
 
@@ -232,8 +242,11 @@ export async function handleSupportChat(req, res) {
       }
 
       // ADMIN VIEW: Specific Thread
-      const targetUserId = body.thread_id || body.user_id;
+      const targetUserId = String(body.thread_id || body.user_id || '').trim();
       if (targetUserId) {
+        if (!UUID_REGEX.test(targetUserId)) {
+          return respond(400, { error: 'Invalid conversation user ID.' });
+        }
         const store = await getChatStore(adminClient, targetUserId);
         if (store) {
           if (store.thread.unread_admin_count > 0) {
@@ -268,16 +281,16 @@ export async function handleSupportChat(req, res) {
     /* ACTION 2: SEND MESSAGE                                      */
     /* ============================================================ */
     if (action === 'send_message') {
-      const rawMsg = String(body.message || '').trim();
+      const rawMsg = String(body.message || '').trim().slice(0, 2000);
       if (!rawMsg) {
         return respond(400, { error: 'Message cannot be empty.' });
       }
 
       // If ADMIN is sending reply to a student
       if (isAdmin) {
-        const targetUserId = body.thread_id || body.user_id;
-        if (!targetUserId) {
-          return respond(400, { error: 'Target user ID / thread ID is required.' });
+        const targetUserId = String(body.thread_id || body.user_id || '').trim();
+        if (!UUID_REGEX.test(targetUserId)) {
+          return respond(400, { error: 'A valid target user ID / thread ID is required.' });
         }
 
         let store = await getChatStore(adminClient, targetUserId);
@@ -295,7 +308,7 @@ export async function handleSupportChat(req, res) {
           created_at: now
         };
 
-        store.messages = [...(store.messages || []), adminMsg];
+        store.messages = [...(store.messages || []), adminMsg].slice(-MAX_CHAT_MESSAGES);
         store.thread.last_message = `Admin: ${rawMsg.slice(0, 80)}`;
         store.thread.last_message_at = now;
         store.thread.unread_user_count = (store.thread.unread_user_count || 0) + 1;
@@ -359,6 +372,9 @@ export async function handleSupportChat(req, res) {
       };
 
       store.messages.push(botMsg);
+      if (store.messages.length > MAX_CHAT_MESSAGES) {
+        store.messages = store.messages.slice(-MAX_CHAT_MESSAGES);
+      }
 
       // Update thread status: keep open and visibly pending human reply when escalated
       store.thread.last_message = rawMsg;
@@ -384,11 +400,11 @@ export async function handleSupportChat(req, res) {
     /* ACTION 3: UPDATE STATUS (ADMIN ONLY)                        */
     /* ============================================================ */
     if (action === 'update_status' && isAdmin) {
-      const targetUserId = body.thread_id || body.user_id;
+      const targetUserId = String(body.thread_id || body.user_id || '').trim();
       const status = body.status || 'resolved';
-      const resolutionReason = String(body.resolution_reason || '').trim();
-      if (!targetUserId) {
-        return respond(400, { error: 'Thread ID / user ID is required.' });
+      const resolutionReason = String(body.resolution_reason || '').trim().slice(0, 500);
+      if (!UUID_REGEX.test(targetUserId)) {
+        return respond(400, { error: 'A valid thread ID / user ID is required.' });
       }
 
       const store = await getChatStore(adminClient, targetUserId);

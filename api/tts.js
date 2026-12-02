@@ -8,6 +8,7 @@
  */
 
 import { pcm16ToWav, prepareSpeechText, splitIntoSentences } from '../src/lib/speechVoice.js';
+import { sanitizeErrorMessage } from './_payment.js';
 
 /**
  * High-fidelity Gemini Neural TTS generator
@@ -184,13 +185,17 @@ export default async function handler(req, res) {
     lang = body?.lang || 'hi';
   } else {
     if (isWebStandard) {
-      return new Response('Method Not Allowed', { status: 405 });
+      return new Response('Method Not Allowed', {
+        status: 405,
+        headers: { Allow: 'GET, POST' }
+      });
     }
+    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'GET, POST');
     res.status(405).send('Method Not Allowed');
     return;
   }
 
-  const cleaned = prepareSpeechText(text);
+  const cleaned = prepareSpeechText(String(text || '').slice(0, 3000));
   if (!cleaned) {
     if (isWebStandard) {
       return new Response('Missing text parameter', { status: 400 });
@@ -269,12 +274,13 @@ export default async function handler(req, res) {
     res.status(200).send(combinedMp3);
   } catch (err) {
     console.error('TTS generation failed:', err);
+    const safeError = sanitizeErrorMessage(err, 'TTS generation failed');
     if (isWebStandard) {
-      return new Response(JSON.stringify({ error: err.message || 'TTS generation failed' }), {
+      return new Response(JSON.stringify({ error: safeError }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' }
       });
     }
-    res.status(500).json({ error: err.message || 'TTS generation failed' });
+    res.status(500).json({ error: safeError });
   }
 }

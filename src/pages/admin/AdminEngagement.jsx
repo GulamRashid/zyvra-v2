@@ -969,15 +969,15 @@ export default function AdminEngagement() {
 
               {/* 2. Show Title & Subtitle Overlay Toggle */}
               <div className="p-3 rounded-2xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-800 border-slate-200">
-                <label htmlFor="banner-show-text-overlay" className="flex items-center gap-3 cursor-pointer select-none">
+                <div className="flex items-center gap-3">
                   <input
                     id="banner-show-text-overlay"
                     type="checkbox"
                     checked={bannerForm.show_text_overlay}
                     onChange={(e) => setBannerForm({ ...bannerForm, show_text_overlay: e.target.checked })}
-                    className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                    className="w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0"
                   />
-                  <div>
+                  <label htmlFor="banner-show-text-overlay" className="cursor-pointer select-none flex-1">
                     <span className="block text-xs font-bold dark:text-white text-slate-900">
                       Show Title & Subtitle Overlay
                     </span>
@@ -986,8 +986,8 @@ export default function AdminEngagement() {
                         ? 'Mode A: Dark gradient scrim with badge, title, subtitle & action button'
                         : 'Mode B: Pure background artwork with compact action button only (unobstructed graphic)'}
                     </span>
-                  </div>
-                </label>
+                  </label>
+                </div>
               </div>
 
               {/* 3. Banner Title & Image Alt Text */}
