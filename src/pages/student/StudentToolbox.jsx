@@ -826,6 +826,7 @@ export default function StudentToolbox() {
                       {locked ? (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
                           <LockKeyhole size={10} /> ₹{getToolConfig(tool).price ?? 49}
+                          {getToolConfig(tool).coinUnlock?.enabled ? ` · 🪙${getToolConfig(tool).coinUnlock.mode === TOOL_COIN_MODES.PER_USE ? getToolConfig(tool).coinUnlock.coinsPerUse : getToolConfig(tool).coinUnlock.coins24h}` : ''}
                         </span>
                       ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
                         <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
@@ -882,6 +883,32 @@ export default function StudentToolbox() {
                   validityDays={getToolConfig(currentTool).validity_days}
                   comboPrice={comboPricing.price}
                   comboValidityDays={comboPricing.validity_days}
+                  coinConfig={normalizeToolCoinConfig(getToolConfig(currentTool).coinUnlock)}
+                  coinBalance={coinBalance}
+                  coinBusy={coinUnlockBusy}
+                  coinError={coinUnlockError}
+                  onUnlockWithCoins={async (mode, cost) => {
+                    setCoinUnlockError('');
+                    setCoinUnlockBusy(true);
+                    const res = await spendCoinsForTool({
+                      supabase,
+                      userId: user?.id,
+                      currentBalance: coinBalance,
+                      toolId: currentTool.id,
+                      toolName: currentToolTitle,
+                      cost,
+                      mode
+                    });
+                    setCoinUnlockBusy(false);
+                    if (!res.success) {
+                      setCoinUnlockError(res.error || 'Could not unlock with coins.');
+                      return;
+                    }
+                    if (mode === TOOL_COIN_MODES.PER_USE) {
+                      setPerUseUnlockedIds((prev) => [...new Set([...prev, currentTool.id])]);
+                    }
+                    if (refreshAccount) void refreshAccount();
+                  }}
                   onBuy={() => handleUnlockTool(currentTool.id, getToolConfig(currentTool).price)}
                   onBuyCombo={openComboCheckout}
                   onClose={goBack}
@@ -910,91 +937,52 @@ export default function StudentToolbox() {
 
         {unlockTool && (
           <Suspense fallback={null}>
-            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
-              {(() => {
-                const coinCfg = normalizeToolCoinConfig(getToolConfig(unlockTool).coinUnlock);
-                if (!coinCfg.enabled) return null;
-                const handleCoinUnlock = async (mode, cost) => {
-                  setCoinUnlockError('');
-                  setCoinUnlockBusy(true);
-                  const res = await spendCoinsForTool({
-                    supabase,
-                    userId: user?.id,
-                    currentBalance: coinBalance,
-                    toolId: unlockTool.id,
-                    toolName: t(unlockTool.titleKey),
-                    cost,
-                    mode
-                  });
-                  setCoinUnlockBusy(false);
-                  if (!res.success) {
-                    setCoinUnlockError(res.error || 'Could not unlock with coins.');
-                    return;
-                  }
-                  if (mode === TOOL_COIN_MODES.PER_USE) {
-                    setPerUseUnlockedIds((prev) => [...new Set([...prev, unlockTool.id])]);
-                  }
-                  if (refreshAccount) void refreshAccount();
-                  const unlocked = unlockTool;
-                  setUnlockTool(null);
-                  setActiveTool(unlocked.id);
-                };
-                return (
-                  <div className="w-full max-w-md mb-3 p-4 rounded-2xl bg-slate-900 border border-amber-500/35 shadow-xl text-white space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-amber-400">
-                        🪙 {language === 'hi' ? 'कॉइन्स से अनलॉक करें' : 'Unlock with Coins'}
-                      </span>
-                      <span className="text-xs text-slate-300 font-semibold">
-                        {language === 'hi' ? 'बैलेंस:' : 'Balance:'} {Number(coinBalance) || 0}
-                      </span>
-                    </div>
-                    {coinUnlockError && (
-                      <p className="text-xs text-rose-400 font-medium">{coinUnlockError}</p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      {(coinCfg.mode === TOOL_COIN_MODES.PASS_24H || coinCfg.mode === TOOL_COIN_MODES.BOTH) && (
-                        <button
-                          type="button"
-                          disabled={coinUnlockBusy || (Number(coinBalance) || 0) < coinCfg.coins24h}
-                          onClick={() => handleCoinUnlock(TOOL_COIN_MODES.PASS_24H, coinCfg.coins24h)}
-                          className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-extrabold transition-colors"
-                        >
-                          {language === 'hi' ? `24 घंटे पास (${coinCfg.coins24h} कॉइन्स)` : `24h Pass (${coinCfg.coins24h} Coins)`}
-                        </button>
-                      )}
-                      {(coinCfg.mode === TOOL_COIN_MODES.PER_USE || coinCfg.mode === TOOL_COIN_MODES.BOTH) && (
-                        <button
-                          type="button"
-                          disabled={coinUnlockBusy || (Number(coinBalance) || 0) < coinCfg.coinsPerUse}
-                          onClick={() => handleCoinUnlock(TOOL_COIN_MODES.PER_USE, coinCfg.coinsPerUse)}
-                          className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-amber-500/40 text-amber-300 text-xs font-extrabold transition-colors"
-                        >
-                          {language === 'hi' ? `1 बार उपयोग (${coinCfg.coinsPerUse} कॉइन्स)` : `1 Use (${coinCfg.coinsPerUse} Coins)`}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-              <ToolUnlockModal
-                title={t(unlockTool.titleKey)}
-                price={getToolConfig(unlockTool).price}
-                validityDays={getToolConfig(unlockTool).validity_days}
-                comboPrice={comboPricing.price}
-                comboValidityDays={comboPricing.validity_days}
-                onBuy={() => {
-                  const selectedTool = unlockTool;
-                  setUnlockTool(null);
-                  handleUnlockTool(selectedTool.id, getToolConfig(selectedTool).price);
-                }}
-                onBuyCombo={() => {
-                  setUnlockTool(null);
-                  openComboCheckout();
-                }}
-                onClose={() => { setCoinUnlockError(''); setUnlockTool(null); }}
-              />
-            </div>
+            <ToolUnlockModal
+              title={t(unlockTool.titleKey)}
+              price={getToolConfig(unlockTool).price}
+              validityDays={getToolConfig(unlockTool).validity_days}
+              comboPrice={comboPricing.price}
+              comboValidityDays={comboPricing.validity_days}
+              coinConfig={normalizeToolCoinConfig(getToolConfig(unlockTool).coinUnlock)}
+              coinBalance={coinBalance}
+              coinBusy={coinUnlockBusy}
+              coinError={coinUnlockError}
+              onUnlockWithCoins={async (mode, cost) => {
+                setCoinUnlockError('');
+                setCoinUnlockBusy(true);
+                const res = await spendCoinsForTool({
+                  supabase,
+                  userId: user?.id,
+                  currentBalance: coinBalance,
+                  toolId: unlockTool.id,
+                  toolName: t(unlockTool.titleKey),
+                  cost,
+                  mode
+                });
+                setCoinUnlockBusy(false);
+                if (!res.success) {
+                  setCoinUnlockError(res.error || 'Could not unlock with coins.');
+                  return;
+                }
+                if (mode === TOOL_COIN_MODES.PER_USE) {
+                  setPerUseUnlockedIds((prev) => [...new Set([...prev, unlockTool.id])]);
+                }
+                if (refreshAccount) void refreshAccount();
+                const unlocked = unlockTool;
+                setUnlockTool(null);
+                setActiveTool(unlocked.id);
+              }}
+              onBuy={() => {
+                const selectedTool = unlockTool;
+                setUnlockTool(null);
+                handleUnlockTool(selectedTool.id, getToolConfig(selectedTool).price);
+              }}
+              onBuyCombo={() => {
+                setUnlockTool(null);
+                openComboCheckout();
+              }}
+              onClose={() => { setCoinUnlockError(''); setUnlockTool(null); }}
+            />
           </Suspense>
         )}
       </div>
