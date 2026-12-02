@@ -229,7 +229,7 @@ export default function AdminTools() {
     }
     setLoading(true);
     try {
-      const [{ data: toolsRows, error: toolsError }, { data: pricingRows }, { data: passRows }, { data: examsData, error: examsError }] = await Promise.all([
+      const [{ data: toolsRows, error: toolsError }, { data: pricingRows, error: pricingError }, { data: passRows }, { data: examsData, error: examsError }] = await Promise.all([
         supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
         supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
         supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
@@ -239,7 +239,8 @@ export default function AdminTools() {
       const pricingRow = pricingRows?.[0] || null;
       const passRow = passRows?.[0] || null;
       if (toolsError) console.warn('Toolbox config load warning:', toolsError);
-      if (examsError) throw examsError;
+      if (pricingError) console.warn('Toolbox pricing load warning:', pricingError);
+      if (examsError) console.warn('Exams load warning:', examsError);
 
       // Parse full pass configuration
       const rawPass = passRow?.setting_value ?? passRow?.value;
@@ -293,7 +294,11 @@ export default function AdminTools() {
             active: item.enabled !== false && item.active !== false,
             popular: item.popular ?? (index < 3),
             order: index + 1,
-            coinUnlock: normalizeToolCoinConfig(pricingInfo.coinUnlock || item.coinUnlock)
+            coinUnlock: normalizeToolCoinConfig(
+              (pricingInfo.coinUnlock && typeof pricingInfo.coinUnlock === 'object' && 'enabled' in pricingInfo.coinUnlock)
+                ? pricingInfo.coinUnlock
+                : item.coinUnlock
+            )
           };
         });
 
@@ -310,6 +315,7 @@ export default function AdminTools() {
       getAiConfig(supabase).then((cfg) => { if (cfg) setAiConfig(cfg); }).catch(() => {});
     } catch (err) {
       console.warn('Unable to fetch toolbox config:', err);
+      setStatusMessage({ text: `Load error: ${err?.message || 'Unable to fetch toolbox config'}`, type: 'error' });
       setTools(DEFAULT_SYSTEM_TOOLS);
       setSelectedToolId(DEFAULT_SYSTEM_TOOLS[0].id);
     } finally {
