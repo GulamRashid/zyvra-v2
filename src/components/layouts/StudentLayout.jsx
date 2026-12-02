@@ -276,22 +276,21 @@ export default function StudentLayout() {
               <Menu size={20} />
             </button>
             <div className="mobile-brand flex items-center shrink-0">
-              <BrandLogo wordmarkClassName="hidden xs:inline" />
+              <BrandLogo wordmarkClassName="mobile-student-wordmark" />
             </div>
           </div>
 
           <div className="topbar-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Language Switcher (EN / HI) - Always visible on mobile & desktop */}
-            <LanguageToggle />
+            {/* Mobile preferences stay in the drawer to keep the header uncluttered. */}
+            <span className="student-header-preference"><LanguageToggle /></span>
 
-            {/* Dark / Light Mode Toggle - Always visible on mobile & desktop */}
-            <ThemeToggle />
+            <span className="student-header-preference"><ThemeToggle /></span>
 
             {/* Study Streak Badge - Uniform 44px height */}
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
-              className={`h-11 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-black transition-all cursor-pointer border shrink-0 ${
+              className={`student-streak-shortcut h-11 min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-black transition-all cursor-pointer border shrink-0 ${
                 streak > 0
                   ? 'bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-400 hover:bg-orange-500/20'
                   : 'bg-slate-100 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:border-orange-500/40'
