@@ -1,6 +1,7 @@
 export default function BrandLogo({
   size = 'md',
   markOnly = false,
+  imageSrc = '/logo-192.png',
   className = '',
   wordmarkClassName = ''
 }) {
@@ -11,7 +12,7 @@ export default function BrandLogo({
   return (
     <span className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
       <img
-        src="/logo-192.png"
+        src={imageSrc}
         alt="ZYVRA"
         className={`${markSizeClass} object-contain shrink-0 border border-slate-200/80 bg-white/90 shadow-xs dark:border-white/25 dark:bg-slate-800/90 dark:ring-1 dark:ring-white/15`}
       />

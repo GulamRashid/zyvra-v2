@@ -276,7 +276,7 @@ export default function StudentLayout() {
               <Menu size={20} />
             </button>
             <div className="mobile-brand flex items-center shrink-0">
-              <BrandLogo wordmarkClassName="mobile-student-wordmark" />
+              <BrandLogo imageSrc="/logo-mark.png" wordmarkClassName="mobile-student-wordmark" />
             </div>
           </div>
 
