@@ -20,6 +20,17 @@ export function resolveMistakeQuestionIds(stateIds, storedIds) {
   return [...new Set(ids)];
 }
 
+export function resolveConfiguredMistakeQuestionIds(state, sourceAttemptId) {
+  if (
+    state?.mistake_timer_source_attempt_id !== sourceAttemptId
+    || state?.mistake_timer_configured !== true
+  ) {
+    throw new Error('The saved mistake reattempt could not be verified. Return to the test result and try again.');
+  }
+
+  return resolveMistakeQuestionIds(state.mistake_timer_question_ids, null);
+}
+
 export function filterMistakeQuestions(questions, mistakeIds) {
   const idSet = new Set(mistakeIds);
   if (idSet.size === 0) {

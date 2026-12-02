@@ -24,6 +24,7 @@ import {
 import {
   filterMistakeQuestions,
   getMistakeReattemptDurationSeconds,
+  resolveConfiguredMistakeQuestionIds,
   resolveMistakeQuestionIds
 } from '../src/lib/mistakeReattempt.js';
 import { installResumePromptBackHandler } from '../src/lib/quizNavigation.js';
@@ -53,6 +54,27 @@ test('Mistake reattempt rejects empty, malformed, or unavailable question lists 
     /full test was not started/
   );
   assert.throws(() => getMistakeReattemptDurationSeconds(0), /at least one valid question/);
+});
+
+test('Resumed mistake reattempt uses only question IDs verified by the saved attempt', () => {
+  const savedState = {
+    mistake_timer_source_attempt_id: 'source-attempt',
+    mistake_timer_question_ids: ['q-1', 'q-3'],
+    mistake_timer_configured: true
+  };
+
+  assert.deepEqual(
+    resolveConfiguredMistakeQuestionIds(savedState, 'source-attempt'),
+    ['q-1', 'q-3']
+  );
+  assert.throws(
+    () => resolveConfiguredMistakeQuestionIds(savedState, 'different-source'),
+    /could not be verified/
+  );
+  assert.throws(
+    () => resolveConfiguredMistakeQuestionIds({ ...savedState, mistake_timer_configured: false }, 'source-attempt'),
+    /could not be verified/
+  );
 });
 
 test('Resume prompt captures Android back before route navigation and returns to the saved section', () => {

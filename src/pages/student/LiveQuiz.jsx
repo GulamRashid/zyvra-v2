@@ -58,6 +58,7 @@ import { recordStudyActivity } from '../../lib/streak';
 import {
   filterMistakeQuestions,
   getMistakeReattemptDurationSeconds,
+  resolveConfiguredMistakeQuestionIds,
   resolveMistakeQuestionIds
 } from '../../lib/mistakeReattempt';
 import { installResumePromptBackHandler } from '../../lib/quizNavigation';
@@ -1127,13 +1128,18 @@ export default function LiveQuiz() {
             serverRemainingRaw - ((getMonotonicNow() - progressRequestStartedAt) / 1000)
           );
 
+          const progressState = normalizeRpcObject(serverProgress.state_json);
+          const dbState = dbIncomplete?.state_json || {};
+          const persistedMistakeState = (
+            progressState.mistake_timer_source_attempt_id === mistakeSourceAttemptId
+            && progressState.mistake_timer_configured === true
+          ) ? progressState : dbState;
+
           let finalQuestions = safeQuestions;
           if (isMistakesMode) {
-            const mistakeIds = resolveMistakeQuestionIds(
-              location.state?.mistakeIds?.length
-                ? location.state.mistakeIds
-                : dbIncomplete?.state_json?.mistake_timer_question_ids,
-              sessionStorage.getItem('zyvra_mistake_quiz_ids')
+            const mistakeIds = resolveConfiguredMistakeQuestionIds(
+              persistedMistakeState,
+              mistakeSourceAttemptId
             );
             finalQuestions = filterMistakeQuestions(safeQuestions, mistakeIds);
           }
@@ -1142,14 +1148,13 @@ export default function LiveQuiz() {
           writeQuizCache(user.id, testId, { test: testData, attemptId: activeAttemptId, questions: finalQuestions });
 
           // Restore state cleanly from DB and LocalStorage
-          const progressState = normalizeRpcObject(serverProgress.state_json);
           const stateJson = Object.keys(progressState).length
             ? progressState
-            : dbIncomplete?.state_json || {};
-          if (isMistakesMode && stateJson.mistake_timer_source_attempt_id === mistakeSourceAttemptId) {
+            : dbState;
+          if (isMistakesMode) {
             mistakeTimerMetadataRef.current = {
-              mistake_timer_source_attempt_id: stateJson.mistake_timer_source_attempt_id,
-              mistake_timer_question_ids: stateJson.mistake_timer_question_ids,
+              mistake_timer_source_attempt_id: persistedMistakeState.mistake_timer_source_attempt_id,
+              mistake_timer_question_ids: persistedMistakeState.mistake_timer_question_ids,
               mistake_timer_configured: true
             };
           }
