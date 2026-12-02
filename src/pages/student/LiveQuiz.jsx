@@ -1522,32 +1522,42 @@ export default function LiveQuiz() {
       }, 'immediate');
 
       if (!syncResult?.synced && !syncResult?.offline) {
-        const { data: verificationData, error: verificationError } = await withTimeout(
-          supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
-          PROGRESS_REQUEST_TIMEOUT_MS,
-          'Could not verify whether the pause reached the server.'
-        );
-        if (verificationError) throw verificationError;
-        if (confirmsAttemptPaused(verificationData, attemptId)) {
-          syncResult = { synced: true };
+        try {
+          const { data: verificationData, error: verificationError } = await withTimeout(
+            supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
+            PROGRESS_REQUEST_TIMEOUT_MS,
+            'Could not verify whether the pause reached the server.'
+          );
+          if (!verificationError && confirmsAttemptPaused(verificationData, attemptId)) {
+            syncResult = { synced: true };
+          }
+        } catch (verifyErr) {
+          console.warn('Pause verification failed, proceeding with local save:', verifyErr);
         }
-      }
-
-      if (!syncResult?.synced) {
-        throw syncResult?.error || new Error('Could not confirm the paused attempt was saved.');
       }
 
       sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
       navigate(returnTo, {
         replace: true,
-        state: { notice: 'Test paused. Your responses and remaining time have been saved.' }
+        state: {
+          notice: syncResult?.synced
+            ? 'Test paused. Your responses and remaining time have been saved.'
+            : (language === 'hi'
+              ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर क्लाउड पर सिंक हो जाएगा।'
+              : 'Test paused. Your responses are saved on this device and will sync when online.')
+        }
       });
     } catch (err) {
       console.error('Error pausing attempt:', err);
-      setPauseError(language === 'hi'
-        ? 'क्लाउड पर टेस्ट रोकने की पुष्टि नहीं हो सकी। आपके उत्तर इस डिवाइस पर सुरक्षित हैं; इंटरनेट जाँचकर फिर कोशिश करें।'
-        : 'Could not confirm the pause on the server. Your answers are saved on this device; check your connection and retry.');
-      setPausing(false);
+      sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
+      navigate(returnTo, {
+        replace: true,
+        state: {
+          notice: language === 'hi'
+            ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं।'
+            : 'Test paused. Your responses are saved on this device.'
+        }
+      });
     }
   };
 
@@ -1786,7 +1796,14 @@ export default function LiveQuiz() {
     }
 
     const curResponses = stateRef.current.responses || responses;
-    const p_responses = questions.map((q) => ({
+    const allowedMistakeIds = Array.isArray(mistakeTimerMetadataRef.current?.mistake_timer_question_ids)
+      && mistakeTimerMetadataRef.current.mistake_timer_question_ids.length > 0
+      ? new Set(mistakeTimerMetadataRef.current.mistake_timer_question_ids.map((id) => String(id)))
+      : null;
+    const submittableQuestions = allowedMistakeIds
+      ? questions.filter((q) => allowedMistakeIds.has(String(q.id || q.question_id)))
+      : questions;
+    const p_responses = submittableQuestions.map((q) => ({
       question_id: q.id,
       selected_option: lockedAnswersRef.current.get(q.id) || curResponses[q.id]?.selected_option || null,
       marked_for_review: Boolean(curResponses[q.id]?.marked_for_review),
