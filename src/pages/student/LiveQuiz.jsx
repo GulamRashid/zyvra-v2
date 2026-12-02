@@ -519,6 +519,8 @@ export default function LiveQuiz() {
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [pausing, setPausing] = useState(false);
+  const pausingRef = useRef(false);
+  pausingRef.current = pausing;
   const [pauseError, setPauseError] = useState('');
   const [error, setError] = useState(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -853,7 +855,7 @@ export default function LiveQuiz() {
   const cloudSyncTimeoutRef = useRef(null);
 
   // Dual Persistence: Instant LocalStorage Snapshot + Debounced Supabase Cloud Upsert
-  const saveProgressSnapshot = useCallback((overrides = {}, syncCloud = true) => {
+  const saveProgressSnapshot = useCallback((overrides = {}, syncCloud = true, syncOptions = {}) => {
     const cur = stateRef.current;
     const uid = cur.userId;
     const tId = cur.testId;
@@ -917,6 +919,9 @@ export default function LiveQuiz() {
     // 2. Supabase Cloud Sync (Immediate on pause/unload, debounced during rapid question selection)
     if (syncCloud && supabase && activeAttId) {
       const isImmediate = status === 'paused' || String(syncCloud) === 'immediate';
+      const maxAttempts = Number(syncOptions?.maxAttempts) > 0 ? Number(syncOptions.maxAttempts) : 3;
+      const timeoutMs = Number(syncOptions?.timeoutMs) > 0 ? Number(syncOptions.timeoutMs) : PROGRESS_REQUEST_TIMEOUT_MS;
+      const bypassQueue = Boolean(syncOptions?.bypassQueue);
       const revision = ++cloudSyncRevisionRef.current;
       const performCloudSync = async () => {
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -937,7 +942,7 @@ export default function LiveQuiz() {
 
         setProgressSyncState('syncing');
         let lastError = null;
-        for (let retry = 0; retry < 3; retry += 1) {
+        for (let retry = 0; retry < maxAttempts; retry += 1) {
           try {
             const requestStartedAt = getMonotonicNow();
             const requestController = new globalThis.AbortController();
@@ -951,7 +956,7 @@ export default function LiveQuiz() {
                   p_violation_count: snapshot.violationCount
                 })
                 .abortSignal(requestController.signal),
-              PROGRESS_REQUEST_TIMEOUT_MS,
+              timeoutMs,
               'Progress sync timed out. Your latest answers remain saved on this device.',
               () => requestController.abort()
             );
@@ -975,7 +980,7 @@ export default function LiveQuiz() {
             return { synced: true, remainingSeconds: adjustedRemaining };
           } catch (syncError) {
             lastError = syncError;
-            if (retry < 2) {
+            if (retry < maxAttempts - 1) {
               await new Promise((resolve) => setTimeout(resolve, 500 * (retry + 1)));
             }
           }
@@ -990,6 +995,11 @@ export default function LiveQuiz() {
 
       if (isImmediate) {
         if (cloudSyncTimeoutRef.current) clearTimeout(cloudSyncTimeoutRef.current);
+        if (bypassQueue) {
+          const directSync = performCloudSync();
+          cloudSyncChainRef.current = directSync.catch(() => undefined);
+          return directSync;
+        }
         const queuedSync = cloudSyncChainRef.current
           .catch(() => undefined)
           .then(performCloudSync);
@@ -1638,9 +1648,14 @@ export default function LiveQuiz() {
 
   // Pause test & save state
   const pauseAndExit = async () => {
-    if (pausing || !attemptId || !supabase) return;
+    if (pausingRef.current) return;
+    pausingRef.current = true;
     setPausing(true);
     setPauseError('');
+
+    let exitNotice = language === 'hi'
+      ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं।'
+      : 'Test paused. Your responses are saved on this device.';
 
     try {
       recordDropoffEvent('pause', {}, false);
@@ -1650,57 +1665,58 @@ export default function LiveQuiz() {
       }
       const remainingAtPause = getRemainingSeconds(deadline);
       setRemaining(remainingAtPause);
-      let syncResult = await saveProgressSnapshot({
-        status: 'paused',
-        remaining: remainingAtPause,
-        currentIndex
-      }, 'immediate');
 
-      if (!syncResult?.synced && !syncResult?.offline) {
-        try {
-          const { data: verificationData, error: verificationError } = await withTimeout(
-            supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
-            PROGRESS_REQUEST_TIMEOUT_MS,
-            'Could not verify whether the pause reached the server.'
-          );
-          if (!verificationError && confirmsAttemptPaused(verificationData, attemptId)) {
-            syncResult = { synced: true };
+      let syncResult = null;
+      if (attemptId && supabase) {
+        syncResult = await saveProgressSnapshot(
+          {
+            status: 'paused',
+            remaining: remainingAtPause,
+            currentIndex
+          },
+          'immediate',
+          { maxAttempts: 1, timeoutMs: 3500, bypassQueue: true }
+        );
+
+        if (!syncResult?.synced && !syncResult?.offline && (typeof navigator === 'undefined' || navigator.onLine)) {
+          try {
+            const { data: verificationData, error: verificationError } = await withTimeout(
+              supabase.rpc('get_test_attempt_progress', { p_attempt_id: attemptId }),
+              2500,
+              'Could not verify whether the pause reached the server.'
+            );
+            if (!verificationError && confirmsAttemptPaused(verificationData, attemptId)) {
+              syncResult = { synced: true };
+            }
+          } catch (verifyErr) {
+            console.warn('Pause verification failed, proceeding with local save:', verifyErr);
           }
-        } catch (verifyErr) {
-          console.warn('Pause verification failed, proceeding with local save:', verifyErr);
         }
       }
 
-      sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
-      if (resumePromptSentinelRef.current || window.history.state?.zyvraQuizResumePrompt || window.history.state?.zyvraQuizActiveSentinel) {
-        window.history.back();
-      } else {
-        navigate(returnTo, {
-          replace: true,
-          state: {
-            notice: syncResult?.synced
-              ? 'Test paused. Your responses and remaining time have been saved.'
-              : (language === 'hi'
-                ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर क्लाउड पर सिंक हो जाएगा।'
-                : 'Test paused. Your responses are saved on this device and will sync when online.')
-          }
-        });
+      if (syncResult?.synced) {
+        exitNotice = language === 'hi'
+          ? 'टेस्ट रोक दिया गया है। आपके उत्तर और शेष समय सुरक्षित कर लिए गए हैं।'
+          : 'Test paused. Your responses and remaining time have been saved.';
+      } else if (syncResult?.offline || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        exitNotice = language === 'hi'
+          ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं। ऑनलाइन होने पर क्लाउड पर सिंक हो जाएगा।'
+          : 'Test paused. Your responses are saved on this device and will sync when online.';
       }
     } catch (err) {
       console.error('Error pausing attempt:', err);
-      sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
-      if (resumePromptSentinelRef.current || window.history.state?.zyvraQuizResumePrompt || window.history.state?.zyvraQuizActiveSentinel) {
-        window.history.back();
-      } else {
-        navigate(returnTo, {
-          replace: true,
-          state: {
-            notice: language === 'hi'
-              ? 'टेस्ट रोक दिया गया है और आपके उत्तर इस डिवाइस पर सुरक्षित हैं।'
-              : 'Test paused. Your responses are saved on this device.'
-          }
-        });
-      }
+    } finally {
+      try {
+        sessionStorage.removeItem(`zyvra-active-attempt-${user?.id}-${testId}`);
+      } catch { /* ignore storage cleanup error */ }
+      resumePromptSentinelRef.current = false;
+      pausingRef.current = false;
+      setPausing(false);
+      setShowPauseModal(false);
+      navigate(returnTo, {
+        replace: true,
+        state: { notice: exitNotice }
+      });
     }
   };
 
@@ -1752,6 +1768,7 @@ export default function LiveQuiz() {
     }
 
     const handlePopState = () => {
+      if (pausingRef.current || submitting) return;
       window.history.pushState(
         { ...(window.history.state || {}), zyvraQuizActiveSentinel: true },
         '',
