@@ -393,46 +393,46 @@ export default function AdminReports() {
               </div>
 
               <div className="flex flex-col gap-3.5 mt-4">
-                <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800/60">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs sm:text-sm font-medium text-slate-300">Test Completion Rate</span>
-                    <strong className="text-xs sm:text-sm font-bold text-white">
+                    <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">Test Completion Rate</span>
+                    <strong className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tabular-nums">
                       {queryErrors.attempts || metrics.totalAttempts === null
                         ? 'Data unavailable'
                         : `${Math.round((metrics.completedAttempts / metrics.totalAttempts) * 100)}%`}
                     </strong>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-700/60 rounded-full overflow-hidden">
-                    <div style={{ width: `${metrics.totalAttempts > 0 ? Math.round((metrics.completedAttempts / metrics.totalAttempts) * 100) : 0}%` }} className="h-full bg-emerald-400 rounded-full transition-colors duration-300" />
+                  <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700/60 rounded-full overflow-hidden">
+                    <div style={{ width: `${metrics.totalAttempts > 0 ? Math.round((metrics.completedAttempts / metrics.totalAttempts) * 100) : 0}%` }} className="h-full bg-emerald-500 dark:bg-emerald-400 rounded-full transition-colors duration-300" />
                   </div>
                   {queryErrors.attempts && retryButton(['attempts'])}
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800/60">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs sm:text-sm font-medium text-slate-300">Referral Adoption</span>
-                    <strong className="text-xs sm:text-sm font-bold text-white">
+                    <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">Referral Adoption</span>
+                    <strong className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tabular-nums">
                       {queryErrors.users || queryErrors.referrals || metrics.totalUsers === null || metrics.totalReferrals === null
                         ? 'Data unavailable'
                         : `${((metrics.totalReferrals / metrics.totalUsers) * 100).toFixed(1)}%`}
                     </strong>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-700/60 rounded-full overflow-hidden">
-                    <div style={{ width: `${Math.min(100, metrics.totalUsers > 0 && metrics.totalReferrals !== null ? ((metrics.totalReferrals / metrics.totalUsers) * 100) : 0)}%` }} className="h-full bg-amber-400 rounded-full transition-colors duration-300" />
+                  <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700/60 rounded-full overflow-hidden">
+                    <div style={{ width: `${Math.min(100, metrics.totalUsers > 0 && metrics.totalReferrals !== null ? ((metrics.totalReferrals / metrics.totalUsers) * 100) : 0)}%` }} className="h-full bg-amber-500 dark:bg-amber-400 rounded-full transition-colors duration-300" />
                   </div>
                   {(queryErrors.users || queryErrors.referrals) && retryButton(['users', 'referrals'])}
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800/60">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs sm:text-sm font-medium text-slate-300">Total Coins in Ecosystem</span>
-                    <strong className="text-xs sm:text-sm font-bold text-amber-400">
+                    <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">Total Coins in Ecosystem</span>
+                    <strong className="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                       {queryErrors.wallets || metrics.totalCoins === null
                         ? 'Data unavailable'
                         : `${metrics.totalCoins.toLocaleString()} coins`}
                     </strong>
                   </div>
-                  <small className="text-[11px] text-slate-400 block mt-1">
+                  <small className="text-[11px] text-slate-500 dark:text-slate-400 block mt-1">
                     Liquid coin reward supply across learner wallets.
                   </small>
                   {queryErrors.wallets && retryButton(['wallets'])}
@@ -463,34 +463,34 @@ export default function AdminReports() {
               ) : (
                 <div className="space-y-4 mt-4 min-w-0">
                   {(dropoffInsights.byType[0] || dropoffInsights.hotspots[0]) && (
-                    <div className="feedback flex flex-col gap-1.5 p-3.5 rounded-xl border border-indigo-500/25 bg-indigo-500/5 text-slate-300 text-xs my-2 overflow-hidden break-words" role="status">
+                    <div className="feedback flex flex-col gap-1.5 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-500/25 bg-indigo-50/70 dark:bg-indigo-500/5 text-slate-700 dark:text-slate-300 text-xs my-2 overflow-hidden break-words" role="status">
                       {dropoffInsights.byType[0] && (
                         <div className="break-words leading-relaxed">
-                          Most common signal: <strong className="text-white font-semibold">{dropoffInsights.byType[0][0].replace(/[_-]+/g, ' ')}</strong> ({dropoffInsights.byType[0][1]} events).
+                          Most common signal: <strong className="text-slate-900 dark:text-white font-semibold">{dropoffInsights.byType[0][0].replace(/[_-]+/g, ' ')}</strong> ({dropoffInsights.byType[0][1]} events).
                         </div>
                       )}
                       {dropoffInsights.hotspots[0] && (
                         <div className="break-words leading-relaxed">
-                          Most affected question or section: <strong className="text-white font-semibold">{dropoffInsights.hotspots[0][0]}</strong> ({dropoffInsights.hotspots[0][1]} events).
+                          Most affected question or section: <strong className="text-slate-900 dark:text-white font-semibold">{dropoffInsights.hotspots[0][0]}</strong> ({dropoffInsights.hotspots[0][1]} events).
                         </div>
                       )}
                     </div>
                   )}
                   <div className="space-y-2">
-                    <strong className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Event types</strong>
+                    <strong className="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">Event types</strong>
                     {dropoffInsights.byType.map(([type, count]) => (
-                      <div key={type} className="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-800/40 border border-slate-800/60 text-xs">
-                        <span className="capitalize text-slate-300 truncate mr-2 font-medium">{type.replace('_', ' ')}</span>
-                        <strong className="px-2.5 py-0.5 rounded-md bg-slate-700/80 text-white font-mono text-xs shrink-0">{count}</strong>
+                      <div key={type} className="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60 text-xs">
+                        <span className="capitalize text-slate-700 dark:text-slate-300 truncate mr-2 font-medium">{type.replace('_', ' ')}</span>
+                        <strong className="px-2.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700/80 text-slate-900 dark:text-white font-mono text-xs tabular-nums shrink-0">{count}</strong>
                       </div>
                     ))}
                   </div>
                   <div className="space-y-2">
-                    <strong className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Question or section hotspots</strong>
+                    <strong className="block text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold mb-2">Question or section hotspots</strong>
                     {dropoffInsights.hotspots.map(([hotspot, count]) => (
-                      <div key={hotspot} className="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-800/40 border border-slate-800/60 text-xs">
-                        <span className="truncate text-slate-300 mr-2 font-medium" title={hotspot}>{hotspot}</span>
-                        <strong className="px-2.5 py-0.5 rounded-md bg-slate-700/80 text-white font-mono text-xs shrink-0">{count}</strong>
+                      <div key={hotspot} className="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60 text-xs">
+                        <span className="truncate text-slate-700 dark:text-slate-300 mr-2 font-medium" title={hotspot}>{hotspot}</span>
+                        <strong className="px-2.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700/80 text-slate-900 dark:text-white font-mono text-xs tabular-nums shrink-0">{count}</strong>
                       </div>
                     ))}
                   </div>
@@ -532,12 +532,12 @@ export default function AdminReports() {
                   </thead>
                   <tbody>
                     {recentAttempts.map((att) => (
-                      <tr key={att.id} className="border-b border-slate-800/60 hover:bg-slate-800/30 transition-colors">
+                      <tr key={att.id} className="border-b border-slate-200 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
                         <td className="py-2.5 px-3 text-xs">
                           <div className="font-semibold text-slate-900 dark:text-white">
                             {att.user_name || (att.user_id ? `User ${att.user_id.slice(0, 8)}…` : 'Guest')}
                           </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
                             {att.user_email || (att.user_id ? att.user_id : '—')}
                           </div>
                         </td>
@@ -551,7 +551,7 @@ export default function AdminReports() {
                             label={att.status || 'in_progress'}
                           />
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-white">
+                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white tabular-nums">
                           {att.score !== null && att.score !== undefined ? `${att.score}%` : '—'}
                         </td>
                         <td className="py-2.5 px-3 text-slate-400 text-xs whitespace-nowrap">

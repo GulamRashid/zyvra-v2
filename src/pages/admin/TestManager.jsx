@@ -35,6 +35,14 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const setField = (field, value) => setValues((current) => ({ ...current, [field]: value }));
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
   const save = async (event) => {
     event.preventDefault();
     setError('');
@@ -75,23 +83,23 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       setError(getContentErrorMessage(saveError, 'Unable to save test configuration.'));
     } finally { setSaving(false); }
   };
-  return <div className="modal-backdrop"><form className="content-dialog test-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="test-editor-title" onSubmit={save}>
+  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog test-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="test-editor-title" onSubmit={save} onClick={(e) => e.stopPropagation()}>
     <button className="modal-close" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
     <div className="eyebrow">TEST CONFIGURATION</div>
     <h2 id="test-editor-title">{test ? 'Edit test' : 'Create a test'}</h2>
 
     {/* 1-Click Exam Presets for Quick Configuration */}
-    <div className="p-3 mb-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs space-y-1.5">
+    <div className="p-3 mb-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-slate-200 flex items-center gap-1.5">
-          <Sparkles size={13} className="text-amber-400" /> Quick Exam Presets (1-Click Setup)
+        <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+          <Sparkles size={13} className="text-amber-500 dark:text-amber-400" /> Quick Exam Presets (1-Click Setup)
         </span>
-        <span className="text-[11px] text-slate-400">Auto-fills timing & marking</span>
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">Auto-fills timing & marking</span>
       </div>
       <div className="flex flex-wrap gap-1.5 pt-1">
         <button
           type="button"
-          className="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition-colors font-medium text-xs"
+          className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 transition-colors font-medium text-xs"
           onClick={() => {
             setValues((cur) => ({
               ...cur,

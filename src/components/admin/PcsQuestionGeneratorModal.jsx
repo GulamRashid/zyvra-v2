@@ -571,8 +571,9 @@ export default function PcsQuestionGeneratorModal({
                           </span>
                           <button
                             type="button"
+                            aria-label={`Remove question ${qIndex + 1}`}
                             onClick={() => handleRemoveQuestion(qIndex)}
-                            className="text-slate-400 hover:text-rose-400 p-1"
+                            className="text-slate-400 hover:text-rose-500 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl"
                             title="Remove this question"
                           >
                             <Trash2 size={14} />

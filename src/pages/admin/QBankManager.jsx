@@ -136,6 +136,14 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const setField = (field, value) => setValues((current) => ({ ...current, [field]: value }));
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
   const setOption = (index, key, value) => setValues((current) => ({ ...current, options: current.options.map((option, item) => item === index ? { ...option, [key]: value } : option) }));
   const setOptionCount = (count) => setValues((current) => ({
     ...current,
@@ -186,7 +194,7 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
     } finally { setSaving(false); }
   };
 
-  return <div className="modal-backdrop"><form className="content-dialog qbank-dialog" role="dialog" aria-modal="true" aria-labelledby="question-dialog-title" onSubmit={save} noValidate>
+  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog qbank-dialog" role="dialog" aria-modal="true" aria-labelledby="question-dialog-title" onSubmit={save} onClick={(e) => e.stopPropagation()} noValidate>
     <button className="modal-close" type="button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button>
     <div className="eyebrow">{question ? 'QUESTION AUTHORING' : 'ADD TO QUESTION BANK'}</div><h2 id="question-dialog-title">{question ? 'Edit question' : 'Author a question'}</h2>
     <div className="qbank-form-grid"><label className="field-label">Question (English)<textarea className="text-input content-textarea" rows="2" value={values.question_text} onChange={(event) => setField('question_text', event.target.value)} placeholder="Question text in English..." /></label><label className="field-label">Question (Hindi)<textarea className="text-input content-textarea" rows="2" value={values.question_text_hi} onChange={(event) => setField('question_text_hi', event.target.value)} placeholder="हिंदी में प्रश्न..." /></label></div>
@@ -320,6 +328,14 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
     void loadTests();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const chapterById = useMemo(() => new Map((chapters || []).map((c) => [c.id, c])), [chapters]);
   const availableTests = useMemo(() => {
@@ -704,10 +720,10 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
     link.click();
     URL.revokeObjectURL(url);
   };
-  return <div className="modal-backdrop import-modal-backdrop"><section className="content-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-title">
+  return <div className="modal-backdrop import-modal-backdrop" role="presentation" onClick={onClose}><section className="content-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-title" onClick={(e) => e.stopPropagation()}>
     <header className="import-modal-header"><div><div className="eyebrow">SAFE BULK AUTHORING</div><h2 id="import-title">Import questions from CSV or JSON</h2></div><button className="modal-close" type="button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button></header>
     <p className="dialog-intro">Review all rows before saving. Questions will be imported with status: <strong>{importStatus}</strong> and usage scope from each row or the default below.</p>
-    <div className="import-template-row flex flex-wrap items-center justify-between gap-2.5 my-2.5 p-3 rounded-2xl bg-slate-900/60 border border-slate-700/60">
+    <div className="import-template-row flex flex-wrap items-center justify-between gap-2.5 my-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -1521,6 +1537,7 @@ export default function QBankManager() {
             <button className="button button-outline" onClick={() => setDialog({ question })}>Edit</button>
             <button
               type="button"
+              aria-label={`Delete question: ${text || 'Untitled'}`}
               className="button button-quiet qbank-delete-single-btn"
               title="Delete question"
               onClick={() => handleDeleteQuestions([question.id])}

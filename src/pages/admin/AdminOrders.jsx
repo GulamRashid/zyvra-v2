@@ -6,9 +6,10 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import StatusBadge from '../../components/common/StatusBadge';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { useAuth } from '../../context/AuthContext';
+import { logAdminAction } from '../../lib/auditLog';
 
 export default function AdminOrders() {
-  const { supabase } = useAuth();
+  const { supabase, user } = useAuth();
   const { exams, folders, chapters } = useContentCatalog();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -100,6 +101,15 @@ export default function AdminOrders() {
     return () => { active = false; };
   }, [loadOrders]);
 
+  useEffect(() => {
+    if (!selectedOrder) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedOrder(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedOrder]);
+
   const summary = useMemo(() => {
     const paid = orders.filter((o) => ['paid', 'success', 'captured'].includes(String(o.status || '').toLowerCase()));
     const totalRevenue = paid.reduce((acc, o) => acc + (Number(o.amount || 0)), 0);
@@ -137,19 +147,63 @@ export default function AdminOrders() {
       const ok = window.confirm(`Mark order ${order.id.slice(0, 8)} (₹${order.amount}) as REFUNDED and revoke access?`);
       if (!ok) return;
     } else if (actionType === 'verify') {
-      const ok = window.confirm(`Verify and mark order ${order.id.slice(0, 8)} (₹${order.amount}) as PAID?`);
+      const ok = window.confirm(`Verify and mark order ${order.id.slice(0, 8)} (₹${order.amount}) as PAID and unlock access?`);
       if (!ok) return;
     }
     setActionBusy(true);
     setActionFeedback('');
     try {
       const nextStatus = actionType === 'refund' ? 'refunded' : 'paid';
+      const now = new Date().toISOString();
       const { error: updErr } = await supabase
         .from('payment_orders')
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .update({ status: nextStatus, updated_at: now })
         .eq('id', order.id);
       if (updErr) throw updErr;
-      setActionFeedback(`Order marked as ${nextStatus.toUpperCase()}.`);
+
+      const rawType = String(order.item_type || '').toLowerCase();
+      const normalizedItemId = rawType === 'full_pass' ? 'global' : String(order.item_id || '');
+      if (order.user_id && rawType && normalizedItemId) {
+        if (actionType === 'refund') {
+          const { error: revokeErr } = await supabase
+            .from('user_access')
+            .update({ is_active: false, status: 'revoked', updated_at: now })
+            .eq('user_id', order.user_id)
+            .eq('item_type', rawType)
+            .eq('item_id', normalizedItemId);
+          if (revokeErr) throw revokeErr;
+        } else if (actionType === 'verify') {
+          const { error: grantErr } = await supabase
+            .from('user_access')
+            .upsert({
+              user_id: order.user_id,
+              item_type: rawType,
+              item_id: normalizedItemId,
+              status: 'active',
+              is_active: true,
+              grant_source: 'admin_verify',
+              granted_by: user?.id || null,
+              reason: `Manually verified order ${order.id.slice(0, 8)}`,
+              starts_at: now,
+              updated_at: now
+            }, { onConflict: 'user_id,item_type,item_id' });
+          if (grantErr) throw grantErr;
+        }
+      }
+
+      void logAdminAction(supabase, {
+        actor: user,
+        action: actionType === 'refund' ? 'admin_refund_order' : 'admin_verify_order',
+        targetType: 'payment_order',
+        targetId: order.id,
+        details: { user_id: order.user_id, item_type: rawType, item_id: normalizedItemId, amount: order.amount, status: nextStatus }
+      });
+
+      setActionFeedback(
+        actionType === 'refund'
+          ? 'Order marked REFUNDED and linked content access revoked.'
+          : 'Order marked PAID and linked content access unlocked.'
+      );
       await loadOrders();
       setSelectedOrder((prev) => (prev ? { ...prev, status: nextStatus } : null));
     } catch (err) {
@@ -366,7 +420,7 @@ export default function AdminOrders() {
             </div>
 
             {actionFeedback && (
-              <div className="p-2.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-xs font-bold text-indigo-300">
+              <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-xs font-bold text-indigo-700 dark:text-indigo-300">
                 {actionFeedback}
               </div>
             )}
@@ -375,7 +429,7 @@ export default function AdminOrders() {
               {['created', 'pending', 'expired'].includes(String(selectedOrder.status || '').toLowerCase()) && (
                 <button
                   type="button"
-                  className="button button-primary button-small"
+                  className="button button-primary button-small min-h-[44px]"
                   disabled={actionBusy}
                   onClick={() => handleOrderAction(selectedOrder, 'verify')}
                 >
@@ -385,7 +439,7 @@ export default function AdminOrders() {
               {['paid', 'success', 'captured'].includes(String(selectedOrder.status || '').toLowerCase()) && (
                 <button
                   type="button"
-                  className="button button-danger-outline button-small"
+                  className="button button-danger-outline button-small min-h-[44px]"
                   disabled={actionBusy}
                   onClick={() => handleOrderAction(selectedOrder, 'refund')}
                 >
@@ -394,7 +448,7 @@ export default function AdminOrders() {
               )}
               <button
                 type="button"
-                className="button button-outline button-small"
+                className="button button-outline button-small min-h-[44px]"
                 onClick={() => setSelectedOrder(null)}
               >
                 Close

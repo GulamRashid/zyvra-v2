@@ -826,7 +826,7 @@ export default function AdminTools() {
                           onClick={(event) => { event.stopPropagation(); moveTool(tool.id, -1); }}
                           disabled={toolIndex <= 0 || saving}
                           aria-label={`Move ${tool.name} up`}
-                          className="grid min-h-8 min-w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30"
+                          className="grid min-h-[44px] min-w-[44px] place-items-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30"
                         >
                           <ChevronUp size={14} />
                         </button>
@@ -835,7 +835,7 @@ export default function AdminTools() {
                           onClick={(event) => { event.stopPropagation(); moveTool(tool.id, 1); }}
                           disabled={toolIndex >= tools.length - 1 || saving}
                           aria-label={`Move ${tool.name} down`}
-                          className="grid min-h-8 min-w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30"
+                          className="grid min-h-[44px] min-w-[44px] place-items-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30"
                         >
                           <ChevronDown size={14} />
                         </button>
@@ -1085,9 +1085,9 @@ export default function AdminTools() {
                 type="button"
                 disabled={saving || !selectedTool}
                 onClick={handleUpdateAccess}
-                className={`w-full py-2.5 rounded-xl font-black text-xs transition-colors flex items-center justify-center gap-2 shadow-md ${
+                className={`w-full py-2.5 min-h-[44px] rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-sm ${
                   hasUnsavedChanges
-                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 scale-[1.01] ring-2 ring-amber-400/50'
+                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 ring-2 ring-amber-400/50'
                     : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                 } disabled:opacity-50`}
               >

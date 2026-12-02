@@ -409,7 +409,7 @@ export default function AdminSupportChat() {
                         className="flex-1 min-w-0 flex items-start gap-3 text-left"
                       >
                         <div className="relative shrink-0">
-                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center font-black text-sm shadow-xs">
+                          <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-xs">
                             {(thread.user_name || 'S').slice(0, 1).toUpperCase()}
                           </div>
                           {thread.status === 'open' && (
@@ -629,7 +629,7 @@ export default function AdminSupportChat() {
                         <div
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs font-medium leading-relaxed shadow-xs ${
                             isAdmin
-                              ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-br-xs'
+                              ? 'bg-indigo-600 text-white rounded-br-xs'
                               : isBot
                               ? 'dark:bg-purple-950/30 bg-purple-50 dark:text-purple-100 text-purple-900 border-2 dark:border-purple-500/40 border-purple-200 rounded-bl-xs'
                               : 'dark:bg-slate-900 bg-white dark:text-slate-100 text-slate-800 border dark:border-slate-800 border-slate-200 rounded-bl-xs'
@@ -698,7 +698,7 @@ export default function AdminSupportChat() {
                   className="px-4 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 shrink-0"
                 >
                   <span>Send</span>
-                  <Send size={13} className={sending ? 'animate-pulse' : ''} />
+                  <Send size={13} />
                 </button>
               </form>
             </>

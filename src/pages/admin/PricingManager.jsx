@@ -98,6 +98,18 @@ export default function PricingManager() {
   const [createCouponModalOpen, setCreateCouponModalOpen] = useState(false);
   const [copiedCouponCode, setCopiedCouponCode] = useState('');
 
+  useEffect(() => {
+    if (!createCouponModalOpen && !createFolderModalOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (createCouponModalOpen) setCreateCouponModalOpen(false);
+        if (createFolderModalOpen) setCreateFolderModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [createCouponModalOpen, createFolderModalOpen]);
+
   // Active top tab: 'tree' | 'full_pass' | 'coupons'
   const [activeTab, setActiveTab] = useState('tree');
 
@@ -927,15 +939,15 @@ export default function PricingManager() {
           onClick={() => setActiveTab('coupons')}
           className={`p-3.5 rounded-2xl border text-left transition-colors ${
             activeTab === 'coupons'
-              ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-glowGold'
+              ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-sm'
               : 'bg-white dark:bg-[#1E293B] border-slate-200 dark:border-slate-700/60 hover:border-amber-400/60 shadow-sm'
           }`}
         >
           <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 font-semibold mb-1">
             <BadgePercent size={14} /> Active Coupons
           </div>
-          <div className="text-xl font-black text-amber-600 dark:text-amber-400">{coupons.length}</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Manage & Create ↗</div>
+          <div className="text-xl font-black text-amber-600 dark:text-amber-400 tabular-nums">{coupons.length}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Manage & Create</div>
         </button>
 
         <button
@@ -943,14 +955,14 @@ export default function PricingManager() {
           onClick={() => setActiveTab('full_pass')}
           className={`p-3.5 rounded-2xl border text-left transition-colors ${
             activeTab === 'full_pass'
-              ? 'bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-glowGold'
+              ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-400 ring-2 ring-amber-400/50 shadow-sm'
               : 'bg-white dark:bg-[#1E293B] border-slate-200 dark:border-slate-700/60 hover:border-amber-400/60 shadow-sm'
           }`}
         >
           <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 font-semibold mb-1">
             <Crown size={14} /> Full Pass
           </div>
-          <div className="text-xl font-black text-amber-500 dark:text-amber-300">₹{fullPassConfig.price ?? 499}</div>
+          <div className="text-xl font-black text-amber-600 dark:text-amber-300 tabular-nums">₹{fullPassConfig.price ?? 499}</div>
           <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
             {fullPassConfig.is_active ? 'Active · Click to Edit' : 'Disabled'}
           </div>
@@ -958,14 +970,14 @@ export default function PricingManager() {
       </div>
 
       {/* Top Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('tree')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs transition-colors flex items-center gap-2 ${
             activeTab === 'tree'
-              ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
-              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
+              ? 'bg-indigo-600 text-white shadow-sm font-bold'
+              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-semibold shadow-xs'
           }`}
         >
           <Layers size={14} />
@@ -975,16 +987,16 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('coupons')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs transition-colors flex items-center gap-2 ${
             activeTab === 'coupons'
-              ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-glowGold'
-              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
+              ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-semibold shadow-xs'
           }`}
         >
           <BadgePercent size={14} className={activeTab === 'coupons' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-300'} />
           <span>Discount Coupons Studio</span>
-          <span className={`text-[9px] px-2 py-0.5 rounded-full font-black ${
-            activeTab === 'coupons' ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-500/20 text-amber-500 dark:text-amber-300'
+          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold tabular-nums ${
+            activeTab === 'coupons' ? 'bg-slate-950/15 text-slate-950' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
           }`}>
             {coupons.length} Active
           </span>
@@ -993,13 +1005,13 @@ export default function PricingManager() {
         <button
           type="button"
           onClick={() => setActiveTab('full_pass')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-colors flex items-center gap-2 ${
+          className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs transition-colors flex items-center gap-2 ${
             activeTab === 'full_pass'
-              ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black shadow-glowGold'
-              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-bold shadow-sm'
+              ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+              : 'bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-amber-300 border border-slate-200 dark:border-slate-700 font-semibold shadow-xs'
           }`}
         >
-          <Crown size={14} className="text-amber-500 dark:text-amber-300" />
+          <Crown size={14} className={activeTab === 'full_pass' ? 'text-slate-950' : 'text-amber-500 dark:text-amber-300'} />
           <span>Platform Full Pass (All-Access Pass)</span>
           <span className={`text-[9px] px-2 py-0.5 rounded-full font-black ${
             fullPassConfig.is_active
@@ -1402,7 +1414,7 @@ export default function PricingManager() {
               type="button"
               disabled={saving || !selectedItemId}
               onClick={handleSaveChanges}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs shadow-glowGold transition-transform hover:scale-[1.01] active:scale-98 flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="w-full py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <Save size={15} />
               <span>{saving ? 'Updating Database...' : 'Save Changes to Database'}</span>
@@ -1873,46 +1885,46 @@ export default function PricingManager() {
                 </div>
 
                 {/* Simulated Student Portal Banner */}
-                <div className="rounded-2xl p-4 bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-indigo-500/20 border-2 border-amber-400/60 shadow-md space-y-3">
+                <div className="rounded-2xl p-4 bg-amber-50/70 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-400/50 shadow-sm space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 flex items-center gap-1">
-                      👑 All-Access Full Pass
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 flex items-center gap-1">
+                      <Crown size={11} /> All-Access Full Pass
                     </span>
-                    <span className="text-[10px] font-bold text-amber-300">
+                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                       {fullPassConfig.validity_days || 365} Days Unlimited
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="text-sm font-black text-white">
+                    <h4 className="text-sm font-black text-slate-900 dark:text-white">
                       {fullPassConfig.title || 'ZYVRA All-Access Full Pass'}
                     </h4>
-                    <p className="text-[11px] text-slate-300 font-medium mt-0.5">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5">
                       {fullPassConfig.subtitle || 'सभी परीक्षाओं, टेस्ट्स और टूल्स का 1 साल का अनलिमिटेड एक्सेस'}
                     </p>
                   </div>
 
-                  <div className="space-y-1 text-[11px] font-medium text-slate-300">
-                    <div className="flex items-center gap-1.5 text-emerald-300">
+                  <div className="space-y-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 size={13} className="shrink-0" />
                       <span>{fullPassConfig.include_all ? 'सभी वर्तमान और भविष्य की परीक्षाएं' : `${fullPassConfig.included_exam_ids?.length || 0} चुनिंदा परीक्षाएं`}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-emerald-300">
+                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 size={13} className="shrink-0" />
                       <span>पूरा टेस्ट सीरीज व अध्याय-वार मॉक टेस्ट</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-emerald-300">
+                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 size={13} className="shrink-0" />
                       <span>{fullPassConfig.included_tool_ids?.length || 0} प्रो स्टडी टूल्स (गलती नोटबुक, सूत्र...)</span>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-amber-400/30 flex items-center justify-between">
+                  <div className="pt-2 border-t border-amber-300 dark:border-amber-400/30 flex items-center justify-between">
                     <div>
-                      <div className="text-xl font-black text-amber-300 leading-none">
+                      <div className="text-xl font-black text-amber-700 dark:text-amber-300 leading-none tabular-nums">
                         ₹{fullPassConfig.price ?? 499}
                       </div>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
                         {fullPassConfig.validity_days || 365} दिनों की वैधता
                       </span>
                     </div>
@@ -1920,7 +1932,7 @@ export default function PricingManager() {
                     <button
                       type="button"
                       disabled
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-xs shadow-glowGold opacity-95 cursor-default flex items-center gap-1"
+                      className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs shadow-xs opacity-95 cursor-default flex items-center gap-1"
                     >
                       <span>पूरा पास अनलॉक करें →</span>
                     </button>
@@ -1929,10 +1941,10 @@ export default function PricingManager() {
 
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-700 dark:text-slate-300 space-y-1.5">
                   <strong className="block text-slate-900 dark:text-slate-100 font-bold flex items-center gap-1.5">
-                    <span>💡 यह कैसे काम करता है:</span>
+                    <span>यह कैसे काम करता है:</span>
                   </strong>
                   <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    छात्र जैसे ही इस पास को खरीदेगा, उसका खाता Razorpay से वेरीफाई होते ही डेटाबेस में <code>user_access (item_type: 'full_pass', item_id: 'global')</code> में दर्ज हो जाएगा।
+                    छात्र जैसे ही इस पास को खरीदेगा, उसका खाता Razorpay से वेरीफाई होते ही डेटाबेस में <code>user_access (item_type: &apos;full_pass&apos;, item_id: &apos;global&apos;)</code> में दर्ज हो जाएगा।
                   </p>
                   <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                     इसके बाद छात्र के लिए वे सभी कोर्सेज और टूल्स तुरंत अनलॉक हो जाएंगे जो आपने ऊपर शामिल किए हैं।
@@ -1943,7 +1955,7 @@ export default function PricingManager() {
                   type="button"
                   disabled={saving}
                   onClick={handleSaveFullPass}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
+                  className="w-full py-3 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Save size={16} />
                   <span>{saving ? 'Updating Database...' : 'Save Full Pass Settings'}</span>
@@ -2190,7 +2202,7 @@ export default function PricingManager() {
                   <button
                     type="submit"
                     disabled={saving || !couponDraft.code.trim() || !couponDraft.discount_value}
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-glowGold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 active:scale-98"
+                    className="w-full py-2.5 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     <Plus size={16} />
                     <span>{saving ? 'Saving Coupon...' : 'Save & Publish Coupon'}</span>
@@ -2327,17 +2339,28 @@ export default function PricingManager() {
 
       {/* Quick Create Coupon Modal */}
       {createCouponModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-6 rounded-3xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-coupon-modal-title"
+          onClick={() => setCreateCouponModalOpen(false)}
+        >
+          <div
+            role="presentation"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md p-6 rounded-3xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black flex items-center gap-2">
-                <BadgePercent size={18} className="text-amber-400" />
+              <h3 id="create-coupon-modal-title" className="text-base font-black flex items-center gap-2">
+                <BadgePercent size={18} className="text-amber-500 dark:text-amber-400" />
                 <span>Create New Coupon Code</span>
               </h3>
               <button
                 type="button"
+                aria-label="Close create coupon dialog"
                 onClick={() => setCreateCouponModalOpen(false)}
-                className="text-neutral-400 hover:text-white"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 ✕
               </button>
@@ -2435,30 +2458,31 @@ export default function PricingManager() {
                 </div>
               )}
 
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <div className="flex items-center gap-2 select-none">
                 <input
+                  id="coupon-modal-active"
                   type="checkbox"
                   checked={Boolean(couponDraft.active)}
                   onChange={(e) => setCouponDraft((prev) => ({ ...prev, active: e.target.checked }))}
                   className="accent-amber-400 w-4 h-4 rounded cursor-pointer"
                 />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="coupon-modal-active" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Activate Immediately (कूपन तुरंत चालू रखें)
-                </span>
-              </label>
+                </label>
+              </div>
 
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCreateCouponModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300"
+                  className="px-4 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !couponDraft.code.trim() || !couponDraft.discount_value}
-                  className="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black shadow-glowGold"
+                  className="px-4 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {saving ? 'Creating...' : 'Create Coupon'}
                 </button>
@@ -2470,17 +2494,28 @@ export default function PricingManager() {
 
       {/* Modal: Create New Folder */}
       {createFolderModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md p-6 rounded-3xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-folder-modal-title"
+          onClick={() => setCreateFolderModalOpen(false)}
+        >
+          <div
+            role="presentation"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md p-6 rounded-3xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black flex items-center gap-2">
-                <FolderPlus size={18} className="text-amber-400" />
+              <h3 id="create-folder-modal-title" className="text-base font-black flex items-center gap-2">
+                <FolderPlus size={18} className="text-amber-500 dark:text-amber-400" />
                 <span>Create New Folder</span>
               </h3>
               <button
                 type="button"
+                aria-label="Close create folder dialog"
                 onClick={() => setCreateFolderModalOpen(false)}
-                className="text-neutral-400 hover:text-white"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 ✕
               </button>
@@ -2528,7 +2563,7 @@ export default function PricingManager() {
 
               {newFolderPricingMode === 'paid' && (
                 <div>
-                  <label htmlFor="pricing-new-folder-price" className="text-xs font-bold text-slate-300 block mb-1">
+                  <label htmlFor="pricing-new-folder-price" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Price (₹)
                   </label>
                   <input
@@ -2537,7 +2572,7 @@ export default function PricingManager() {
                     min="0"
                     value={newFolderPrice}
                     onChange={(e) => setNewFolderPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-bold focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               )}
@@ -2546,14 +2581,14 @@ export default function PricingManager() {
                 <button
                   type="button"
                   onClick={() => setCreateFolderModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300"
+                  className="px-4 py-2 min-h-[44px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creatingFolder || !newFolderTitle.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black shadow-glowGold"
+                  className="px-4 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {creatingFolder ? 'Creating...' : 'Create Folder'}
                 </button>

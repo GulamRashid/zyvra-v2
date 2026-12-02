@@ -568,7 +568,7 @@ export default function AdminEngagement() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-indigo-950 to-slate-900 flex items-center justify-center text-[10px] text-indigo-400 font-bold">
+                            <div className="w-full h-full bg-indigo-50 dark:bg-slate-900 flex items-center justify-center text-[10px] text-indigo-700 dark:text-indigo-400 font-bold">
                               Grid
                             </div>
                           )}
@@ -578,25 +578,27 @@ export default function AdminEngagement() {
 
                     {/* Bottom Actions */}
                     <div className="pt-2 border-t dark:border-slate-700/60 border-slate-200 flex items-center justify-between text-xs">
-                      <span className="text-[10px] text-slate-400 font-bold">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold tabular-nums">
                         Order: {banner.display_order}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
+                          aria-label={`Edit banner: ${banner.title || banner.id}`}
                           onClick={() => handleOpenEditBanner(banner)}
-                          className="p-1.5 rounded-lg dark:hover:bg-slate-700 hover:bg-slate-200 text-slate-400 hover:text-white transition-colors"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl dark:hover:bg-slate-700 hover:bg-slate-200 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                           title="Edit Banner"
                         >
-                          <Pencil size={13} />
+                          <Pencil size={14} />
                         </button>
                         <button
                           type="button"
+                          aria-label={`Delete banner: ${banner.title || banner.id}`}
                           onClick={() => handleDeleteBanner(banner.id)}
-                          className="p-1.5 rounded-lg dark:hover:bg-rose-950/60 hover:bg-rose-100 text-rose-400 transition-colors"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl dark:hover:bg-rose-950/60 hover:bg-rose-100 text-rose-500 dark:text-rose-400 transition-colors"
                           title="Delete Banner"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -714,11 +716,11 @@ export default function AdminEngagement() {
                           key={letter}
                           className={`p-1.5 rounded-lg text-[11px] flex items-center gap-1.5 ${
                             isCorrect
-                              ? 'dark:bg-emerald-500/20 bg-emerald-50 border border-emerald-500/30 text-emerald-400 font-bold'
-                              : 'dark:bg-slate-900 bg-white text-slate-400'
+                              ? 'dark:bg-emerald-500/20 bg-emerald-50 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-bold'
+                              : 'dark:bg-slate-900 bg-white text-slate-600 dark:text-slate-400'
                           }`}
                         >
-                          <span className="w-4 h-4 rounded-full bg-slate-800 text-[10px] flex items-center justify-center font-bold">
+                          <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-[10px] flex items-center justify-center font-bold shrink-0">
                             {letter}
                           </span>
                           <span className="truncate">{optText}</span>

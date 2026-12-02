@@ -92,14 +92,15 @@ export default function HierarchicalChapterSelect({
   return (
     <div className="space-y-2">
       {showFilters && exams.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
-          <span className="text-slate-400 font-medium flex items-center gap-1 mr-1">
-            <Filter size={12} className="text-amber-400" /> Filter:
+        <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+          <span className="text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1 mr-1">
+            <Filter size={12} className="text-amber-500 dark:text-amber-400" /> Filter:
           </span>
 
           {/* Exam Filter Pills */}
           <select
-            className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs focus:ring-1 focus:ring-amber-400"
+            aria-label="Filter chapters by exam"
+            className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs focus:ring-1 focus:ring-amber-400"
             value={selectedExamId}
             onChange={(e) => {
               setSelectedExamId(e.target.value);
@@ -115,7 +116,8 @@ export default function HierarchicalChapterSelect({
           {/* Subject / Folder Filter */}
           {availableFolders.length > 0 && (
             <select
-              className="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs focus:ring-1 focus:ring-amber-400"
+              aria-label="Filter chapters by subject or folder"
+              className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs focus:ring-1 focus:ring-amber-400"
               value={selectedFolderId}
               onChange={(e) => setSelectedFolderId(e.target.value)}
             >
@@ -132,7 +134,8 @@ export default function HierarchicalChapterSelect({
               <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
               <input
                 type="text"
-                className="w-full pl-7 pr-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-xs placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                aria-label="Search chapter"
+                className="w-full pl-7 pr-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
                 placeholder="Search chapter..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

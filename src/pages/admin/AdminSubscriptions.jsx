@@ -6,16 +6,19 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import StatusBadge from '../../components/common/StatusBadge';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { useAuth } from '../../context/AuthContext';
+import { logAdminAction } from '../../lib/auditLog';
 
 export default function AdminSubscriptions() {
-  const { supabase } = useAuth();
+  const { supabase, user } = useAuth();
   const { exams, folders, chapters } = useContentCatalog();
   const [grants, setGrants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [busyGrantId, setBusyGrantId] = useState(null);
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const loadGrants = useCallback(async (active = () => true) => {
     if (!supabase) return;
@@ -136,6 +139,7 @@ export default function AdminSubscriptions() {
   };
 
   const toggleGrantStatus = async (grant) => {
+    if (busyGrantId) return;
     const willActive = grant.is_active === false;
     const label = resolveGrantName(grant);
     const confirmed = window.confirm(
@@ -144,19 +148,32 @@ export default function AdminSubscriptions() {
         : `Revoke access for "${label}" (${grant.user?.full_name || grant.user?.email || 'Learner'})?`
     );
     if (!confirmed) return;
+    setBusyGrantId(grant.id);
+    setActionError('');
     try {
+      const now = new Date().toISOString();
       const { error } = await supabase
         .from('user_access')
         .update({
           is_active: willActive,
-          status: willActive ? 'active' : 'revoked'
+          status: willActive ? 'active' : 'revoked',
+          updated_at: now
         })
         .eq('id', grant.id);
 
       if (error) throw error;
       setGrants((prev) => prev.map((g) => g.id === grant.id ? { ...g, is_active: willActive, status: willActive ? 'active' : 'revoked' } : g));
+      void logAdminAction(supabase, {
+        actor: user,
+        action: willActive ? 'reinstate_user_access' : 'revoke_user_access',
+        targetType: 'user_access',
+        targetId: grant.id,
+        details: { user_id: grant.user_id, item_type: grant.item_type, item_id: grant.item_id }
+      });
     } catch (err) {
-      alert('Unable to toggle grant: ' + err.message);
+      setActionError('Unable to update access grant: ' + (err.message || 'Unknown error'));
+    } finally {
+      setBusyGrantId(null);
     }
   };
 
@@ -174,12 +191,12 @@ export default function AdminSubscriptions() {
       </div>
 
       <div className="rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/90 dark:bg-indigo-950/30 px-3.5 py-2.5 text-xs text-indigo-950 dark:text-indigo-200 flex items-center gap-2 mb-4">
-        <span>💡 <strong>त्वरित सहायता:</strong> यहाँ छात्रों के कोर्स व टेस्ट सीरीज़ अनलॉक्स की सूची है। यदि किसी छात्र का एक्सेस अस्थायी रूप से रोकना हो तो 'Revoke' दबाएं, और वापस चालू करने के लिए 'Reinstate' दबाएं।</span>
+        <span><strong>त्वरित सहायता:</strong> यहाँ छात्रों के कोर्स व टेस्ट सीरीज़ अनलॉक्स की सूची है। यदि किसी छात्र का एक्सेस अस्थायी रूप से रोकना हो तो &apos;Revoke&apos; दबाएं, और वापस चालू करने के लिए &apos;Reinstate&apos; दबाएं।</span>
       </div>
 
-      {loadError && (
-        <div className="banner error-banner" style={{ marginBottom: '16px', padding: '12px 16px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444' }}>
-          <strong>Error:</strong> {loadError}
+      {(loadError || actionError) && (
+        <div className="banner error-banner mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium" role="alert">
+          <strong>Error:</strong> {actionError || loadError}
         </div>
       )}
 
@@ -316,11 +333,12 @@ export default function AdminSubscriptions() {
                           <td style={{ padding: '12px' }}>
                             <button
                               type="button"
-                              className="button button-outline button-small"
+                              disabled={busyGrantId === grant.id}
+                              className="button button-outline button-small min-h-[36px]"
                               onClick={() => toggleGrantStatus(grant)}
                               style={{ fontSize: '0.75rem', padding: '4px 8px' }}
                             >
-                              {isActive ? 'Revoke (रोकें)' : 'Reinstate (चालू करें)'}
+                              {busyGrantId === grant.id ? 'Updating…' : isActive ? 'Revoke (रोकें)' : 'Reinstate (चालू करें)'}
                             </button>
                           </td>
                         </tr>

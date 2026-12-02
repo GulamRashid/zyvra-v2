@@ -322,7 +322,8 @@ export default function AdminNotifications() {
 
                       <button
                         type="button"
-                        className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 transition-colors shrink-0"
+                        aria-label={`Delete announcement: ${ann.title}`}
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/80 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 transition-colors shrink-0"
                         onClick={() => handleDeleteAnnouncement(ann.id)}
                         title="Delete announcement"
                       >
