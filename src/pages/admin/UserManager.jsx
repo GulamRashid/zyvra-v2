@@ -66,7 +66,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
         if (active) setAccessLoading(false);
       }
     };
-    loadUserDetails();
+    void loadUserDetails();
     return () => { active = false; };
   }, [profile.id, supabase]);
 
@@ -98,7 +98,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
       if (revokeErr) throw revokeErr;
       setAccess((prev) => prev.filter((g) => g.id !== grantId));
       setMessage('Access grant revoked.');
-      logAdminAction(supabase, {
+      void logAdminAction(supabase, {
         actor: user,
         action: 'revoke_user_access',
         targetType: 'user_access',
@@ -124,7 +124,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
     setBusy(true);
     try {
       if (action === 'coins') {
-        const absAmount = Math.abs(parseInt(amount, 10));
+        const absAmount = Math.abs(Number.parseInt(amount, 10));
 
         // Call primary Postgres RPC definition: admin_adjust_user_coins(p_target_user_id, p_amount, p_action, p_reason)
         const { data: rpcData, error: rpcError } = await supabase.rpc('admin_adjust_user_coins', {
@@ -145,7 +145,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
         }
 
       setMessage(`${direction === 'credit' ? 'Credited' : 'Debited'} ${absAmount.toLocaleString()} coins with an audit reason.`);
-      logAdminAction(supabase, {
+      void logAdminAction(supabase, {
         actor: user,
         action: `admin_coins_${direction}`,
         targetType: 'profile',
@@ -297,13 +297,13 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
       <section className="user-drawer-section"><div className="section-heading"><div><div className="eyebrow">PAYMENT HISTORY</div><h3>Recent orders</h3></div><span className="chapter-item-count">{orders.length}</span></div>{accessLoading ? <p className="field-hint">Loading orders…</p> : !orders.length ? <p className="field-hint">No payment orders found.</p> : <div className="user-order-list">{orders.slice(0, 8).map((order) => <div key={order.id}><span><strong>{order.item_title || order.item_name || order.item_type || 'Learning access'}</strong><small>{order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN') : '—'}</small></span><span className={`order-status order-${String(order.status || 'pending').toLowerCase()}`}>{order.status || 'pending'}</span></div>)}</div>}</section>
       <section className="user-drawer-section"><div className="section-heading"><div><div className="eyebrow">LEARNING HISTORY</div><h3>Recent test attempts</h3></div><span className="chapter-item-count">{attempts.length}</span></div>{accessLoading ? <p className="field-hint">Loading learning history…</p> : !attempts.length ? <p className="field-hint">No test attempts recorded yet.</p> : <div className="user-order-list">{attempts.slice(0, 10).map((att) => <div key={att.id}><span><strong>{att.test_title || `Test ${String(att.test_id || '').slice(0, 8)}`}</strong><small>{att.created_at ? new Date(att.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</small></span><span className={`order-status ${att.status === 'completed' ? 'order-paid' : 'order-pending'}`}>{att.score !== null && att.score !== undefined ? `${att.score}%` : att.status || 'in_progress'}</span></div>)}</div>}</section>
       <section className="user-drawer-section user-admin-actions"><div className="section-heading"><div><div className="eyebrow">ADMIN ACTIONS</div><h3>Manage account</h3></div><span className="user-wallet-pill"><Coins size={14} /> {Number(currentBalance || 0).toLocaleString()}</span></div>
-        <div className="user-action-tabs"><button className={action === 'coins' ? 'active' : ''} onClick={() => setAction('coins')}>🪙 कॉइन एडजस्ट करें</button><button className={action === 'grant' ? 'active' : ''} onClick={() => setAction('grant')}>🎁 कोर्स एक्सेस दें</button><button className={action === 'role' ? 'active' : ''} onClick={() => setAction('role')}>🛡️ रोल बदलें</button></div>
+        <div className="user-action-tabs"><button type="button" className={action === 'coins' ? 'active' : ''} onClick={() => setAction('coins')}>🪙 कॉइन एडजस्ट करें</button><button type="button" className={action === 'grant' ? 'active' : ''} onClick={() => setAction('grant')}>🎁 कोर्स एक्सेस दें</button><button type="button" className={action === 'role' ? 'active' : ''} onClick={() => setAction('role')}>🛡️ रोल बदलें</button></div>
         <form className="user-action-form" onSubmit={performAction}>
           {action === 'coins' && <><div className="content-form-row"><label className="field-label">Adjustment<select className="text-input" value={direction} onChange={(event) => setDirection(event.target.value)}><option value="credit">Credit coins (+ जोड़ें)</option><option value="debit">Debit coins (− काटें)</option></select></label><label className="field-label">Amount (Coins)<input className="text-input" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} required /></label></div><small className="user-action-hint">{direction === 'debit' && Number(amount) > Number(currentBalance) ? 'Debit exceeds displayed balance; the server will validate the request.' : 'छात्र के वॉलेट में सीधे कॉइन जोड़ें या काटें (रिफंड, इनाम या बोनस)। लेजर में ऑडिट एंट्री रिकॉर्ड होगी।'}</small></>}
           {action === 'grant' && <><div className="content-form-row"><label className="field-label">Content type<select className="text-input" value={itemType} onChange={(event) => { const newType = event.target.value; setItemType(newType); setItemId(newType === 'full_pass' ? 'global' : ''); }}><option value="exam">Exam (पूरी परीक्षा)</option><option value="folder">Folder (विषय फ़ोल्डर)</option><option value="chapter">Chapter (अध्याय)</option><option value="full_pass">Full Pass (ऑल-एक्सेस ग्लोबल पास)</option></select></label><label className="field-label">Content item{itemType === 'full_pass' ? <select className="text-input" value="global" disabled><option value="global">🌐 All-in-One Global Full Pass</option></select> : <select className="text-input" value={itemId} onChange={(event) => setItemId(event.target.value)} required><option value="">Select content</option>{selectedItems.map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select>}</label></div><small className="user-action-hint">छात्र को बिना किसी पेमेंट के इस कोर्स का मुफ़्त लाइफटाइम एक्सेस मिल जाएगा।</small></>}
           {action === 'role' && <div className="role-change-notice"><ShieldCheck size={17} /><span>Change this account to <strong>{profile.role === 'super_admin' || profile.role === 'admin' ? 'Student' : 'Super Admin'}</strong>. एडमिन रोल देने पर यह यूज़र कंट्रोल सेंटर के सभी डेटा को एक्सेस कर सकेगा।</span></div>}
           <label className="field-label">Audit reason * <textarea className="text-input" rows="2" maxLength="300" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="कारण लिखें: जैसे 'Doubt competition winner' या 'Offline fees verified'" required /></label>
-          <button className="button button-gold button-full" disabled={busy}>{busy ? 'Applying…' : action === 'coins' ? direction === 'credit' ? <><ArrowDownLeft size={15} /> Credit coins</> : <><ArrowUpRight size={15} /> Debit coins</> : action === 'grant' ? <><Gift size={15} /> Grant lifetime access</> : <><ShieldCheck size={15} /> Update role</>}</button>
+          <button type="submit" className="button button-gold button-full" disabled={busy}>{busy ? 'Applying…' : action === 'coins' ? direction === 'credit' ? <><ArrowDownLeft size={15} /> Credit coins</> : <><ArrowUpRight size={15} /> Debit coins</> : action === 'grant' ? <><Gift size={15} /> Grant lifetime access</> : <><ShieldCheck size={15} /> Update role</>}</button>
         </form>
       </section>
     </aside>

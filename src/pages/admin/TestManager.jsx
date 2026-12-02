@@ -177,7 +177,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       </select>
     </label>
     {error && <div className="feedback error-feedback" role="alert">{error}</div>}
-    <div className="modal-actions"><button type="button" className="button button-outline" onClick={onClose}>Cancel</button><button className="button button-primary" disabled={saving}>{saving ? 'Saving…' : test ? 'Save test' : 'Create test'}</button></div>
+    <div className="modal-actions"><button type="button" className="button button-outline" onClick={onClose}>Cancel</button><button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : test ? 'Save test' : 'Create test'}</button></div>
   </form></div>;
 }
 

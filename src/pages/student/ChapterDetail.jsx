@@ -202,7 +202,7 @@ export default function ChapterDetail() {
         examTitle: exam?.title || '',
         visitedAt: new Date().toISOString()
       }));
-      recordStudyActivity(supabase, user?.id, 'chapter_study');
+      void recordStudyActivity(supabase, user?.id, 'chapter_study');
     } catch (storageError) {
       console.error('Unable to save the last visited chapter:', storageError);
     }

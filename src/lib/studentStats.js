@@ -88,8 +88,8 @@ export function computeAttemptScorePercentage(attempt) {
       return asPercent(Number(attempt[key]));
     }
   }
-  const score = numberFrom(attempt, ['score', 'total_score', 'final_score'], NaN);
-  const total = numberFrom(attempt, ['max_score', 'total_marks', 'maximum_marks'], NaN);
+  const score = numberFrom(attempt, ['score', 'total_score', 'final_score'], Number.NaN);
+  const total = numberFrom(attempt, ['max_score', 'total_marks', 'maximum_marks'], Number.NaN);
   return Number.isFinite(score) && Number.isFinite(total) && total > 0 ? (score / total) * 100 : null;
 }
 
@@ -133,7 +133,7 @@ export function computeStudentStats({
       accuracy = (totalCorrectQ / totalAttemptedQ) * 100;
     } else {
       const storedAcc = completedAttempts
-        .map((a) => numberFrom(a, ['accuracy_percentage', 'accuracy'], NaN))
+        .map((a) => numberFrom(a, ['accuracy_percentage', 'accuracy'], Number.NaN))
         .filter((v) => Number.isFinite(v) && v >= 0);
       if (storedAcc.length > 0) {
         accuracy = storedAcc.reduce((sum, v) => sum + asPercent(v), 0) / storedAcc.length;

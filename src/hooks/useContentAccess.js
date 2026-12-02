@@ -138,7 +138,7 @@ export default function useContentAccess(items, user, supabase, refreshKey = 0) 
         if (active) setLoading(false);
       }
     };
-    load();
+    void load();
     return () => { active = false; };
   }, [requestKey, supabase, user?.id]);
 

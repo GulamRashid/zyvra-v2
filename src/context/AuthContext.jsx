@@ -134,7 +134,7 @@ export function AuthProvider({ children }) {
     if (profileResult?.data && !profileResult.data.referral_code) {
       ensureReferralCode(supabase, userId).then((code) => {
         if (code) setProfile((current) => current ? ({ ...current, referral_code: code }) : current);
-      });
+      }).catch(() => {});
     }
 
     const savedRef = sessionStorage.getItem('zyvra_ref_code') || localStorage.getItem('zyvra_ref_code');
@@ -158,7 +158,7 @@ export function AuthProvider({ children }) {
             console.warn('Unable to immediately refresh coin balance after referral claim:', freshErr);
           }
         }
-      });
+      }).catch(() => {});
     }
     if (profileResult?.data?.theme) {
       localStorage.setItem('zyvra-theme', profileResult.data.theme);
@@ -199,7 +199,7 @@ export function AuthProvider({ children }) {
         }
       }
     };
-    initialize();
+    void initialize();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;

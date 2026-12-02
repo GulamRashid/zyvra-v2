@@ -83,7 +83,7 @@ export default function ExploreExams() {
         console.warn('Could not load full pass config in ExploreExams:', e);
       }
     };
-    loadFullPass();
+    void loadFullPass();
     return () => { active = false; };
   }, [supabase, user?.id]);
 

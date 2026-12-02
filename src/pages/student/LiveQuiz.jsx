@@ -468,7 +468,8 @@ export default function LiveQuiz() {
               if (onlineToastTimerRef.current) clearTimeout(onlineToastTimerRef.current);
               onlineToastTimerRef.current = setTimeout(() => setShowOnlineToast(false), 4500);
             }
-          });
+          })
+          .catch(() => {});
       }
       if (retrySubmitOnReconnectRef.current) {
         window.setTimeout(() => submitRef.current?.(true), 0);
@@ -1742,6 +1743,7 @@ export default function LiveQuiz() {
           [questionId]: { ...current[questionId], ...Object.fromEntries(values) }
         }));
       })
+      .catch(() => {})
       .finally(() => {
         setTranslatingQuestionId((current) => (current === questionId ? '' : current));
       });
@@ -1877,9 +1879,9 @@ export default function LiveQuiz() {
       localStorage.removeItem(`zyvra-active-state-${attemptId}`);
 
       if (refreshAccount) {
-        refreshAccount();
+        void refreshAccount();
       }
-      recordStudyActivity(supabase, user?.id, 'test_completed');
+      void recordStudyActivity(supabase, user?.id, 'test_completed');
       if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
         window.dispatchEvent(new window.CustomEvent('zyvra:coins-updated'));
         window.dispatchEvent(new window.CustomEvent('zyvra:test-submitted'));

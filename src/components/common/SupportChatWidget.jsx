@@ -360,7 +360,7 @@ export default function SupportChatWidget() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          handleSendMessage();
+          void handleSendMessage();
         }}
         className="p-2.5 sm:p-3 dark:bg-slate-900 bg-white border-t dark:border-slate-800 border-slate-200 flex items-center gap-2 shrink-0"
       >

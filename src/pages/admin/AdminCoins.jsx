@@ -320,7 +320,7 @@ export default function AdminCoins() {
                       max="1000"
                       className="text-input"
                       value={settings.referrerCoins}
-                      onChange={(e) => setSettings({ ...settings, referrerCoins: Math.max(0, parseInt(e.target.value) || 0) })}
+                      onChange={(e) => setSettings({ ...settings, referrerCoins: Math.max(0, Number.parseInt(e.target.value) || 0) })}
                       required
                     />
                   </label>
@@ -338,7 +338,7 @@ export default function AdminCoins() {
                       max="1000"
                       className="text-input"
                       value={settings.referredCoins}
-                      onChange={(e) => setSettings({ ...settings, referredCoins: Math.max(0, parseInt(e.target.value) || 0) })}
+                      onChange={(e) => setSettings({ ...settings, referredCoins: Math.max(0, Number.parseInt(e.target.value) || 0) })}
                       required
                     />
                   </label>

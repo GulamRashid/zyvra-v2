@@ -432,7 +432,7 @@ export default function AdminTools() {
       return;
     }
     const updated = tools.map((t) => (t.id === toolId ? { ...t, active: !t.active } : t));
-    persistToolsToDatabase(updated);
+    void persistToolsToDatabase(updated);
   };
 
   // Update selected tool access and price
@@ -457,7 +457,7 @@ export default function AdminTools() {
       }
       return t;
     });
-    persistToolsToDatabase(updated);
+    void persistToolsToDatabase(updated);
   };
 
   const saveBundlePricing = async () => {
@@ -537,7 +537,7 @@ export default function AdminTools() {
 
   const onDragEnd = () => {
     setDraggedIdx(null);
-    persistToolsToDatabase(tools);
+    void persistToolsToDatabase(tools);
   };
 
   const moveTool = (toolId, direction) => {
@@ -547,7 +547,7 @@ export default function AdminTools() {
     const reordered = [...tools];
     const [item] = reordered.splice(from, 1);
     reordered.splice(to, 0, item);
-    persistToolsToDatabase(reordered);
+    void persistToolsToDatabase(reordered);
   };
 
   // Filtered tools for table

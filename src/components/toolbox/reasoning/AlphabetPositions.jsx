@@ -91,7 +91,7 @@ export default function AlphabetPositions() {
   }, [cleanWord]);
 
   const copyText = (txt) => {
-    navigator.clipboard?.writeText(txt);
+    void navigator.clipboard?.writeText(txt).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

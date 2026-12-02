@@ -136,7 +136,7 @@ export default function IndiaGeoMap() {
       ? (item.examFactsHi ? item.examFactsHi[0] : (item.examFacts ? item.examFacts[0] : ''))
       : (item.examFacts ? item.examFacts[0] : '');
     const textToCopy = `${isHi ? item.nameHi : item.nameEn} - ${activeFact}`;
-    navigator.clipboard?.writeText?.(textToCopy);
+    void navigator.clipboard?.writeText?.(textToCopy)?.catch(() => {});
     setCopiedId(item.id);
     setTimeout(() => setCopiedId(null), 2000);
   };

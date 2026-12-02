@@ -135,7 +135,7 @@ export function StudentStatsProvider({ children }) {
       }
     };
 
-    loadStats();
+    void loadStats();
     return () => {
       active = false;
     };

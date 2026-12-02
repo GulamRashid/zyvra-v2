@@ -247,7 +247,7 @@ export default function HeroCarousel() {
               e.stopPropagation();
               setCurrentSlide((prev) => (prev + 1) % totalSlides);
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
           >
             <ChevronRight size={18} />
           </button>
@@ -257,6 +257,7 @@ export default function HeroCarousel() {
       {/* Subtle Pagination Dots */}
       {totalSlides > 1 && (
         <div
+          role="presentation"
           className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5"
           onClick={(e) => e.stopPropagation()}
         >

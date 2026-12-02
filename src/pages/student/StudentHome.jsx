@@ -163,7 +163,7 @@ export default function StudentHome() {
       }
     };
 
-    loadTests();
+    void loadTests();
     return () => {
       active = false;
     };

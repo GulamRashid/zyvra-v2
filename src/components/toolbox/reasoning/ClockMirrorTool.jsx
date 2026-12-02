@@ -235,7 +235,7 @@ export default function ClockMirrorTool() {
                 min="1"
                 max="12"
                 value={hours}
-                onChange={(e) => setHours(Math.max(1, Math.min(12, parseInt(e.target.value, 10) || 1)))}
+                onChange={(e) => setHours(Math.max(1, Math.min(12, Number.parseInt(e.target.value, 10) || 1)))}
                 className="w-20 text-center font-mono font-bold text-base p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-purple-500"
               />
             </div>
@@ -251,7 +251,7 @@ export default function ClockMirrorTool() {
                 min="0"
                 max="59"
                 value={minutes}
-                onChange={(e) => setMinutes(Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)))}
+                onChange={(e) => setMinutes(Math.max(0, Math.min(59, Number.parseInt(e.target.value, 10) || 0)))}
                 className="w-20 text-center font-mono font-bold text-base p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-purple-500"
               />
             </div>

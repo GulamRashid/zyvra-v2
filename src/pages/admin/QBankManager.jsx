@@ -272,7 +272,7 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
         {showAuthorPreview ? 'Hide Preview' : 'Preview'}
       </button>
       <button type="button" className="button button-outline" onClick={onClose} disabled={saving}>Cancel</button>
-      <button className="button button-primary" disabled={saving}>{saving ? 'Saving…' : question ? 'Save question' : 'Add question'}</button>
+      <button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : question ? 'Save question' : 'Add question'}</button>
     </div>
     <details className="distractor-details"><summary>Distractor notes <ChevronDown size={15} /></summary><div className="distractor-grid">{values.options.map((_, index) => { const key = String.fromCharCode(65 + index); return key !== values.correct_answer && <label className="field-label" key={key}>Option {key}<textarea className="text-input" rows="2" value={values.distractor_notes[key] || ''} onChange={(event) => setValues((current) => ({ ...current, distractor_notes: { ...current.distractor_notes, [key]: event.target.value } }))} placeholder="Why this option is incorrect." /></label>; })}</div></details>
     <label className="field-label">Tags<input className="text-input" value={values.tags} onChange={(event) => setField('tags', event.target.value)} placeholder="constitution, fundamental-rights (comma separated)" /></label>
@@ -317,7 +317,7 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
         console.error('Failed to load tests for import dialog:', err);
       }
     };
-    loadTests();
+    void loadTests();
     return () => { active = false; };
   }, []);
 
@@ -1940,7 +1940,7 @@ export default function QBankManager() {
         chapters={chapters}
         tests={tests}
         onQuestionsInserted={() => {
-          refresh();
+          void refresh();
         }}
       />,
       document.body

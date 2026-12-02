@@ -207,7 +207,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
 
   const copySecret = () => {
     if (!enrollData?.totp?.secret) return;
-    navigator.clipboard.writeText(enrollData.totp.secret);
+    void navigator.clipboard?.writeText(enrollData.totp.secret).catch(() => {});
     setCopiedKey(true);
     setTimeout(() => setCopiedKey(false), 2000);
   };
@@ -290,7 +290,6 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                   onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="000000"
                   className="w-full text-center text-xl tracking-widest py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono"
-                  autoFocus
                 />
                 <div className="flex gap-2 justify-end">
                   <button

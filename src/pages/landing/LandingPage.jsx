@@ -122,7 +122,7 @@ export default function LandingPage() {
       }
     }
 
-    loadLiveCatalog();
+    void loadLiveCatalog();
     return () => {
       active = false;
     };

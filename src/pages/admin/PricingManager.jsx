@@ -701,7 +701,7 @@ export default function PricingManager() {
   };
 
   const handleCopyCoupon = (code) => {
-    navigator.clipboard?.writeText(code);
+    void navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCouponCode(code);
     setTimeout(() => setCopiedCouponCode(''), 2000);
   };

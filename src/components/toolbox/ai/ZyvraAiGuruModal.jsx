@@ -95,7 +95,7 @@ export default function ZyvraAiGuruModal({
     let active = true;
     getAiConfig(supabase).then((cfg) => {
       if (active && cfg) setConfig(cfg);
-    });
+    }).catch(() => {});
     return () => { active = false; };
   }, [supabase]);
 
@@ -327,7 +327,7 @@ export default function ZyvraAiGuruModal({
   // Copy answer to clipboard
   const handleCopy = (text, idx) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedIndex(idx);
     setTimeout(() => setCopiedIndex(null), 2000);
   };
@@ -348,7 +348,7 @@ export default function ZyvraAiGuruModal({
     stopSpeaking();
     setSpeakingIndex(idx);
 
-    playRealisticSpeech(text, {
+    void playRealisticSpeech(text, {
       lang: voiceLang.startsWith('hi') ? 'hi' : 'en',
       voices,
       onStart: () => setSpeakingIndex(idx),
@@ -653,7 +653,7 @@ export default function ZyvraAiGuruModal({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  handleSend();
+                  void handleSend();
                 }
               }}
               placeholder={

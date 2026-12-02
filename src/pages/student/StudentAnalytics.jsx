@@ -116,7 +116,7 @@ export default function StudentAnalytics() {
         if (active) setMetaLoading(false);
       }
     };
-    loadMetadata();
+    void loadMetadata();
     return () => { active = false; };
   }, [supabase, user, attempts, responses, statsLoading]);
 

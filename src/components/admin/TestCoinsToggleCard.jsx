@@ -67,7 +67,7 @@ export default function TestCoinsToggleCard() {
       }
       setEnabled(nextVal);
       setFeedback(`Test Completion Coins turned ${nextVal ? 'ON' : 'OFF'}.`);
-      logAdminAction(supabase, {
+      void logAdminAction(supabase, {
         actor: user,
         action: 'toggle_test_completion_coins',
         targetType: 'platform_settings',

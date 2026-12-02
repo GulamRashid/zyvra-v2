@@ -185,7 +185,7 @@ export default function CalendarDayTool() {
                   min="1"
                   max="31"
                   value={day}
-                  onChange={(e) => setDay(Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 1)))}
+                  onChange={(e) => setDay(Math.max(1, Math.min(31, Number.parseInt(e.target.value, 10) || 1)))}
                   className="w-full text-center font-mono font-bold text-sm p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 />
               </div>
@@ -196,7 +196,7 @@ export default function CalendarDayTool() {
                 </label>
                 <select
                   value={month}
-                  onChange={(e) => setMonth(parseInt(e.target.value, 10))}
+                  onChange={(e) => setMonth(Number.parseInt(e.target.value, 10))}
                   className="w-full text-center font-bold text-xs p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 >
                   {MONTH_NAMES.map((m) => (
@@ -214,7 +214,7 @@ export default function CalendarDayTool() {
                 <input
                   type="number"
                   value={year}
-                  onChange={(e) => setYear(parseInt(e.target.value, 10) || 1)}
+                  onChange={(e) => setYear(Number.parseInt(e.target.value, 10) || 1)}
                   className="w-full text-center font-mono font-bold text-sm p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-indigo-500"
                 />
               </div>
@@ -323,7 +323,7 @@ export default function CalendarDayTool() {
                 <input
                   type="number"
                   value={repYear}
-                  onChange={(e) => setRepYear(parseInt(e.target.value, 10) || 2024)}
+                  onChange={(e) => setRepYear(Number.parseInt(e.target.value, 10) || 2024)}
                   className="mt-1 w-32 text-base font-mono font-bold p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-purple-500"
                 />
               </label>

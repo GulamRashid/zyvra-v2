@@ -336,7 +336,7 @@ export default function StudentToolbox() {
   };
   const isToolVisible = (tool) => !tool.accessKey || visibleTools[tool.accessKey] !== false;
   const openTool = (tool) => {
-    recordStudyActivity(supabase, user?.id, 'toolbox_practice');
+    void recordStudyActivity(supabase, user?.id, 'toolbox_practice');
     const categoryId = categoryForTool(tool.id);
     if (categoryId) setActiveCategory(categoryId);
     setRecentTools((current) => [tool.id, ...current.filter((id) => id !== tool.id)].slice(0, 6));

@@ -835,7 +835,6 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
-                        autoFocus
                       />
                     </div>
                   </label>
@@ -912,7 +911,6 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
-                        autoFocus
                       />
                     </div>
                   </label>
@@ -1076,7 +1074,6 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
-                        autoFocus
                       />
                     </div>
                   </label>
@@ -1114,7 +1111,6 @@ export default function AuthPage() {
                         required
                         placeholder="you@example.com"
                         autoComplete="email"
-                        autoFocus
                       />
                     </div>
                   </label>

@@ -9,7 +9,7 @@ export default function SpeedMathTricks() {
 
   // Tab 1: Times 11 State
   const [num11, setNum11] = useState('43');
-  const n11 = parseInt(num11, 10);
+  const n11 = Number.parseInt(num11, 10);
   const isValid11 = !Number.isNaN(n11) && n11 > 0 && n11 < 10000;
 
   // Breakdown for 2-digit number * 11
@@ -38,7 +38,7 @@ export default function SpeedMathTricks() {
   // Tab 2: Multiply by 5, 25, 125
   const [numPower, setNumPower] = useState('64');
   const [multiplier, setMultiplier] = useState(25);
-  const np = parseFloat(numPower) || 0;
+  const np = Number.parseFloat(numPower) || 0;
   const getPowerSteps = () => {
     if (multiplier === 5) {
       return {
@@ -89,8 +89,8 @@ export default function SpeedMathTricks() {
   // Tab 4: Base 100 Multiplication
   const [baseA, setBaseA] = useState('97');
   const [baseB, setBaseB] = useState('94');
-  const bA = parseInt(baseA, 10) || 100;
-  const bB = parseInt(baseB, 10) || 100;
+  const bA = Number.parseInt(baseA, 10) || 100;
+  const bB = Number.parseInt(baseB, 10) || 100;
   const diffA = bA - 100;
   const diffB = bB - 100;
   const leftPart = bA + diffB; // or bB + diffA

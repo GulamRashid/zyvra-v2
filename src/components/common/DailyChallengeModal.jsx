@@ -80,7 +80,7 @@ export default function DailyChallengeModal({
       }
     }
 
-    loadToday();
+    void loadToday();
     return () => { isMounted = false; };
   }, [isOpen, initialChallenge]);
 

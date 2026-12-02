@@ -249,7 +249,7 @@ export default function AdminSupportChat() {
         );
         setResolveReasonPrompt(false);
         setResolveReason('');
-        logAdminAction(supabase, {
+        void logAdminAction(supabase, {
           actor: user,
           action: nextStatus === 'resolved' ? 'support_ticket_resolved' : 'support_ticket_reopened',
           targetType: 'support_thread',
@@ -681,7 +681,7 @@ export default function AdminSupportChat() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleSendReply();
+                  void handleSendReply();
                 }}
                 className="p-3 dark:bg-slate-900 bg-white border-t dark:border-slate-800 border-slate-200 flex items-center gap-2 shrink-0"
               >

@@ -14,7 +14,7 @@ function calculate(left, operator, right) {
   if (operator === '+') return left + right;
   if (operator === '−') return left - right;
   if (operator === '×') return left * right;
-  if (operator === '÷') return right === 0 ? NaN : left / right;
+  if (operator === '÷') return right === 0 ? Number.NaN : left / right;
   if (operator === '%') return (left * right) / 100;
   if (operator === 'nPr') return choose(left, right, true);
   if (operator === 'nCr') return choose(left, right, false);
@@ -26,14 +26,14 @@ function tidy(value) {
 }
 
 function factorial(value) {
-  if (!Number.isInteger(value) || value < 0 || value > 170) return NaN;
+  if (!Number.isInteger(value) || value < 0 || value > 170) return Number.NaN;
   let result = 1;
   for (let number = 2; number <= value; number += 1) result *= number;
   return result;
 }
 
 function choose(n, r, permutations) {
-  if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n || n > 170) return NaN;
+  if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n || n > 170) return Number.NaN;
   return permutations ? factorial(n) / factorial(n - r) : factorial(n) / (factorial(r) * factorial(n - r));
 }
 
@@ -115,8 +115,8 @@ export default function SmartCalculator() {
         sin: Math.sin(value * Math.PI / 180),
         cos: Math.cos(value * Math.PI / 180),
         tan: Math.tan(value * Math.PI / 180),
-        log: value > 0 ? Math.log10(value) : NaN,
-        sqrt: value >= 0 ? Math.sqrt(value) : NaN,
+        log: value > 0 ? Math.log10(value) : Number.NaN,
+        sqrt: value >= 0 ? Math.sqrt(value) : Number.NaN,
         square: value ** 2,
         factorial: factorial(value)
       };

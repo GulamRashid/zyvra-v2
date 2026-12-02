@@ -78,8 +78,8 @@ export default function StudentLayout() {
       }
     };
 
-    computeUnread();
-    const handleUpdate = () => computeUnread();
+    void computeUnread();
+    const handleUpdate = () => { void computeUnread(); };
     window.addEventListener('zyvra:notifications-updated', handleUpdate);
     return () => {
       active = false;

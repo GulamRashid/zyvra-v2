@@ -287,10 +287,10 @@ export default function QuizResult() {
       const nextText = language === 'hi'
         ? `सवाल नंबर ${idx + 2}. ${nextQText}. आपका उत्तर था ${nextChosenKey ? `विकल्प ${nextChosenKey}` : 'छोड़ा गया'}. सही उत्तर है विकल्प ${nextCorrectKey}. मुख्य बिंदु: ${nextExpl}`
         : `Question ${idx + 2}. ${nextQText}. Your selection was ${nextChosenKey ? `Option ${nextChosenKey}` : 'Skipped'}. The correct answer is Option ${nextCorrectKey}. Explanation: ${nextExpl}`;
-      preloadAudio(nextText, language === 'hi' ? 'hi' : 'en');
+      void preloadAudio(nextText, language === 'hi' ? 'hi' : 'en');
     }
 
-    playRealisticSpeech(textToSpeak, {
+    void playRealisticSpeech(textToSpeak, {
       lang: language === 'hi' ? 'hi' : 'en',
       onStart: () => setWalkmanPlaying(true),
       onEnd: () => {
@@ -653,7 +653,7 @@ export default function QuizResult() {
       }
     };
 
-    fetchPeerStats();
+    void fetchPeerStats();
     return () => { active = false; };
   }, [result?.peer_stats, result?.test_id, attemptId, supabase, scorecard, user?.id]);
 
@@ -1037,11 +1037,11 @@ export default function QuizResult() {
                 if (navigator.share) {
                   navigator.share({ title: testTitle, url: window.location.href }).catch(() => {});
                 } else {
-                  navigator.clipboard.writeText(window.location.href);
+                  navigator.clipboard?.writeText(window.location.href).catch(() => {});
                   alert('Link copied to clipboard!');
                 }
               }}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
               aria-label="Share"
             >
               <Share2 size={15} />
