@@ -26,10 +26,10 @@ class DiagramItem(BaseModel):
 
 
 class DistractorNotes(BaseModel):
-    A: Optional[str] = None
-    B: Optional[str] = None
-    C: Optional[str] = None
-    D: Optional[str] = None
+    A: Optional[OptionItem] = None
+    B: Optional[OptionItem] = None
+    C: Optional[OptionItem] = None
+    D: Optional[OptionItem] = None
 
 
 class GeneratedQuestion(BaseModel):
@@ -128,12 +128,27 @@ def check_sympy_expr(q: GeneratedQuestion) -> Tuple[bool, str]:
 
 
 def build_pattern_counts(total_q: int) -> Dict[str, int]:
-    """20% Statement, 20% Matching, 15% Assertion-Reason, 45% High-Cognition MCQ."""
+    """
+    Balanced Exam-Authentic + Zero-Fatigue Mix:
+    - 50% Direct MCQs (30% crisp 1-4 word Testbook-style + 20% conceptual/NOT-trap/sequence)
+    - 20% Statement-Based / How-Many-Pairs
+    - 15% Match-the-Following (2-column table)
+    - 15% Assertion-Reasoning
+    """
     stmt = max(1, round(total_q * 0.20))
-    match = max(1, round(total_q * 0.20))
+    match = max(1, round(total_q * 0.15))
     ar = max(1, round(total_q * 0.15))
     mcq = max(1, total_q - (stmt + match + ar))
-    return {"statement": stmt, "matching": match, "assertion_reason": ar, "mcq": mcq}
+    short_mcq = max(1, round(mcq * 0.60))
+    concept_mcq = max(0, mcq - short_mcq)
+    return {
+        "statement": stmt,
+        "matching": match,
+        "assertion_reason": ar,
+        "mcq": mcq,
+        "short_mcq": short_mcq,
+        "concept_mcq": concept_mcq,
+    }
 
 
 def balance_options(q: GeneratedQuestion, target_idx: Optional[int] = None) -> None:
@@ -143,7 +158,10 @@ def balance_options(q: GeneratedQuestion, target_idx: Optional[int] = None) -> N
     if any(k in lower_opts for k in ("both 1", "neither 1", "both (a)", "neither (a)", "none of the", "all of the")):
         return
     old_correct_idx = ord(q.correct_answer) - 65
-    notes_dict = q.distractor_notes.model_dump()
+    notes_dict = {
+        k: getattr(q.distractor_notes, k)
+        for k in ("A", "B", "C", "D")
+    }
     correct_pair = (q.options[old_correct_idx], None)
     wrong_pairs = [
         (q.options[i], notes_dict.get(chr(65 + i)))
@@ -186,18 +204,19 @@ def generate_batch(
 RULES:
 1. GROUNDING: Every question MUST be strictly grounded in the provided NCERT chunks. Cite exact chunk IDs in `cited_chunk_ids`.
 2. ZERO TRIVIAL QUESTIONS: Never write superficial one-liners. Craft analytical, conceptual, or application questions.
-3. PATTERN MIX FOR THIS BATCH ({batch_size} questions):
-   - {counts['mcq']} High-Cognition Direct MCQs (`question_type`: "mcq")
-   - {counts['statement']} Multi-Statement Questions (`question_type`: "statement", use " | " delimiter: "Consider the following... | (1) ... | (2) ... | Which of the statements...")
-   - {counts['matching']} Match-the-Following (`question_type`: "matching", use " | " delimiter for List-I and List-II pairs)
-   - {counts['assertion_reason']} Assertion-Reasoning (`question_type`: "statement", use " | " delimiter: "Assertion (A): ... | Reason (R): ... | Choose the correct code:")
+3. PATTERN MIX FOR THIS BATCH ({batch_size} questions — interleave crisp MCQs with analytical formats so students don't face long-text fatigue):
+   - {counts['short_mcq']} Crisp **Testbook-Style Single-Word / Short-Option MCQs** (`question_type`: "mcq"): Sharp 1–2 line stem with 1–4 word options (exact Articles, Years, Chemical Formulas, Units, Terms, Committees, Scientists).
+   - {counts['concept_mcq']} Conceptual / Application / Negative-Trap / Sequence MCQs (`question_type`: "mcq"): Include at least 1 "Which of the following is NOT correct?" or "Arrange in correct order/sequence" question when relevant.
+   - {counts['statement']} Multi-Statement or "How Many Pairs" Questions (`question_type`: "statement", use " | " delimiter: "Consider the following... | (1) ... | (2) ... | Which of the statements..." OR "Consider the following pairs... | (1) ... | (2) ... | How many of the above pairs are correctly matched?" with options "Only one pair", "Only two pairs", "All three pairs", "None").
+   - {counts['matching']} Match-the-Following (`question_type`: "matching", use " | " delimiter for List-I and List-II pairs).
+   - {counts['assertion_reason']} Assertion-Reasoning (`question_type`: "statement", use " | " delimiter: "Assertion (A): ... | Reason (R): ... | Choose the correct code:").
 4. OPTIONS: Exactly 4 plausible options (A, B, C, D) in both English (`en`) and academic commission-grade Hindi (`hi`, e.g., 'समता', 'अधिनियम', 'संवैधानिक', 'अभिकथन'). NEVER embed A/B/C/D inside `question_text`.
 5. CLOSE DISTRACTORS & ANTI-ELIMINATION (CRITICAL):
    - Every wrong option MUST be a plausible NCERT near-miss (swapped Articles, adjacent Committees/Years, reversed cause-effect, or half-true statements).
    - NEVER make the correct option longer or more detailed than the distractors — all 4 options must have similar word length and grammatical structure.
    - NEVER use obvious giveaway words like "always", "never", "completely", "only", or "absolute" in wrong options to make them easy to eliminate.
    - In Statement questions, vary which statements are true/false so the answer rotates evenly across "1 only", "2 only", "Both 1 and 2", and "Neither 1 nor 2".
-   - In `distractor_notes`, explain the exact NCERT trap behind each wrong option.
+   - In `distractor_notes`, provide BOTH English (`en`) and academic Hindi (`hi`) explaining the exact NCERT trap behind each wrong option.
 6. PRECISION: Use KaTeX `$...$` for formulas/equations. Keep ` | ` pipes clean.
 7. ANSWER BALANCE: Distribute `correct_answer` evenly across A, B, C, and D (~25% each, never repeat the same letter consecutively more than twice)."""
 
@@ -475,13 +494,13 @@ def process_chapter(sb, book_code: str, chapter_no: int) -> None:
     print(f"  Done {chap_slug}: {pub_count} published, {draft_count} draft, {len(inserted_test_q_ids)} in Test Set(s).")
 
 
-def run_pipeline(book_codes: List[str], chapter_filter: Optional[int] = None) -> None:
+def run_pipeline(book_codes: List[str], chapters_filter: Optional[List[int]] = None) -> None:
     sb = get_supabase()
     query = sb.table("ncert_chunks").select("book_code, chapter_no")
     if book_codes:
         query = query.in_("book_code", book_codes)
-    if chapter_filter is not None:
-        query = query.eq("chapter_no", chapter_filter)
+    if chapters_filter:
+        query = query.in_("chapter_no", chapters_filter)
     rows = query.execute().data
     pairs = sorted({(r["book_code"], r["chapter_no"]) for r in rows})
     print(f"Found {len(pairs)} chapter(s) to generate.", flush=True)
@@ -492,9 +511,9 @@ def run_pipeline(book_codes: List[str], chapter_filter: Optional[int] = None) ->
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--code", nargs="*", default=[], help="Book codes e.g. keps2")
-    parser.add_argument("--chapter", type=int, default=None, help="Single chapter number")
+    parser.add_argument("--chapters", nargs="*", type=int, default=[], help="Chapter numbers e.g. 1 2 3")
     parser.add_argument("--all", action="store_true", help="Generate for all ingested books")
     args = parser.parse_args()
     if not args.all and not args.code:
         parser.error("Specify --code <book_code> or --all")
-    run_pipeline(args.code if not args.all else [], args.chapter)
+    run_pipeline(args.code if not args.all else [], args.chapters or None)
