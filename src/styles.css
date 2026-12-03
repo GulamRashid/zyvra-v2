@@ -3157,6 +3157,12 @@ body.light .test-hub-hero { border-color: rgba(99, 102, 241, .18); background: r
 .test-hub-empty h3 { margin: 8px 0 4px; font: 700 17px Manrope, sans-serif; color: var(--text); }
 .test-hub-empty p { color: var(--muted); font-size: 13px; max-width: 420px; margin: 0 auto; }
 
+@media (max-width: 639px) {
+  .practice-modal-close {
+    display: none !important;
+  }
+}
+
 @media (max-width: 768px) {
   .test-hub-toolbar { flex-direction: column; align-items: stretch; }
   .test-search-wrap { width: 100%; min-width: 0; }
@@ -4336,6 +4342,12 @@ body.light .admin-orders-page .data-table {
   border-radius: 10px;
   background: rgba(228, 184, 95, 0.15);
   color: var(--gold);
+}
+
+@media (max-width: 639px) {
+  .practice-modal-close {
+    display: none !important;
+  }
 }
 
 @media (max-width: 768px) {

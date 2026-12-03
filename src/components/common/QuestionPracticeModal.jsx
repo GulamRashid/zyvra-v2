@@ -365,18 +365,12 @@ export default function QuestionPracticeModal({
               <h2 id="practice-modal-title" className="practice-title truncate">
                 {chapterTitle || 'Question Practice'}
               </h2>
-              <div className="practice-subtext truncate flex items-center gap-2">
-                {subject && <span className="subject-pill">{subject}</span>}
-                <button
-                  type="button"
-                  onClick={() => setPaletteOpen(!paletteOpen)}
-                  className="font-bold underline text-indigo-500 hover:text-indigo-400 flex items-center gap-1"
-                  title="Jump to question"
-                >
-                  <span>Q {currentIndex + 1} of {safeQuestions.length}</span>
-                  <Grid size={11} />
-                </button>
-                <span>· {answeredCount} answered</span>
+              <div className="practice-subtext flex items-center gap-2 min-w-0">
+                {subject && <span className="subject-pill truncate max-w-[120px]">{subject}</span>}
+                <span className="font-bold text-indigo-500 shrink-0 tabular-nums">
+                  {currentIndex + 1}/{safeQuestions.length}
+                </span>
+                <span className="shrink-0 tabular-nums">· {answeredCount} {language === 'hi' ? 'हल' : 'done'}</span>
               </div>
             </div>
           </div>
@@ -415,7 +409,7 @@ export default function QuestionPracticeModal({
 
             <button
               type="button"
-              className="icon-button practice-modal-close min-w-[44px] min-h-[44px]"
+              className="hidden sm:grid icon-button practice-modal-close min-w-[44px] min-h-[44px]"
               aria-label="Close practice"
               onClick={onClose}
             >
