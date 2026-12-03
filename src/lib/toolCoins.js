@@ -88,7 +88,7 @@ export function formatRemainingUnlockTime(expiresAt, isHindi = false, now = Date
 }
 
 /**
- * Atomically deducts coins from coin_wallets and logs to coin_transactions.
+ * Atomically deducts coins via /api/spend-coins and logs to coin_transactions.
  */
 export async function spendCoinsForTool({
   supabase,
@@ -112,29 +112,38 @@ export async function spendCoinsForTool({
     return { success: false, error: 'Insufficient coins.' };
   }
 
-  const nextBalance = Math.max(0, numericBalance - numericCost);
   const label = mode === TOOL_COIN_MODES.PASS_24H
     ? `Unlocked ${toolName || toolId} (24h Pass)`
     : `Used ${toolName || toolId} (Per-Use)`;
 
-  if (supabase) {
-    const { error: walletErr } = await supabase
-      .from('coin_wallets')
-      .upsert({ user_id: userId, balance: nextBalance, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+  let nextBalance = Math.max(0, numericBalance - numericCost);
 
-    if (walletErr) {
-      return { success: false, error: walletErr.message || 'Could not update coin wallet.' };
+  if (supabase) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) {
+      return { success: false, error: 'Please sign in again to unlock tools.' };
     }
 
-    const { error: txErr } = await supabase.from('coin_transactions').insert({
-      user_id: userId,
-      amount: -numericCost,
-      transaction_type: 'debit',
-      description: label,
-      source: 'tool_unlock'
+    const apiRes = await fetch('/api/spend-coins', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        cost: numericCost,
+        source: 'tool_unlock',
+        description: label
+      })
     });
-    if (txErr) {
-      console.warn('Could not log tool unlock transaction:', txErr.message);
+
+    const data = await apiRes.json().catch(() => ({}));
+    if (!apiRes.ok) {
+      return { success: false, error: data.error || 'Could not unlock tool with coins.' };
+    }
+    if (Number.isFinite(Number(data.nextBalance))) {
+      nextBalance = Number(data.nextBalance);
     }
   }
 

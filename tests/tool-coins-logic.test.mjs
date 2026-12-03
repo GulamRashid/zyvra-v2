@@ -8,6 +8,7 @@ import {
   spendCoinsForTool
 } from '../src/lib/toolCoins.js';
 import { handleSaveToolboxSettings } from '../api/save-toolbox-settings.js';
+import { handleSpendCoins } from '../api/spend-coins.js';
 
 test('normalizeToolCoinConfig returns defaults for invalid input', () => {
   assert.deepEqual(normalizeToolCoinConfig(null), DEFAULT_TOOL_COIN_CONFIG);
@@ -70,6 +71,17 @@ test('api/save-toolbox-settings enforces POST and Bearer auth', async () => {
   const unauthRes = await handleSaveToolboxSettings(new Request('https://zyvra.me/api/save-toolbox-settings', {
     method: 'POST',
     body: JSON.stringify({})
+  }));
+  assert.equal(unauthRes.status, 401);
+});
+
+test('api/spend-coins enforces POST and Bearer auth', async () => {
+  const getRes = await handleSpendCoins(new Request('https://zyvra.me/api/spend-coins', { method: 'GET' }));
+  assert.equal(getRes.status, 405);
+
+  const unauthRes = await handleSpendCoins(new Request('https://zyvra.me/api/spend-coins', {
+    method: 'POST',
+    body: JSON.stringify({ cost: 10 })
   }));
   assert.equal(unauthRes.status, 401);
 });

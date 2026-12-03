@@ -289,30 +289,22 @@ export default function ZyvraAiGuruModal({
       // Increment daily usage
       incrementDailyAiUsage(user?.id || 'guest');
 
-      // Deduct coins if not free
-      if (!quota.isFree && quota.coinsNeeded > 0 && supabase && user?.id) {
+      // Deduct coins if not free via server endpoint
+      if (!quota.isFree && quota.coinsNeeded > 0 && accessToken && user?.id) {
         try {
-          const nextBalance = Math.max(0, (Number(coinBalance) || 0) - quota.coinsNeeded);
-          const { error: walletErr } = await supabase
-            .from('coin_wallets')
-            .upsert({ user_id: user.id, balance: nextBalance, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-
-          if (walletErr) {
-            console.warn('Could not update coin wallet:', walletErr.message);
-          }
-
-          const { error: coinInsertErr } = await supabase.from('coin_transactions').insert({
-            user_id: user.id,
-            amount: -quota.coinsNeeded,
-            transaction_type: 'debit',
-            description: 'Zyvra AI Guru doubt query',
-            source: 'ai_tutor'
+          const spendRes = await fetch('/api/spend-coins', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+              cost: quota.coinsNeeded,
+              source: 'ai_tutor',
+              description: 'Zyvra AI Guru doubt query'
+            })
           });
-          if (coinInsertErr) {
-            console.warn('Could not record coin deduction:', coinInsertErr.message);
-          }
-
-          if (!walletErr && refreshAccount) {
+          if (spendRes.ok && refreshAccount) {
             refreshAccount();
           }
         } catch (coinErr) {
