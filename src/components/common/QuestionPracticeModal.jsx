@@ -10,8 +10,9 @@ import {
   Grid,
   HelpCircle,
   Lock,
+  Moon,
   RotateCcw,
-  Sparkles,
+  Sun,
   Trophy,
   X
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import {
   sanitizeLiveQuestion
 } from '../../lib/tests';
 import { supabase } from '../../lib/supabase';
+import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useModalBack from '../../hooks/useModalBack';
 
 function getStoredHindi(value) {
@@ -153,6 +155,7 @@ export default function QuestionPracticeModal({
   subject = '',
   onClose
 }) {
+  const { resolvedTheme, setTheme } = useThemeLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptions, setSelectedOptions] = useState({});
   const lockedAnswersRef = useRef(new Map());
@@ -358,9 +361,6 @@ export default function QuestionPracticeModal({
         {/* Header */}
         <header className="practice-runner-header">
           <div className="practice-runner-title-wrap flex-1 min-w-0">
-            <div className="practice-badge">
-              <Sparkles size={16} />
-            </div>
             <div className="min-w-0 flex-1 overflow-hidden">
               <h2 id="practice-modal-title" className="practice-title truncate">
                 {chapterTitle || 'Question Practice'}
@@ -387,6 +387,16 @@ export default function QuestionPracticeModal({
                 <span>Finish</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0"
+              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+            >
+              {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
 
             <div className="native-language-toggle compact-lang-toggle" role="group" aria-label="Language">
               <button
