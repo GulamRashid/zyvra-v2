@@ -4328,6 +4328,7 @@ body.light .admin-orders-page .data-table {
   flex: 1;
 }
 .practice-badge {
+  position: static !important;
   display: grid;
   place-items: center;
   width: 36px;
@@ -4336,6 +4337,30 @@ body.light .admin-orders-page .data-table {
   border-radius: 10px;
   background: rgba(228, 184, 95, 0.15);
   color: var(--gold);
+}
+
+@media (max-width: 768px) {
+  .practice-modal-backdrop {
+    padding: 0;
+  }
+  .practice-runner-modal {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .practice-runner-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .practice-runner-body {
+    padding: 14px;
+  }
+  .practice-runner-footer {
+    padding: 10px 14px;
+  }
 }
 .practice-title {
   margin: 0;

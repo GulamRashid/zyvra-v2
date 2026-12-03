@@ -1599,6 +1599,13 @@ export default function QBankManager() {
 
         <details className="admin-answer-preview">
           <summary>Answer & explanation <ChevronDown size={14} /></summary>
+          {question.ncert_ref && (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+              Source: {question.ncert_ref}
+              {question.verification_meta?.blind_solver_agreed === true && ' • Verified (Pro Blind Solver)'}
+              {question.verification_meta?.blind_solver_agreed === false && ` • Mismatch (Pro: ${question.verification_meta?.blind_solver_answer || 'N/A'})`}
+            </p>
+          )}
           <p><strong>Correct answer: {Array.isArray(question.correct_answer) ? question.correct_answer.join(', ') : question.correct_answer}</strong></p>
           <p>{question.explanation || 'No explanation has been added.'}</p>
           {question.distractor_notes && Object.entries(question.distractor_notes).map(([key, note]) => (

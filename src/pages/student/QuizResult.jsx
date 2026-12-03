@@ -2086,6 +2086,11 @@ export default function QuizResult() {
 
                     {explanationExpanded && currentParsed && (
                       <div className="space-y-4 pt-1 text-xs sm:text-sm leading-relaxed dark:text-slate-300 text-slate-700 font-medium">
+                        {question?.ncert_ref && (
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                            <span>{language === 'hi' ? 'स्रोत:' : 'Source:'} {question.ncert_ref}</span>
+                          </div>
+                        )}
                         {/* Main explanation body */}
                         <div className="p-3.5 dark:bg-slate-900/60 bg-slate-50 rounded-2xl border dark:border-slate-700/50 border-slate-200">
                           <QuestionFormatter text={currentParsed.mainExplanation || 'Explanation details for this question.'} language={language} />

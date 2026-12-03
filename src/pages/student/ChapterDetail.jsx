@@ -44,6 +44,8 @@ export default function ChapterDetail() {
   const [testsError, setTestsError] = useState('');
   const [practiceQuestions, setPracticeQuestions] = useState([]);
   const [practiceQuestionsCount, setPracticeQuestionsCount] = useState(0);
+  const [activePracticeSetQuestions, setActivePracticeSetQuestions] = useState(null);
+  const [activePracticeSetTitle, setActivePracticeSetTitle] = useState('');
   const [practiceLoading, setPracticeLoading] = useState(false);
   const [practiceActive, setPracticeActive] = useState(false);
   const [resources, setResources] = useState([]);
@@ -272,9 +274,15 @@ export default function ChapterDetail() {
     return () => { active = false; };
   }, [chapter?.id, hasPractice, isComingSoon, fetchChapterPracticeQuestions]);
 
-  const handleStartPractice = async () => {
+  const handleStartPractice = async (subsetQuestions = null, subsetTitle = '') => {
     if (isLocked) {
       setNotice(language === 'hi' ? 'अभ्यास अनलॉक करने के लिए कृपया अध्याय खरीदें।' : 'Please unlock this chapter to start question practice.');
+      return;
+    }
+    if (Array.isArray(subsetQuestions) && subsetQuestions.length > 0) {
+      setActivePracticeSetQuestions(subsetQuestions);
+      setActivePracticeSetTitle(subsetTitle);
+      setPracticeActive(true);
       return;
     }
     setPracticeLoading(true);
@@ -290,6 +298,8 @@ export default function ChapterDetail() {
         setNotice(t('chapterPracticePending'));
         return;
       }
+      setActivePracticeSetQuestions(qs.slice(0, 10));
+      setActivePracticeSetTitle(`${chapter.title} — Set 1`);
       setPracticeActive(true);
     } catch (err) {
       console.error('Error starting practice:', err);
@@ -788,45 +798,49 @@ export default function ChapterDetail() {
                     );
                   })
                 ) : practiceQuestionsCount > 0 ? (
-                  <div className="p-5 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-lg shrink-0">
-                        <Sparkles size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-sm sm:text-base font-black dark:text-white text-slate-900">
-                          {chapter.subject || t('chapter')} {t('questionPractice')}
-                        </h3>
-                        <p className="text-xs dark:text-slate-400 text-slate-600">
-                          {t('reviewKeyConcepts')}
-                        </p>
-                      </div>
-                    </div>
+                  <div className="space-y-3">
+                    {Array.from({ length: Math.ceil(practiceQuestions.length / 10) }, (_, setIdx) => {
+                      const start = setIdx * 10;
+                      const end = Math.min(start + 10, practiceQuestions.length);
+                      const setQs = practiceQuestions.slice(start, end);
+                      const setLabel = language === 'hi'
+                        ? `अभ्यास सेट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
+                        : `Practice Set ${setIdx + 1} (Q ${start + 1}–${end})`;
+                      return (
+                        <div key={setIdx} className="p-4 sm:p-5 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-500 dark:text-indigo-400 text-sm font-black shrink-0">
+                              {setIdx + 1}
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate">
+                                {setLabel}
+                              </h3>
+                              <div className="flex items-center gap-3 text-xs dark:text-slate-400 text-slate-600 mt-0.5 flex-wrap">
+                                <span className="flex items-center gap-1">
+                                  <CheckCircle2 size={12} className="text-emerald-500" />
+                                  <span>{setQs.length} {t('topicQuestions')}</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <BookOpen size={12} className="text-emerald-500" />
+                                  <span>{t('reviewExplanations')}</span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
 
-                    <div className="flex items-center gap-3 text-sm dark:text-slate-400 text-slate-600 flex-wrap">
-                      <span className="flex items-center gap-1">
-                        <CheckCircle2 size={13} className="text-emerald-500" />
-                        <span>{practiceQuestionsCount > 0 ? `${practiceQuestionsCount} ${t('topicQuestions')}` : t('topicQuestions')}</span>
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock3 size={13} className="text-emerald-500" />
-                        <span>{t('ownPace')}</span>
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <BookOpen size={13} className="text-emerald-500" />
-                        <span>{t('reviewExplanations')}</span>
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-98 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px] shadow-sm border border-indigo-400/20"
-                      disabled={practiceLoading}
-                      onClick={handleStartPractice}
-                    >
-                      {practiceLoading ? <LoaderCircle className="spin" size={15} /> : <Play size={15} />}
-                      <span>{t('startPractice')}</span>
-                    </button>
+                          <button
+                            type="button"
+                            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-98 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px] shadow-sm border border-indigo-400/20 shrink-0"
+                            disabled={practiceLoading}
+                            onClick={() => handleStartPractice(setQs, `${chapter.title} · Set ${setIdx + 1}`)}
+                          >
+                            {practiceLoading ? <LoaderCircle className="spin" size={15} /> : <Play size={15} />}
+                            <span>{t('startPractice')}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
@@ -1087,12 +1101,15 @@ export default function ChapterDetail() {
             onCompleted={() => setAccessRefreshKey((value) => value + 1)}
           />
         )}
-        {practiceActive && practiceQuestions.length > 0 && (
+        {practiceActive && (activePracticeSetQuestions?.length > 0 || practiceQuestions.length > 0) && (
           <QuestionPracticeModal
-            questions={practiceQuestions}
-            chapterTitle={chapter.title}
+            questions={activePracticeSetQuestions || practiceQuestions}
+            chapterTitle={activePracticeSetTitle || chapter.title}
             subject={chapter.subject}
-            onClose={() => setPracticeActive(false)}
+            onClose={() => {
+              setPracticeActive(false);
+              setActivePracticeSetQuestions(null);
+            }}
           />
         )}
       </div>

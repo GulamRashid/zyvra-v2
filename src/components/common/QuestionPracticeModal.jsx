@@ -159,6 +159,7 @@ export default function QuestionPracticeModal({
   const [language, setLanguage] = useState('en');
   const [showSummary, setShowSummary] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const touchStartRef = useRef(null);
 
   const handleModalBack = useCallback(() => {
     if (paletteOpen) {
@@ -195,7 +196,7 @@ export default function QuestionPracticeModal({
 
     supabase
       .from('questions')
-      .select('id, correct_answer, explanation, explanation_hi, distractor_notes, distractor_notes_hi')
+      .select('id, correct_answer, explanation, explanation_hi, distractor_notes, distractor_notes_hi, ncert_ref')
       .eq('id', targetId)
       .maybeSingle()
       .then(({ data }) => {
@@ -210,6 +211,7 @@ export default function QuestionPracticeModal({
             currentQ.correct_option = ans;
             if (data.explanation && !currentQ.explanation) currentQ.explanation = data.explanation;
             if (data.explanation_hi && !currentQ.explanation_hi) currentQ.explanation_hi = data.explanation_hi;
+            if (data.ncert_ref && !currentQ.ncert_ref) currentQ.ncert_ref = data.ncert_ref;
             if (data.distractor_notes && (!currentQ.distractor_notes || !Object.keys(currentQ.distractor_notes).length)) {
               currentQ.distractor_notes = normalizeDistractorNotes(data.distractor_notes);
             }
@@ -471,9 +473,37 @@ export default function QuestionPracticeModal({
           />
         </div>
 
-        {/* Question Body */}
-        <div className="practice-runner-body">
-          <div className="practice-question-card">
+        {/* Question Body (supports smooth horizontal swipe) */}
+        <div
+          className="practice-runner-body"
+          style={{ touchAction: 'pan-y' }}
+          onTouchStart={(e) => {
+            if (e.touches?.length !== 1) return;
+            const target = e.target;
+            if (target && typeof target.closest === 'function' && target.closest('.matching-table-card')) {
+              const table = target.closest('.matching-table-card');
+              if (table.scrollWidth > table.clientWidth + 4) {
+                touchStartRef.current = null;
+                return;
+              }
+            }
+            touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            if (!start || !e.changedTouches?.length) return;
+            const dx = e.changedTouches[0].clientX - start.x;
+            const dy = e.changedTouches[0].clientY - start.y;
+            if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            if (dx < 0 && currentIndex < safeQuestions.length - 1) {
+              setCurrentIndex((prev) => prev + 1);
+            } else if (dx > 0 && currentIndex > 0) {
+              setCurrentIndex((prev) => prev - 1);
+            }
+          }}
+        >
+          <div key={currentQId} className="practice-question-card animate-in fade-in duration-150">
             <div className="practice-q-num">
               <span>Question {currentIndex + 1}</span>
               {isAnswered && (
@@ -561,6 +591,11 @@ export default function QuestionPracticeModal({
                   <BookOpen size={16} />
                   <strong>Explanation & Analysis</strong>
                 </div>
+                {currentQ?.ncert_ref && (
+                  <div className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                    <span>{language === 'hi' ? 'स्रोत:' : 'Source:'} {currentQ.ncert_ref}</span>
+                  </div>
+                )}
                 {displayedExplanation && (
                   <div className="practice-explanation-content">
                     <MathRenderer>{displayedExplanation}</MathRenderer>

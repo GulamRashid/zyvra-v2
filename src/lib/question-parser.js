@@ -222,6 +222,29 @@ export function parseMatchingQuestion(text) {
         }
       }
 
+      // Fallback for inline paired format: "Match List-I (...) with List-II (...) | (a) ... | (1) ... | (b) ... | (2) ..."
+      if (col1Items.length < 2 || col2Items.length < 2) {
+        const bodyStartMatch = text.match(/(?:^|[|;\n]\s*)(?=\([A-Ea-e1-9ivx]+\)\s+\S)/i);
+        const searchBody = bodyStartMatch ? text.slice(bodyStartMatch.index) : cleanCol2Body;
+        const bodySegments = searchBody.split(/\s*\|\s*|\n+/).map((s) => stripTrailingPipesAndDots(s)).filter(Boolean);
+        const inlineLetters = [];
+        const inlineNumbers = [];
+        for (const seg of bodySegments) {
+          if (/^(?:\([A-Ea-e]\)|[A-Ea-e]\.)\s+\S/i.test(seg)) {
+            inlineLetters.push(seg.replace(POSTAMBLE_REGEX, '').trim());
+          } else if (/^(?:\([1-9ivx]+\)|[1-9]+\.)\s+\S/i.test(seg)) {
+            inlineNumbers.push(seg.replace(POSTAMBLE_REGEX, '').trim());
+          }
+        }
+        if (inlineLetters.length >= 2 && inlineNumbers.length >= 2) {
+          if (bodyStartMatch && bodyStartMatch.index > 0) {
+            preamble = cleanPunctuation(text.slice(0, bodyStartMatch.index));
+          }
+          col1Items = inlineLetters;
+          col2Items = inlineNumbers;
+        }
+      }
+
       if (col1Items.length >= 2 || col2Items.length >= 2) {
         return {
           preamble: preamble || (isHindi ? 'निम्नलिखित का मिलान कीजिए:' : 'Match the following:'),

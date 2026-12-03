@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseStatementQuestion, stripEmbeddedOptions } from '../src/lib/question-parser.js';
+import { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions } from '../src/lib/question-parser.js';
 
 test('stripEmbeddedOptions removes trailing A/B/C/D options from bilingual/Hindi stems', () => {
   const raw = `ऋग्वैदिक सूक्तों में स्तुति किए गए देवताओं के संदर्भ में निम्नलिखित कथनों पर विचार कीजिए:
@@ -46,4 +46,15 @@ test('parseStatementQuestion does not split mid-sentence "के कारण" i
   assert.equal(parsed.statements.length, 3, 'should have exactly 3 statements');
   assert.ok(parsed.statements[0].text.includes('होने के कारण हिमालय'), 'statement 1 should remain intact');
   assert.ok(parsed.statements[1].text.includes('ग्लोबल वार्मिंग के कारण हिमनदों'), 'statement 2 should remain intact');
+});
+
+test('parseMatchingQuestion splits inline pipe-paired List-I and List-II items into both columns', () => {
+  const stem = 'Match List-I (Constitutional Systems/Models) with List-II (Decision-Making Authority) and choose the correct code | (a) Monarchical Constitution | (1) The people through representative institutions like Parliament | (b) Soviet Union Constitution (Historical) | (2) A monarch | (c) Democratic Constitution | (3) One single ruling political party | (d) Ancient Greek City-States | (4) Direct voting by citizens on each matter';
+
+  const parsed = parseMatchingQuestion(stem);
+  assert.ok(parsed, 'should parse inline paired matching question');
+  assert.equal(parsed.col1Items.length, 4, 'List-I should have 4 items');
+  assert.equal(parsed.col2Items.length, 4, 'List-II should have 4 items');
+  assert.equal(parsed.col1Items[0], '(a) Monarchical Constitution');
+  assert.equal(parsed.col2Items[0], '(1) The people through representative institutions like Parliament');
 });
