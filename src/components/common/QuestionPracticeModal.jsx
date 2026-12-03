@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   BookOpen,
@@ -340,9 +341,9 @@ export default function QuestionPracticeModal({
 
   const answeredCount = Object.keys(selectedOptions).length;
 
-  return (
+  const modalContent = (
     <div
-      className="modal-backdrop practice-modal-backdrop"
+      className="practice-modal-backdrop"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -784,4 +785,6 @@ export default function QuestionPracticeModal({
       </section>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
