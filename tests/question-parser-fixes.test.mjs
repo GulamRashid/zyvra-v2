@@ -58,3 +58,14 @@ test('parseMatchingQuestion splits inline pipe-paired List-I and List-II items i
   assert.equal(parsed.col1Items[0], '(a) Monarchical Constitution');
   assert.equal(parsed.col2Items[0], '(1) The people through representative institutions like Parliament');
 });
+
+test('parseMatchingQuestion splits Hindi (क)/(ख)/(ग)/(घ) pipe-paired items into both columns', () => {
+  const hiStem = 'सूची-I में दिए गए संवैधानिक अवधारणाओं को सूची-II में उनकी परिभाषाओं के साथ सुमेलित करें | (क) संविधान का पहला कार्य | 1. सरकार नागरिकों पर क्या थोप सकती है, इस पर मौलिक सीमाएं तय करना | (ख) संविधान का दूसरा कार्य | 2. न्यूनतम समन्वय और आश्वासन के लिए बुनियादी नियम प्रदान करना | (ग) संविधान का तीसरा कार्य | 3. यह निर्दिष्ट करना कि निर्णय लेने की शक्ति किसके पास है | (घ) सक्षम ढांचा | 4. सामाजिक आकांक्षाओं के लिए सरकार को सशक्त बनाना';
+
+  const parsed = parseMatchingQuestion(hiStem);
+  assert.ok(parsed, 'should parse Hindi paired matching question');
+  assert.equal(parsed.col1Items.length, 4, 'सूची-I should have 4 items');
+  assert.equal(parsed.col2Items.length, 4, 'सूची-II should have 4 items');
+  assert.ok(parsed.col1Items[0].startsWith('(क)'), 'first left item should start with (क)');
+  assert.ok(parsed.col2Items[0].startsWith('1.'), 'first right item should start with 1.');
+});

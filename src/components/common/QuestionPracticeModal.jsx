@@ -159,7 +159,16 @@ export default function QuestionPracticeModal({
   const [language, setLanguage] = useState('en');
   const [showSummary, setShowSummary] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [navDirection, setNavDirection] = useState('next');
   const touchStartRef = useRef(null);
+
+  const goToQuestion = useCallback((nextIdx) => {
+    setCurrentIndex((prev) => {
+      if (nextIdx === prev) return prev;
+      setNavDirection(nextIdx > prev ? 'next' : 'prev');
+      return nextIdx;
+    });
+  }, []);
 
   const handleModalBack = useCallback(() => {
     if (paletteOpen) {
@@ -226,15 +235,15 @@ export default function QuestionPracticeModal({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight' && currentIndex < safeQuestions.length - 1) {
-        setCurrentIndex((i) => i + 1);
+        goToQuestion(currentIndex + 1);
       }
       if (e.key === 'ArrowLeft' && currentIndex > 0) {
-        setCurrentIndex((i) => i - 1);
+        goToQuestion(currentIndex - 1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, currentIndex, safeQuestions.length]);
+  }, [onClose, currentIndex, safeQuestions.length, goToQuestion]);
 
   const optionEntries = useMemo(() => (
     currentQ ? getResolvedOptionEntries(currentQ) : []
@@ -473,6 +482,38 @@ export default function QuestionPracticeModal({
           />
         </div>
 
+        {/* Slim Sticky Horizontal Question Strip (Matching Mock Test UI) */}
+        <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 overflow-x-auto no-scrollbar shrink-0">
+          {safeQuestions.map((q, idx) => {
+            const qId = q.id || `q-${idx}`;
+            const sel = selectedOptions[qId];
+            const ans = normalizeCorrectAnswer(q.correct_answer || extraAnswerMap[qId], q.options);
+            const isCur = idx === currentIndex;
+            const isRight = sel && ans && sel === ans;
+            const isWrong = sel && ans && sel !== ans;
+            let pillClass = 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+            if (isCur) {
+              pillClass = 'bg-amber-500 text-white border-amber-500 shadow-sm scale-105';
+            } else if (isRight) {
+              pillClass = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-400';
+            } else if (isWrong) {
+              pillClass = 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-400';
+            } else if (sel) {
+              pillClass = 'bg-indigo-500/15 border-indigo-500/40 text-indigo-700 dark:text-indigo-300';
+            }
+            return (
+              <button
+                key={qId}
+                type="button"
+                onClick={() => goToQuestion(idx)}
+                className={`min-w-[36px] h-9 px-2 rounded-lg text-xs font-bold tabular-nums border transition-transform shrink-0 ${pillClass}`}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Question Body (supports smooth horizontal swipe) */}
         <div
           className="practice-runner-body"
@@ -495,15 +536,18 @@ export default function QuestionPracticeModal({
             if (!start || !e.changedTouches?.length) return;
             const dx = e.changedTouches[0].clientX - start.x;
             const dy = e.changedTouches[0].clientY - start.y;
-            if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+            if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
             if (dx < 0 && currentIndex < safeQuestions.length - 1) {
-              setCurrentIndex((prev) => prev + 1);
+              goToQuestion(currentIndex + 1);
             } else if (dx > 0 && currentIndex > 0) {
-              setCurrentIndex((prev) => prev - 1);
+              goToQuestion(currentIndex - 1);
             }
           }}
         >
-          <div key={currentQId} className="practice-question-card animate-in fade-in duration-150">
+          <div
+            key={currentQId}
+            className={`practice-question-card ${navDirection === 'next' ? 'practice-slide-next' : 'practice-slide-prev'}`}
+          >
             <div className="practice-q-num">
               <span>Question {currentIndex + 1}</span>
               {isAnswered && (
@@ -645,7 +689,7 @@ export default function QuestionPracticeModal({
               type="button"
               className="button button-outline"
               disabled={currentIndex === 0}
-              onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+              onClick={() => goToQuestion(Math.max(0, currentIndex - 1))}
             >
               <ChevronLeft size={16} /> Previous
             </button>
@@ -653,7 +697,7 @@ export default function QuestionPracticeModal({
               <button
                 type="button"
                 className="button button-gold"
-                onClick={() => setCurrentIndex((i) => Math.min(safeQuestions.length - 1, i + 1))}
+                onClick={() => goToQuestion(Math.min(safeQuestions.length - 1, currentIndex + 1))}
               >
                 Next <ChevronRight size={16} />
               </button>
