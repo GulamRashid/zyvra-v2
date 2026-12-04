@@ -78,6 +78,7 @@ export default function HeroCarousel() {
 
   const { swipeHandlers: carouselSwipeHandlers } = useSwipeGesture({
     dragVisual: false,
+    disabled: totalSlides <= 1,
     onSwipeLeft: () => setCurrentSlide((prev) => (prev + 1) % totalSlides),
     onSwipeRight: () => setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides)
   });

@@ -31,6 +31,7 @@ export default function ExploreExams() {
   const [fullPassConfig, setFullPassConfig] = useState(DEFAULT_FULL_PASS);
   const [hasFullPass, setHasFullPass] = useState(false);
   const [userGrants, setUserGrants] = useState([]);
+  const [accessLoaded, setAccessLoaded] = useState(!supabase || !user?.id);
   const [activeHubTab, setActiveHubTab] = useState('explore'); // 'my' | 'explore'
   const [tabInitialized, setTabInitialized] = useState(false);
   const [checkout, setCheckout] = useState(null);
@@ -99,8 +100,11 @@ export default function ExploreExams() {
         }
       } catch (e) {
         console.warn('Could not load full pass config in ExploreExams:', e);
+      } finally {
+        if (active) setAccessLoaded(true);
       }
     };
+    setAccessLoaded(false);
     void loadFullPass();
     return () => { active = false; };
   }, [supabase, user?.id]);
@@ -133,12 +137,17 @@ export default function ExploreExams() {
 
   const hasPurchasedExams = myExamIds.size > 0;
 
+  const switchHubTab = (nextTab) => {
+    setActiveHubTab(nextTab);
+    setSelectedCategory('All');
+  };
+
   useEffect(() => {
-    if (!tabInitialized && !loading) {
+    if (!tabInitialized && !loading && accessLoaded) {
       setActiveHubTab(hasPurchasedExams ? 'my' : 'explore');
       setTabInitialized(true);
     }
-  }, [tabInitialized, loading, hasPurchasedExams]);
+  }, [tabInitialized, loading, accessLoaded, hasPurchasedExams]);
 
   const effectiveTab = hasPurchasedExams ? activeHubTab : 'explore';
 
@@ -147,8 +156,8 @@ export default function ExploreExams() {
     disabled: !hasPurchasedExams,
     canSwipeLeft: effectiveTab === 'my',
     canSwipeRight: effectiveTab === 'explore',
-    onSwipeLeft: () => setActiveHubTab('explore'),
-    onSwipeRight: () => setActiveHubTab('my')
+    onSwipeLeft: () => switchHubTab('explore'),
+    onSwipeRight: () => switchHubTab('my')
   });
 
   // Dynamically derive categories and counts for the active tab
@@ -216,7 +225,9 @@ export default function ExploreExams() {
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 text-xs font-bold dark:text-indigo-300 text-indigo-700 shrink-0">
             <GraduationCap size={15} />
             <span>
-              {visibleExams.length} {language === 'hi' ? 'परीक्षाएं उपलब्ध' : visibleExams.length === 1 ? 'Exam' : 'Exams'}
+              {loading
+                ? (language === 'hi' ? 'लोड हो रहा है…' : 'Loading…')
+                : `${visibleExams.length} ${language === 'hi' ? 'परीक्षाएं उपलब्ध' : visibleExams.length === 1 ? 'Exam' : 'Exams'}`}
             </span>
           </div>
         </div>
@@ -226,7 +237,7 @@ export default function ExploreExams() {
           <div className="flex items-center gap-1.5 p-1 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs">
             <button
               type="button"
-              onClick={() => setActiveHubTab('my')}
+              onClick={() => switchHubTab('my')}
               className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 effectiveTab === 'my'
                   ? 'bg-indigo-600 text-white shadow-xs'
@@ -243,7 +254,7 @@ export default function ExploreExams() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveHubTab('explore')}
+              onClick={() => switchHubTab('explore')}
               className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 effectiveTab === 'explore'
                   ? 'bg-indigo-600 text-white shadow-xs'

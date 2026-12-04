@@ -29,6 +29,7 @@ export default function StudentBottomNav() {
     if (item.key === 'explore') {
       const isOrdersView = location.pathname.startsWith('/purchases') && location.search.includes('tab=orders');
       return location.pathname.startsWith('/explore') ||
+             location.pathname.startsWith('/syllabus') ||
              location.pathname.startsWith('/tests') ||
              (location.pathname.startsWith('/purchases') && !isOrdersView) ||
              location.pathname.startsWith('/my-courses') ||
