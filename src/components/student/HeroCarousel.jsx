@@ -24,11 +24,6 @@ export default function HeroCarousel() {
   const [banners, setBanners] = useState([]);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Touch swipe support
-  const touchStartXRef = useRef(0);
-  const touchEndXRef = useRef(0);
-  const isSwipingRef = useRef(false);
-
   // Fetch Active Promotional Banners strictly from Supabase
   const fetchBanners = useCallback(async () => {
     if (!supabase) return;

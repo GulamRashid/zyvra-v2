@@ -24,7 +24,7 @@ const DEFAULT_FULL_PASS = {
 
 export default function ExploreExams() {
   const { exams, folders, chapters, loading, error } = useContentCatalog();
-  const { user, supabase } = useAuth();
+  const { user, supabase, accountAccess } = useAuth();
   const { language } = useThemeLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [search, setSearch] = useState('');
@@ -84,14 +84,19 @@ export default function ExploreExams() {
             }),
             supabase
               .from('user_access')
-              .select('item_type, item_id, expires_at')
+              .select('item_type, item_id, is_active, status, expires_at')
               .eq('user_id', user.id)
           ]);
           if (active) {
             setHasFullPass(normalizeAccessResult(accessData));
             const nowMs = Date.now();
             setUserGrants(
-              (grantRows || []).filter((g) => !g.expires_at || Date.parse(g.expires_at) > nowMs)
+              (grantRows || []).filter((g) => {
+                if (g.is_active === false) return false;
+                if (g.status && !['active', 'granted', 'lifetime'].includes(String(g.status).toLowerCase())) return false;
+                if (g.expires_at && Date.parse(g.expires_at) <= nowMs) return false;
+                return true;
+              })
             );
           }
         } else if (active) {
@@ -109,11 +114,13 @@ export default function ExploreExams() {
     return () => { active = false; };
   }, [supabase, user?.id]);
 
+  const effectiveHasFullPass = hasFullPass || Boolean(accountAccess?.ready && accountAccess?.isPremium);
+
   // Determine which published exams the user has purchased / unlocked
   const myExamIds = useMemo(() => {
     const publishedExams = exams.filter(isPublished);
     const publishedIdSet = new Set(publishedExams.map((e) => e.id));
-    if (hasFullPass) {
+    if (effectiveHasFullPass) {
       return publishedIdSet;
     }
     const ids = new Set();
@@ -133,7 +140,7 @@ export default function ExploreExams() {
       }
     });
     return ids;
-  }, [exams, folders, chapters, userGrants, hasFullPass]);
+  }, [exams, folders, chapters, userGrants, effectiveHasFullPass]);
 
   const hasPurchasedExams = myExamIds.size > 0;
 
@@ -334,8 +341,18 @@ export default function ExploreExams() {
           </div>
         )}
 
-        {/* All-Access Platform Full Pass Banner (Shown in Explore view for non-Full-Pass users; compact badge when active) */}
-        {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && !search.trim() && !hasFullPass && (
+        {/* Full Pass Active Compact Status */}
+        {effectiveHasFullPass && !search.trim() && (
+          <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2">
+              <Crown size={15} className="text-amber-500 shrink-0" />
+              <span>{language === 'hi' ? 'फुल पास एक्टिव — सभी परीक्षाएं अनलॉक हैं ✓' : 'Full Pass Active — All Exams Unlocked ✓'}</span>
+            </span>
+          </div>
+        )}
+
+        {/* All-Access Platform Full Pass Banner (Shown in Explore view for non-Full-Pass users) */}
+        {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && !search.trim() && !effectiveHasFullPass && (
           <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-indigo-500/10 border border-amber-400/30 dark:border-amber-400/20 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -348,10 +365,10 @@ export default function ExploreExams() {
                 </span>
               </div>
               <h2 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 tracking-tight">
-                {fullPassConfig.title && /[a-zA-Z\u0900-\u097F]{3,}/.test(fullPassConfig.title) ? fullPassConfig.title : 'ZYVRA All-Access Full Pass'}
+                {fullPassConfig.title && /\p{L}{3,}/u.test(fullPassConfig.title) ? fullPassConfig.title : 'ZYVRA All-Access Full Pass'}
               </h2>
               <p className="text-xs dark:text-slate-200 text-slate-800 font-medium">
-                {fullPassConfig.subtitle && /[a-zA-Z\u0900-\u097F]{5,}/.test(fullPassConfig.subtitle)
+                {fullPassConfig.subtitle && /\p{L}{5,}/u.test(fullPassConfig.subtitle)
                   ? fullPassConfig.subtitle
                   : (language === 'hi' ? 'सभी परीक्षाओं, टेस्ट्स और टूल्स का अनलिमिटेड 1 साल का एक्सेस' : 'Unlimited 1-year access to all exams, tests and study tools')}
               </p>
@@ -420,9 +437,16 @@ export default function ExploreExams() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-col items-start gap-1">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
-                        {getExamCategory(exam)}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
+                          {getExamCategory(exam)}
+                        </span>
+                        {myExamIds.has(exam.id) && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                            {language === 'hi' ? 'अनलॉक ✓' : 'Unlocked ✓'}
+                          </span>
+                        )}
+                      </div>
                       <h2 className="text-sm sm:text-base font-bold dark:text-white text-slate-900 tracking-tight leading-snug group-hover:text-indigo-500 transition-colors">
                         {exam.title}
                       </h2>
