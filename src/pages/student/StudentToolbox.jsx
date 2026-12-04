@@ -687,69 +687,62 @@ export default function StudentToolbox() {
             <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-[#0B1120] to-transparent" aria-hidden="true" />
           </div>
 
-          {/* 4. Featured Card — Zyvra AI Guru */}
+          {/* 4. Featured Card — Zyvra AI Guru (Minimalist Light/Dark) */}
           {!searchText && (
-            <div className="preserve-white-text relative overflow-hidden rounded-[20px] bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-4 sm:p-5 shadow-md border border-indigo-400/20">
-              {/* Top: FEATURED label + Free badge */}
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs">
-                  FEATURED
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
+            <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#0F172A] p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs ring-1 ring-indigo-500/10 dark:ring-indigo-400/15 space-y-3.5">
+              {/* Header: Icon + Title + Free Pill */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/25 flex items-center justify-center shrink-0">
+                    <Sparkles size={18} className="text-indigo-600 dark:text-indigo-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+                      Zyvra AI Guru
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                      {language === 'hi' ? 'तुरंत स्टेप-बाय-स्टेप समाधान' : 'Instant step-by-step doubt solver'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
                   {language === 'hi' ? 'मुफ़्त' : 'Free'}
                 </span>
               </div>
 
-              {/* Middle: Sparkle icon in soft white tile + Title + Subtitle */}
-              <div className="flex items-center gap-3 mt-3">
-                <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-xs backdrop-blur-xs">
-                  <Sparkles size={18} className="text-amber-300" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base sm:text-lg font-black tracking-tight text-white leading-tight">
-                    Zyvra AI Guru
-                  </h2>
-                  <p className="text-xs text-indigo-100/90 font-medium truncate">
-                    {language === 'hi'
-                      ? 'कोई भी डाउट पूछें — तुरंत स्टेप-बाय-स्टेप समाधान पाएं'
-                      : 'Ask any doubt — get instant step-by-step help'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Input-like pill: "Ask a question..." + Send button */}
+              {/* Input-like action bar */}
               <button
                 type="button"
                 onClick={() => openAiGuru('')}
-                className="w-full mt-3.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-left transition-colors group backdrop-blur-xs shadow-xs"
+                className="w-full min-h-[46px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-900/90 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-left transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Search size={15} className="text-indigo-200 shrink-0" />
-                  <span className="text-xs text-indigo-100/80 font-medium truncate">
+                  <Search size={15} className="text-slate-400 dark:text-slate-500 shrink-0" />
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
                     {language === 'hi' ? 'कोई सवाल पूछें...' : 'Ask a question...'}
                   </span>
                 </div>
-                <div className="w-7 h-7 rounded-lg bg-white text-indigo-700 flex items-center justify-center shrink-0 shadow-xs">
-                  <Send size={12} className="translate-x-[0.5px]" />
-                </div>
+                <span className="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs transition-colors">
+                  <Send size={13} className="translate-x-[0.5px]" />
+                </span>
               </button>
 
-              {/* 2 suggestion chips: "Photosynthesis kya hai?" aur "×11 trick sikhao" */}
-              <div className="flex items-center gap-2 mt-2.5 flex-wrap">
+              {/* Quick suggestion chips */}
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => openAiGuru('Photosynthesis kya hai?')}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  <Lightbulb size={14} className="text-amber-300 shrink-0" />
+                  <Lightbulb size={14} className="text-amber-500 dark:text-amber-400 shrink-0" />
                   <span>Photosynthesis kya hai?</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => openAiGuru('×11 trick sikhao')}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
                 >
-                  <Zap size={14} className="text-amber-300 shrink-0" />
+                  <Zap size={14} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
                   <span>×11 trick sikhao</span>
                 </button>
               </div>
