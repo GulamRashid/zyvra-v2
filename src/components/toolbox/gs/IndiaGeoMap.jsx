@@ -16,7 +16,7 @@ import {
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 
 export default function IndiaGeoMap() {
-  const { language } = useThemeLanguage();
+  const { language, resolvedTheme } = useThemeLanguage();
   const isHi = language === 'hi';
 
   const [activeCategory, setActiveCategory] = useState('rivers'); // 'rivers' | 'mountains' | 'passes' | 'parks' | 'lakes' | 'meridians'
@@ -27,23 +27,13 @@ export default function IndiaGeoMap() {
   const [activeTabMode, setActiveTabMode] = useState('map'); // 'map' | 'list' | 'quiz'
   const [copiedId, setCopiedId] = useState(null);
 
-  // Map Theme: 'light' (Classic Atlas) | 'dark' (Satellite/Night)
-  const [mapTheme, setMapTheme] = useState(() => {
-    try {
-      return localStorage.getItem('india-geo-map-theme') || 'light';
-    } catch {
-      return 'light';
-    }
-  });
+  // Map Theme: follows app theme by default unless user explicitly toggles Atlas/Night
+  const [mapThemeOverride, setMapThemeOverride] = useState(null);
+  const mapTheme = mapThemeOverride || (resolvedTheme === 'dark' ? 'dark' : 'light');
 
   const toggleMapTheme = (newTheme) => {
     const next = newTheme || (mapTheme === 'light' ? 'dark' : 'light');
-    setMapTheme(next);
-    try {
-      localStorage.setItem('india-geo-map-theme', next);
-    } catch {
-      // ignore
-    }
+    setMapThemeOverride(next);
   };
 
   const isLight = mapTheme === 'light';
@@ -182,62 +172,62 @@ export default function IndiaGeoMap() {
   };
 
   return (
-    <section className="toolbox-section mini-tool space-y-4">
+    <section className="toolbox-section mini-tool space-y-4 w-full max-w-full overflow-hidden box-border">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b dark:border-neutral-800 pb-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b dark:border-neutral-800 pb-3 w-full max-w-full">
+        <div className="min-w-0 flex-1">
           <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
             <MapPin size={14} />
             {isHi ? 'सामान्य अध्ययन भूगोल टूल' : 'General Studies Geography Engine'}
           </div>
-          <h3 className="text-lg font-black text-neutral-900 dark:text-white">
-            {isHi ? 'भारत का सम्पूर्ण भूगोल एवं मानचित्र' : 'India Geography & High-Precision Map Explorer'}
+          <h3 className="text-base sm:text-lg font-black text-neutral-900 dark:text-white break-words">
+            {isHi ? 'भारत का सम्पूर्ण भूगोल एवं मानचित्र' : 'India Geography & Map Explorer'}
           </h3>
         </div>
 
         {/* Mode Switcher Tabs */}
-        <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-xl self-start sm:self-auto text-xs font-bold">
+        <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-xl shrink-0 text-xs font-bold">
           <button
             type="button"
             onClick={() => setActiveTabMode('map')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
+            className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
               activeTabMode === 'map'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            {isHi ? 'नक्शा (Map)' : 'Interactive Map'}
+            {isHi ? 'नक्शा' : 'Map'}
           </button>
           <button
             type="button"
             onClick={() => setActiveTabMode('list')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
+            className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
               activeTabMode === 'list'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            {isHi ? 'तालिका (List)' : 'Index List'}
+            {isHi ? 'तालिका' : 'List'}
           </button>
           <button
             type="button"
             onClick={() => setActiveTabMode('quiz')}
-            className={`px-3 py-1.5 rounded-lg transition-colors ${
+            className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
               activeTabMode === 'quiz'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
             }`}
           >
-            {isHi ? '⚡ रैपिड क्विज़' : '⚡ Map Quiz'}
+            {isHi ? '⚡ क्विज़' : '⚡ Quiz'}
           </button>
         </div>
       </div>
 
       {/* ================= MAP OR LIST CONTROLS ================= */}
       {activeTabMode !== 'quiz' && (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 w-full max-w-full min-w-0">
           {/* Category Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 w-full max-w-full min-w-0">
             {GEO_CATEGORIES.map((cat) => {
               const isCatActive = activeCategory === cat.id;
               return (
@@ -274,9 +264,9 @@ export default function IndiaGeoMap() {
           </div>
 
           {/* Region Filters, Theme Switcher & Live Search Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full max-w-full min-w-0">
             {/* Region Filter Selector */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0 w-full max-w-full min-w-0">
               {REGIONS_FILTER.map((reg) => (
                 <button
                   key={reg.id}
@@ -583,12 +573,13 @@ export default function IndiaGeoMap() {
 
             {/* Map Canvas with transform scale */}
             <div
-              className="relative w-full max-w-[480px] aspect-[700/800] transition-transform duration-300 ease-out select-none"
+              className="relative w-full max-w-[520px] aspect-[735/810] transition-transform duration-300 ease-out select-none"
               style={{ transform: `scale(${zoomLevel})` }}
             >
-              {/* Scalable Vector SVG Map of India (ViewBox: 0 0 700 800) */}
+              {/* Scalable Vector SVG Map of India (ViewBox padded for NE India & Bay of Bengal) */}
               <svg
-                viewBox={MAP_VIEWBOX}
+                viewBox="-12 0 735 810"
+                preserveAspectRatio="xMidYMid meet"
                 className="w-full h-full drop-shadow-xl"
                 xmlns="http://www.w3.org/2000/svg"
               >
@@ -602,9 +593,9 @@ export default function IndiaGeoMap() {
 
                   {/* Dark Ocean Gradient */}
                   <linearGradient id="darkOceanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#060914" />
-                    <stop offset="50%" stopColor="#080e1e" />
-                    <stop offset="100%" stopColor="#050811" />
+                    <stop offset="0%" stopColor="#0f172a" />
+                    <stop offset="50%" stopColor="#0b1324" />
+                    <stop offset="100%" stopColor="#09101d" />
                   </linearGradient>
 
                   {/* River Glow Filter */}
@@ -652,54 +643,36 @@ export default function IndiaGeoMap() {
 
                 {/* Ocean Water Names */}
                 <text
-                  x="60"
+                  x="55"
                   y="575"
                   fill={isLight ? '#0369a1' : '#60a5fa'}
-                  fontSize="13"
+                  fontSize="12.5"
                   fontWeight="900"
-                  letterSpacing="1"
+                  letterSpacing="0.8"
                 >
-                  Arabian Sea
-                </text>
-                <text
-                  x="60"
-                  y="592"
-                  fill={isLight ? '#0284c7' : '#3b82f6'}
-                  fontSize="10.5"
-                  fontWeight="bold"
-                >
-                  (अरब सागर)
+                  {isHi ? 'अरब सागर' : 'Arabian Sea'}
                 </text>
 
                 <text
-                  x="470"
+                  x="450"
                   y="535"
                   fill={isLight ? '#0369a1' : '#60a5fa'}
-                  fontSize="13"
+                  fontSize="12.5"
                   fontWeight="900"
-                  letterSpacing="1"
+                  letterSpacing="0.8"
                 >
-                  Bay of Bengal
-                </text>
-                <text
-                  x="470"
-                  y="552"
-                  fill={isLight ? '#0284c7' : '#3b82f6'}
-                  fontSize="10.5"
-                  fontWeight="bold"
-                >
-                  (बंगाल की खाड़ी)
+                  {isHi ? 'बंगाल की खाड़ी' : 'Bay of Bengal'}
                 </text>
 
                 <text
-                  x="260"
+                  x="255"
                   y="785"
                   fill={isLight ? '#0369a1' : '#60a5fa'}
                   fontSize="11.5"
                   fontWeight="900"
                   letterSpacing="2"
                 >
-                  INDIAN OCEAN (हिन्द महासागर)
+                  {isHi ? 'हिन्द महासागर' : 'INDIAN OCEAN'}
                 </text>
 
                 <text
@@ -748,7 +721,7 @@ export default function IndiaGeoMap() {
 
                     let fillColor = isLight ? '#ffffff' : '#1e293b';
                     let strokeColor = layerStates
-                      ? (isLight ? '#64748b' : '#475569')
+                      ? (isLight ? '#64748b' : '#334155')
                       : 'transparent';
                     let strokeW = isLight ? '1.0' : '0.8';
 
@@ -873,12 +846,12 @@ export default function IndiaGeoMap() {
                     />
                     <text
                       x="38"
-                      y="374"
+                      y="368"
                       fill={isLight ? '#be123c' : '#fb7185'}
                       fontSize="9"
                       fontWeight="black"
                     >
-                      23.5° N (कर्क रेखा)
+                      {isHi ? '23.5° N · कर्क रेखा' : '23.5° N · Tropic of Cancer'}
                     </text>
 
                     {/* IST Meridian (82.5° E) */}
@@ -975,20 +948,37 @@ export default function IndiaGeoMap() {
                       {activeCategory === 'meridians' && <Globe size={13} className="text-white drop-shadow-xs" />}
                     </div>
 
-                    {/* Pin Label: High-contrast, clean & legible on mobile/desktop */}
-                    <span
-                      className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap pointer-events-none transition-colors ${
-                        isSelected
-                          ? isLight
-                            ? 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-600 text-white border-2 border-white shadow-xl'
-                            : 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-neutral-950 border-2 border-white shadow-xl'
-                          : isLight
-                          ? 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/95 text-slate-800 border border-slate-300 shadow-xs'
-                          : 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900/90 text-slate-200 border border-slate-700 shadow-xs'
-                      }`}
-                    >
-                      {isHi ? item.nameHi.split(' ')[0] : item.nameEn.split(' ')[0]}
-                    </span>
+                    {/* Pin Label: Staggered offsets for adjacent pins (Narmada/Tapti, Zoji La/Banihal, Rohtang/Shipki La) */}
+                    {(() => {
+                      const rawName = String(item.nameEn || '').toLowerCase();
+                      let posClass = 'top-full left-1/2 -translate-x-1/2 mt-1';
+                      if (rawName.includes('narmada')) {
+                        posClass = 'bottom-full left-1/2 -translate-x-1/2 mb-1';
+                      } else if (rawName.includes('zoji la')) {
+                        posClass = 'bottom-full left-0 mb-1';
+                      } else if (rawName.includes('banihal')) {
+                        posClass = 'top-full right-0 mt-1';
+                      } else if (rawName.includes('rohtang')) {
+                        posClass = 'bottom-full right-0 mb-1';
+                      } else if (rawName.includes('shipki la')) {
+                        posClass = 'top-full left-0 mt-1';
+                      }
+                      return (
+                        <span
+                          className={`absolute ${posClass} whitespace-nowrap pointer-events-none transition-colors ${
+                            isSelected
+                              ? isLight
+                                ? 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-600 text-white border-2 border-white shadow-xl'
+                                : 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-neutral-950 border-2 border-white shadow-xl'
+                              : isLight
+                              ? 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/95 text-slate-800 border border-slate-300 shadow-xs'
+                              : 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900/90 text-slate-200 border border-slate-700 shadow-xs'
+                          }`}
+                        >
+                          {isHi ? item.nameHi.split(' ')[0] : item.nameEn.split(' ')[0]}
+                        </span>
+                      );
+                    })()}
                   </button>
                 );
               })}
@@ -1169,25 +1159,25 @@ export default function IndiaGeoMap() {
           </div>
 
           {/* Categorical Details Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs w-full min-w-0">
             {/* Origin & Outflow (for rivers) */}
             {selectedItem.originHi && (
-              <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800">
+              <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800 min-w-0 break-words">
                 <strong className="text-neutral-900 dark:text-white block mb-0.5">
                   📍 {isHi ? 'उद्गम (Source):' : 'Origin / Source:'}
                 </strong>
-                <span className="text-neutral-600 dark:text-neutral-300">
+                <span className="text-neutral-600 dark:text-neutral-300 break-words">
                   {isHi ? selectedItem.originHi : selectedItem.originEn}
                 </span>
               </div>
             )}
 
             {selectedItem.outflowHi && (
-              <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800">
+              <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800 min-w-0 break-words">
                 <strong className="text-neutral-900 dark:text-white block mb-0.5">
                   🌊 {isHi ? 'समाप्ति मुहाना (Outflow):' : 'Mouth / Outflow:'}
                 </strong>
-                <span className="text-neutral-600 dark:text-neutral-300">
+                <span className="text-neutral-600 dark:text-neutral-300 break-words">
                   {isHi ? selectedItem.outflowHi : selectedItem.outflowEn}
                 </span>
               </div>

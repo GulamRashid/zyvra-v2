@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { getCachedKatex, loadKatex } from '../../lib/loadKatex';
+import { normalizeQuestionTokens } from '../../lib/question-parser';
 import 'katex/dist/katex.min.css';
 
 const delimiters = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g;
@@ -95,7 +96,9 @@ function MathRendererComponent({ formula, content, display = false, children, cl
   }
 
   const rawText = children !== undefined ? children : (content !== undefined ? content : '');
-  const text = typeof rawText === 'string' || typeof rawText === 'number' ? String(rawText) : '';
+  const text = normalizeQuestionTokens(
+    typeof rawText === 'string' || typeof rawText === 'number' ? String(rawText) : ''
+  );
   const parts = text.split(delimiters);
   return (
     <span className={`math-text ${className}`.trim()}>

@@ -398,7 +398,11 @@ def process_chapter(sb, book_code: str, chapter_no: int) -> None:
     embed_inputs = [
         f"{q.question_text} {q.options[ord(q.correct_answer) - 65].en}" for q, _, _ in collected
     ]
-    q_vecs = embed_texts(embed_inputs, dim=768)
+    try:
+        q_vecs = embed_texts(embed_inputs, dim=768)
+    except Exception as exc:
+        print(f"  Embedding quota/error fallback (saving without vector dedup): {str(exc)[:100]}", flush=True)
+        q_vecs = [None] * len(collected)
 
     published_indices = [i for i, (_, st, _) in enumerate(collected) if st == "published"]
     test_quota = max(1, round(len(published_indices) * 0.40))
@@ -409,21 +413,22 @@ def process_chapter(sb, book_code: str, chapter_no: int) -> None:
     draft_count = 0
 
     for i, ((q, status, v_meta), vec) in enumerate(zip(collected, q_vecs)):
-        vec_str = format_halfvec(vec)
-        try:
-            dups = (
-                sb.rpc(
-                    "match_similar_questions",
-                    {"query_embedding": vec_str, "similarity_threshold": 0.92, "match_count": 1},
+        vec_str = format_halfvec(vec) if vec is not None else None
+        if vec_str is not None:
+            try:
+                dups = (
+                    sb.rpc(
+                        "match_similar_questions",
+                        {"query_embedding": vec_str, "similarity_threshold": 0.92, "match_count": 1},
+                    )
+                    .execute()
+                    .data
                 )
-                .execute()
-                .data
-            )
-            if dups:
-                print(f"  Skipped duplicate (sim={dups[0]['similarity']:.3f})")
-                continue
-        except Exception:
-            pass
+                if dups:
+                    print(f"  Skipped duplicate (sim={dups[0]['similarity']:.3f})", flush=True)
+                    continue
+            except Exception:
+                pass
 
         usage_scope = "test_only" if i in test_set_indices else "practice_only"
         row_data = {
@@ -473,7 +478,7 @@ def process_chapter(sb, book_code: str, chapter_no: int) -> None:
                         "chapter_id": chapter_id,
                         "title": t_title,
                         "slug": t_slug,
-                        "instructions": f"NCERT {ncert_ref} — Automated Zero-Error Test Set.",
+                        "instructions": f"NCERT {ncert_ref} — Chapter-wise timed mock test based on official exam pattern and negative marking rules.",
                         "pattern": "standard-4",
                         "duration_minutes": max(10, len(chunk_ids)),
                         "attempt_limit": 3,

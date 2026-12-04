@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import MathRenderer from './MathRenderer';
 import QuestionFormatter from './QuestionFormatter';
+import { getLocalizedText } from '../../lib/question-parser';
 import {
   extractLocalizedDistractorNote,
   extractLocalizedExplanation,
@@ -165,6 +166,7 @@ export default function QuestionPracticeModal({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navDirection, setNavDirection] = useState('next');
   const touchStartRef = useRef(null);
+  const explanationRef = useRef(null);
 
   const goToQuestion = useCallback((nextIdx) => {
     setCurrentIndex((prev) => {
@@ -295,9 +297,7 @@ export default function QuestionPracticeModal({
 
   const questionHindi = qHiCandidate || '';
 
-  const displayedQuestionText = language === 'hi'
-    ? (questionHindi || questionEnglish)
-    : (questionEnglish || questionHindi);
+  const displayedQuestionText = getLocalizedText(questionEnglish, questionHindi, language);
 
   const selectedOption = selectedOptions[currentQId] || null;
   const isAnswered = selectedOption !== null;
@@ -362,12 +362,12 @@ export default function QuestionPracticeModal({
         <header className="practice-runner-header">
           <div className="practice-runner-title-wrap flex-1 min-w-0">
             <div className="min-w-0 flex-1 overflow-hidden">
-              <h2 id="practice-modal-title" className="practice-title truncate">
+              <h2 id="practice-modal-title" className="practice-title truncate max-w-[160px] sm:max-w-md">
                 {chapterTitle || 'Question Practice'}
               </h2>
               <div className="practice-subtext flex items-center gap-2 min-w-0">
-                {subject && <span className="subject-pill truncate max-w-[120px]">{subject}</span>}
-                <span className="font-bold text-indigo-500 shrink-0 tabular-nums">
+                {subject && <span className="subject-pill hidden sm:inline-flex truncate max-w-[120px]">{subject}</span>}
+                <span className="font-bold text-indigo-600 dark:text-indigo-300 shrink-0 tabular-nums">
                   {currentIndex + 1}/{safeQuestions.length}
                 </span>
                 <span className="shrink-0 tabular-nums">· {answeredCount} {language === 'hi' ? 'हल' : 'done'}</span>
@@ -401,7 +401,7 @@ export default function QuestionPracticeModal({
             <div className="native-language-toggle compact-lang-toggle" role="group" aria-label="Language">
               <button
                 type="button"
-                className={language === 'en' ? 'active' : ''}
+                className={`${language === 'en' ? 'active' : ''} min-h-[34px] px-2.5`}
                 aria-pressed={language === 'en'}
                 onClick={() => setLanguage('en')}
               >
@@ -409,7 +409,7 @@ export default function QuestionPracticeModal({
               </button>
               <button
                 type="button"
-                className={language === 'hi' ? 'active' : ''}
+                className={`${language === 'hi' ? 'active' : ''} min-h-[34px] px-2.5`}
                 aria-pressed={language === 'hi'}
                 onClick={() => setLanguage('hi')}
               >
@@ -521,7 +521,7 @@ export default function QuestionPracticeModal({
 
         {/* Question Body (supports smooth horizontal swipe) */}
         <div
-          className="practice-runner-body"
+          className="practice-runner-body pb-24 sm:pb-28"
           style={{ touchAction: 'pan-y' }}
           onTouchStart={(e) => {
             if (e.touches?.length !== 1) return;
@@ -591,6 +591,7 @@ export default function QuestionPracticeModal({
                 const isThisCorrect = Boolean(correctAnswer && correctAnswer === key);
                 const isThisWrong = Boolean(correctAnswer && isSelected && correctAnswer !== key);
 
+                const showCorrectHighlight = isAnswered || Boolean(showExplanationMap[currentQId]);
                 let optClass = 'quiz-option';
                 if (isAnswered) {
                   if (isThisCorrect) {
@@ -601,6 +602,8 @@ export default function QuestionPracticeModal({
                     optClass += ' selected';
                   }
                   optClass += ' cursor-default';
+                } else if (showCorrectHighlight && isThisCorrect) {
+                  optClass += ' correct-answer';
                 } else if (isSelected) {
                   optClass += ' selected';
                 }
@@ -617,12 +620,12 @@ export default function QuestionPracticeModal({
                     <span className="quiz-option-text">
                       <MathRenderer>{optText}</MathRenderer>
                     </span>
-                    {isAnswered && (
+                    {showCorrectHighlight && (
                       isThisCorrect ? (
                         <span className="quiz-option-check text-emerald-600 dark:text-emerald-400 font-bold">
                           <Check size={18} />
                         </span>
-                      ) : isSelected ? (
+                      ) : isAnswered && isSelected ? (
                         <span className="quiz-option-check text-rose-600 dark:text-rose-400 font-bold">
                           <X size={18} />
                         </span>
@@ -635,7 +638,7 @@ export default function QuestionPracticeModal({
 
             {/* Explanation Section */}
             {isExplanationShown && (displayedExplanation || localizedDistractorNotes.length > 0) && (
-              <div className="practice-explanation-card">
+              <div ref={explanationRef} className="practice-explanation-card">
                 <div className="practice-explanation-header">
                   <BookOpen size={16} />
                   <strong>Explanation & Analysis</strong>
@@ -664,7 +667,7 @@ export default function QuestionPracticeModal({
         </div>
 
         {/* Footer controls */}
-        <footer className="practice-runner-footer">
+        <footer className="practice-runner-footer bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-30 relative">
           <div className="practice-footer-left">
             {isAnswered && (
               <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/40 select-none">
@@ -676,12 +679,18 @@ export default function QuestionPracticeModal({
               <button
                 type="button"
                 className="button button-outline text-xs"
-                onClick={() =>
+                onClick={() => {
+                  const willShow = !showExplanationMap[currentQId];
                   setShowExplanationMap((prev) => ({
                     ...prev,
                     [currentQId]: !prev[currentQId]
-                  }))
-                }
+                  }));
+                  if (willShow) {
+                    requestAnimationFrame(() => {
+                      explanationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    });
+                  }
+                }}
               >
                 <HelpCircle size={13} />{' '}
                 {showExplanationMap[currentQId] ? 'Hide Answer' : 'Show Answer'}
@@ -729,7 +738,9 @@ export default function QuestionPracticeModal({
 
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                  {language === 'hi' ? 'शानदार! अभ्यास समाप्त हुआ' : 'Great Job! Practice Complete'}
+                  {practiceStats.answered >= Math.ceil(practiceStats.total * 0.5) && practiceStats.accuracy >= 70
+                    ? (language === 'hi' ? 'शानदार! अभ्यास समाप्त हुआ' : 'Great Job! Practice Complete')
+                    : (language === 'hi' ? 'अभ्यास सारांश' : 'Practice Summary')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {chapterTitle}
@@ -740,10 +751,10 @@ export default function QuestionPracticeModal({
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
                   <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                    {language === 'hi' ? 'सही उत्तर' : 'Correct Answers'}
+                    {language === 'hi' ? 'हल किए गए' : 'Attempted'}
                   </span>
                   <strong className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {practiceStats.correct} <span className="text-xs text-slate-500 dark:text-slate-400">/ {practiceStats.total}</span>
+                    {practiceStats.answered} <span className="text-xs text-slate-500 dark:text-slate-400">/ {practiceStats.total}</span>
                   </strong>
                 </div>
 
@@ -754,6 +765,9 @@ export default function QuestionPracticeModal({
                   <strong className="text-xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
                     {practiceStats.accuracy}%
                   </strong>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5 tabular-nums">
+                    ({practiceStats.correct}/{practiceStats.answered} {language === 'hi' ? 'सही' : 'correct'})
+                  </span>
                 </div>
               </div>
 

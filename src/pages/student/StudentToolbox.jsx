@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Binary, Bookmark, BookOpen, Brain, Calculator, Calendar, CalendarDays,
@@ -123,6 +123,8 @@ export default function StudentToolbox() {
   const [coinUnlockBusy, setCoinUnlockBusy] = useState(false);
   const [coinUnlockError, setCoinUnlockError] = useState('');
   const { t, language } = useThemeLanguage();
+  const tRef = useRef(t);
+  tRef.current = t;
   const navigate = useNavigate();
   const [bookmarks, setBookmarks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -229,8 +231,8 @@ export default function StudentToolbox() {
     setToolAccess(Object.fromEntries(results.map(({ id, allowed }) => [id, allowed])));
     setToolboxLoaded(true);
     const failed = results.find((result) => result.error);
-    if (failed) setAccessError(getFriendlyErrorMessage(failed.error, t('tbAccessError')));
-  }, [user?.id, t]);
+    if (failed) setAccessError(getFriendlyErrorMessage(failed.error, tRef.current('tbAccessError')));
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -318,15 +320,15 @@ export default function StudentToolbox() {
     };
     load().catch((loadError) => {
       if (active) {
-        setError(getFriendlyErrorMessage(loadError, t('tbLoadError')));
-        setAccessError(getFriendlyErrorMessage(loadError, t('tbPricingUnavailable')));
+        setError(getFriendlyErrorMessage(loadError, tRef.current('tbLoadError')));
+        setAccessError(getFriendlyErrorMessage(loadError, tRef.current('tbPricingUnavailable')));
         setSettingsUnavailable(true);
         setToolboxLoaded(true);
         setLoading(false);
       }
     });
     return () => { active = false; };
-  }, [user, t, refreshToolAccess]);
+  }, [user?.id, refreshToolAccess]);
 
   useEffect(() => {
     const hasPremiumTools = Object.values(toolPricing).some((config) => config?.access_type === 'premium');
@@ -651,7 +653,7 @@ export default function StudentToolbox() {
 
           {/* 3. Category Chips Row with Right-Edge Scroll Fade */}
           <div className="relative -mx-1 px-1">
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 pr-10 scroll-smooth">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 pb-1 pr-12 scroll-smooth">
               <button
                 type="button"
                 onClick={() => setActiveCategory(null)}
@@ -687,7 +689,7 @@ export default function StudentToolbox() {
 
           {/* 4. Featured Card — Zyvra AI Guru */}
           {!searchText && (
-            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-4 sm:p-5 shadow-md border border-indigo-400/20">
+            <div className="preserve-white-text relative overflow-hidden rounded-[20px] bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-4 sm:p-5 shadow-md border border-indigo-400/20">
               {/* Top: FEATURED label + Free badge */}
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-xs">
@@ -823,7 +825,9 @@ export default function StudentToolbox() {
 
                     {/* Bottom row: Free/Pro badge + Heart */}
                     <div className="flex items-center justify-between gap-1 mt-auto pt-2">
-                      {locked ? (
+                      {(!toolboxLoaded && !tool.isFree && tool.accessKey) ? (
+                        <span className="inline-block h-4 w-12 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" aria-hidden="true" />
+                      ) : locked ? (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
                           <LockKeyhole size={10} /> ₹{getToolConfig(tool).price ?? 49}
                           {getToolConfig(tool).coinUnlock?.enabled ? ` · 🪙${getToolConfig(tool).coinUnlock.mode === TOOL_COIN_MODES.PER_USE ? getToolConfig(tool).coinUnlock.coinsPerUse : getToolConfig(tool).coinUnlock.coins24h}` : ''}
@@ -845,10 +849,10 @@ export default function StudentToolbox() {
                           toggleFavorite(tool.id);
                         }}
                         aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
-                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center -mr-2 -my-2 rounded-xl text-slate-400 hover:text-rose-500 dark:text-slate-500 dark:hover:text-rose-400 transition-colors"
+                        className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center -mr-1 -my-1 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 transition-colors"
                       >
                         <Heart
-                          size={14}
+                          size={16}
                           className={isFav ? 'fill-rose-500 text-rose-500' : ''}
                         />
                       </button>

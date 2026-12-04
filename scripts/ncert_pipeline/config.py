@@ -38,7 +38,10 @@ class GeminiKeyPool:
         if not keys:
             raise RuntimeError("No Gemini API keys found in GEMINI_API_KEYS or VITE_GEMINI_API_KEY")
         self.keys = keys
-        self.clients = [genai.Client(api_key=k) for k in keys]
+        self.clients = [
+            genai.Client(api_key=k, http_options=types.HttpOptions(timeout=45_000))
+            for k in keys
+        ]
         self.cooldown_until = [0.0] * len(keys)
         self.idx = 0
 
@@ -76,7 +79,7 @@ class GeminiKeyPool:
 
 KEY_POOL = GeminiKeyPool()
 
-EMBED_MODELS = ["gemini-embedding-001", "text-embedding-004"]
+EMBED_MODELS = ["gemini-embedding-001"]
 
 
 def embed_texts(texts: List[str], dim: int = 768) -> List[List[float]]:

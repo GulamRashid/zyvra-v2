@@ -10,10 +10,12 @@ import CheckoutModal from '../../components/common/CheckoutModal';
 import QuestionPracticeModal from '../../components/common/QuestionPracticeModal';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import {
+  chunkPracticeQuestions,
   getChapterAccess,
   getChapterVisiblePracticeSets,
   getFolderPath,
   getFolderPricing,
+  getPracticeSetChunkCount,
   isFolderUnlocked,
   isPublished
 } from '../../lib/content';
@@ -105,10 +107,18 @@ export default function ChapterDetail() {
   const hasPractice = folder?.allow_practice !== false;
   const hasNotes = folder?.allow_notes !== false;
 
+  const practiceChunks = useMemo(
+    () => chunkPracticeQuestions(practiceQuestions, 10),
+    [practiceQuestions]
+  );
+
   // Smart dynamic tabs: Only display tabs that actually have content or are explicitly enabled
   const tabsList = useMemo(() => {
     const list = [];
-    const practiceCount = practiceSets.length || (practiceQuestionsCount > 0 ? 1 : 0);
+    const practiceCount =
+      practiceSets.length ||
+      practiceChunks.length ||
+      getPracticeSetChunkCount(practiceQuestionsCount, 10);
 
     // 1. Practice Sets: Only if enabled and has content
     if (hasPractice && practiceCount > 0) {
@@ -170,7 +180,7 @@ export default function ChapterDetail() {
     }
 
     return list;
-  }, [hasPractice, hasTests, hasNotes, practiceSets.length, practiceQuestionsCount, mockTests.length, resources.length, language]);
+  }, [hasPractice, hasTests, hasNotes, practiceSets.length, practiceChunks.length, practiceQuestionsCount, mockTests.length, resources.length, language]);
 
   // Synchronize activeTab if current tab is not available in filtered tabsList
   useEffect(() => {
@@ -298,7 +308,8 @@ export default function ChapterDetail() {
         setNotice(t('chapterPracticePending'));
         return;
       }
-      setActivePracticeSetQuestions(qs.slice(0, 10));
+      const firstChunk = chunkPracticeQuestions(qs, 10)[0];
+      setActivePracticeSetQuestions(firstChunk ? firstChunk.questions : qs.slice(0, 10));
       setActivePracticeSetTitle(`${chapter.title} — Set 1`);
       setPracticeActive(true);
     } catch (err) {
@@ -699,7 +710,9 @@ export default function ChapterDetail() {
                     </h2>
                   </div>
                   <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    {practiceSets.length > 0 ? `${practiceSets.length} ${language === 'hi' ? 'सेट्स उपलब्ध' : 'Sets Available'}` : ''}
+                    {(practiceSets.length || practiceChunks.length) > 0
+                      ? `${practiceSets.length || practiceChunks.length} ${language === 'hi' ? 'सेट्स उपलब्ध' : 'Sets Available'}`
+                      : ''}
                   </span>
                 </div>
 
@@ -797,12 +810,10 @@ export default function ChapterDetail() {
                       </div>
                     );
                   })
-                ) : practiceQuestionsCount > 0 ? (
+                ) : practiceChunks.length > 0 ? (
                   <div className="space-y-3">
-                    {Array.from({ length: Math.ceil(practiceQuestions.length / 10) }, (_, setIdx) => {
-                      const start = setIdx * 10;
-                      const end = Math.min(start + 10, practiceQuestions.length);
-                      const setQs = practiceQuestions.slice(start, end);
+                    {practiceChunks.map((chunk, setIdx) => {
+                      const { start, end, questions: setQs } = chunk;
                       const setLabel = language === 'hi'
                         ? `अभ्यास सेट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
                         : `Practice Set ${setIdx + 1} (Q ${start + 1}–${end})`;

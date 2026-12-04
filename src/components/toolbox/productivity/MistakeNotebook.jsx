@@ -1,8 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Check, Plus, RotateCcw, Sparkles, Trash2, Zap } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus, RotateCcw, Sparkles, Trash2, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 import useStudentToolboxData from '../../../hooks/useStudentToolboxData';
 import { FREE_MISTAKES_LIMIT, PRO_MISTAKES_LIMIT, nextReviewDate } from '../../../lib/studentToolbox';
+
+function cleanMistakeDisplayText(raw) {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/\$?\s*([0-9]+(?:\.[0-9]+)?)\s*\^?\s*\\circ\s*\$?/g, '$1°')
+    .replace(/\$\s*\^\\circ\s*\$/g, '°')
+    .replace(/\^\\circ|\\circ/g, '°')
+    .replace(/\$([^$]+)\$/g, '$1')
+    .trim();
+}
 
 function localDate(value = new Date()) {
   const date = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
@@ -11,12 +22,16 @@ function localDate(value = new Date()) {
 
 export default function MistakeNotebook({ isPremium = false, onUnlock = null }) {
   const { t, language } = useThemeLanguage();
+  const navigate = useNavigate();
   const isHindi = language === 'hi';
   const [items, setItems, syncState] = useStudentToolboxData('mistakes', []);
   const [topic, setTopic] = useState('');
   const [mistake, setMistake] = useState('');
   const [correctAnswer, setCorrectAnswer] = useState('');
   const [expandedIds, setExpandedIds] = useState({});
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'due' | 'reviewed'
+  const [topicFilter, setTopicFilter] = useState('all');
   const today = localDate();
 
   const maxLimit = isPremium ? PRO_MISTAKES_LIMIT : FREE_MISTAKES_LIMIT;
@@ -29,6 +44,22 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
         .sort((a, b) => String(a.nextReview || '').localeCompare(String(b.nextReview || ''))),
     [items, today]
   );
+
+  const availableTopics = useMemo(() => {
+    const set = new Set(items.map((item) => String(item.topic || 'General Revision').trim()).filter(Boolean));
+    return ['all', ...Array.from(set)];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      const due = !item.nextReview || item.nextReview <= today;
+      const reviewed = Number(item.reviewCount) > 0 && !due;
+      if (statusFilter === 'due' && !due) return false;
+      if (statusFilter === 'reviewed' && !reviewed) return false;
+      if (topicFilter !== 'all' && String(item.topic || 'General Revision').trim() !== topicFilter) return false;
+      return true;
+    });
+  }, [items, today, statusFilter, topicFilter]);
 
   const addMistake = (event) => {
     event.preventDefault();
@@ -44,9 +75,9 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
     setItems((current) => [
       {
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        topic: topic.trim().slice(0, 80) || 'General Revision',
-        mistake: mistake.trim().slice(0, 500),
-        correctAnswer: correctAnswer.trim().slice(0, 600),
+        topic: topic.trim().slice(0, 100) || 'General Revision',
+        mistake: mistake.trim(),
+        correctAnswer: correctAnswer.trim(),
         nextReview: today,
         reviewCount: 0,
         createdAt: new Date().toISOString()
@@ -167,63 +198,127 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
         </span>
       </div>
 
-      {/* Add Mistake Form */}
-      <form onSubmit={addMistake} className="grid grid-cols-1 gap-2.5 min-w-0 w-full">
-        <label className="field-label min-w-0 w-full">
-          {t('tbMistakeTopic')}
-          <input
-            className="text-input w-full min-w-0 max-w-full box-border"
-            maxLength={80}
-            value={topic}
-            onChange={(event) => setTopic(event.target.value)}
-            placeholder={t('tbMistakeTopicHint')}
-          />
-        </label>
-        <label className="field-label min-w-0 w-full">
-          {t('tbWhatWentWrong')}
-          <textarea
-            className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
-            maxLength={500}
-            value={mistake}
-            onChange={(event) => setMistake(event.target.value)}
-            placeholder={t('tbMistakeHint')}
-          />
-        </label>
-        <label className="field-label min-w-0 w-full">
-          {t('tbCorrectMethod')}
-          <textarea
-            className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
-            maxLength={600}
-            value={correctAnswer}
-            onChange={(event) => setCorrectAnswer(event.target.value)}
-            placeholder={t('tbCorrectMethodHint')}
-          />
-        </label>
+      {/* Collapsible Add Mistake Form Toggle */}
+      <div className="space-y-2.5 min-w-0 w-full">
+        <button
+          type="button"
+          onClick={() => setShowManualForm((prev) => !prev)}
+          className="w-full py-2.5 px-3.5 rounded-xl border border-dashed border-indigo-400/50 dark:border-indigo-500/40 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center justify-between gap-2 min-h-[44px] hover:bg-indigo-100/60 dark:hover:bg-indigo-950/40 transition-colors"
+        >
+          <span className="flex items-center gap-1.5">
+            <Plus size={15} />
+            <span>{isHindi ? '+ कस्टम मिस्टेक नोट जोड़ें' : '+ Add Custom Mistake Note'}</span>
+          </span>
+          {showManualForm ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
 
-        {isLimitReached && !isPremium ? (
-          <button
-            type="button"
-            onClick={onUnlock}
-            className="button w-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black min-h-11 shadow-glowGold flex items-center justify-center gap-1.5"
-          >
-            <Zap size={16} className="shrink-0" /> <span>Unlock Unlimited Mistake Vault</span>
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!mistake.trim() || !correctAnswer.trim()}
-            className="button button-gold w-full min-h-11 flex items-center justify-center gap-1.5"
-          >
-            <Plus size={15} className="shrink-0" /> <span>{t('tbSaveMistake')}</span>
-          </button>
+        {showManualForm && (
+          <form onSubmit={addMistake} className="grid grid-cols-1 gap-2.5 min-w-0 w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40">
+            <label className="field-label min-w-0 w-full">
+              {t('tbMistakeTopic')}
+              <input
+                className="text-input w-full min-w-0 max-w-full box-border"
+                maxLength={100}
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder={t('tbMistakeTopicHint')}
+              />
+            </label>
+            <label className="field-label min-w-0 w-full">
+              {t('tbWhatWentWrong')}
+              <textarea
+                rows={2}
+                className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
+                value={mistake}
+                onChange={(event) => setMistake(event.target.value)}
+                placeholder={t('tbMistakeHint')}
+              />
+            </label>
+            <label className="field-label min-w-0 w-full">
+              {t('tbCorrectMethod')}
+              <textarea
+                rows={2}
+                className="sticky-notes-textarea w-full min-w-0 max-w-full box-border"
+                value={correctAnswer}
+                onChange={(event) => setCorrectAnswer(event.target.value)}
+                placeholder={t('tbCorrectMethodHint')}
+              />
+            </label>
+
+            {isLimitReached && !isPremium ? (
+              <button
+                type="button"
+                onClick={onUnlock}
+                className="button w-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black min-h-11 shadow-glowGold flex items-center justify-center gap-1.5"
+              >
+                <Zap size={16} className="shrink-0" /> <span>Unlock Unlimited Mistake Vault</span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!mistake.trim() || !correctAnswer.trim()}
+                className="button button-gold w-full min-h-11 flex items-center justify-center gap-1.5"
+              >
+                <Plus size={15} className="shrink-0" /> <span>{t('tbSaveMistake')}</span>
+              </button>
+            )}
+          </form>
         )}
-      </form>
+      </div>
+
+      {/* Filter Pills + Subject Dropdown */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 min-w-0 w-full">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {[
+            { id: 'all', label: isHindi ? 'सभी सहेजे गए' : 'All Saved' },
+            { id: 'due', label: isHindi ? 'आज देय' : 'Due Today' },
+            { id: 'reviewed', label: isHindi ? 'समीक्षित' : 'Reviewed' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors min-h-[36px] ${
+                statusFilter === tab.id
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {availableTopics.length > 2 && (
+          <select
+            value={topicFilter}
+            onChange={(e) => setTopicFilter(e.target.value)}
+            aria-label={isHindi ? 'विषय फ़िल्टर' : 'Filter by subject'}
+            className="px-2.5 py-1.5 rounded-xl text-xs font-bold dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 dark:text-slate-200 text-slate-700 max-w-[180px] min-h-[36px]"
+          >
+            {availableTopics.map((tp) => (
+              <option key={tp} value={tp}>
+                {tp === 'all' ? (isHindi ? 'सभी विषय' : 'All Subjects') : tp}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
 
       {/* List of Saved Mistakes */}
-      <div className="grid grid-cols-1 gap-3 pt-2 min-w-0 w-full">
-        {items.length ? (
-          items.map((item) => {
+      <div className="grid grid-cols-1 gap-3 pt-1 min-w-0 w-full">
+        {filteredItems.length ? (
+          filteredItems.map((item) => {
             const due = !item.nextReview || item.nextReview <= today;
+            const cleanedMistake = cleanMistakeDisplayText(item.mistake);
+            const cleanedCorrect = cleanMistakeDisplayText(
+              String(item.correctAnswer || '').replace(/^(?:Correct|सही उत्तर)\s*:\s*/i, '')
+            );
+            const targetUrl = item.chapterId
+              ? `/chapter/${item.chapterId}`
+              : item.testId
+                ? `/quiz/${item.testId}`
+                : '/tests';
             return (
               <article
                 key={item.id}
@@ -242,9 +337,14 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
                       )}
                     </div>
                     {item.testTitle && (
-                      <span className="text-[10px] text-indigo-500 font-bold block truncate">
-                        📝 {item.testTitle}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate(targetUrl)}
+                        className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline font-bold block truncate text-left mt-0.5"
+                        title={isHindi ? 'संबंधित टेस्ट/अध्याय खोलें' : 'Open source chapter/test'}
+                      >
+                        📝 {item.testTitle} ↗
+                      </button>
                     )}
                     <small className="text-slate-500 text-xs">
                       {due
@@ -268,11 +368,11 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
                   <div className="rounded-xl bg-indigo-500/10 border border-indigo-500/20 p-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
                     <b className="text-indigo-600 dark:text-indigo-300">{isHindi ? 'प्रश्न / कॉन्सेप्ट:' : 'Question / Concept:'} </b>
                     <span className="whitespace-pre-wrap break-words">
-                      {!expandedIds[item.id] && String(item.mistake || '').length > 140
-                        ? `${String(item.mistake).slice(0, 140)}…`
-                        : item.mistake}
+                      {!expandedIds[item.id] && cleanedMistake.length > 140
+                        ? `${cleanedMistake.slice(0, 140)}…`
+                        : cleanedMistake}
                     </span>
-                    {String(item.mistake || '').length > 140 && (
+                    {cleanedMistake.length > 140 && (
                       <button
                         type="button"
                         onClick={() => setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
@@ -286,11 +386,11 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
                   <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
                     <b className="text-rose-600 dark:text-rose-400">{t('tbWhatWentWrong')}: </b>
                     <span className="whitespace-pre-wrap break-words">
-                      {!expandedIds[item.id] && String(item.mistake || '').length > 140
-                        ? `${String(item.mistake).slice(0, 140)}…`
-                        : item.mistake}
+                      {!expandedIds[item.id] && cleanedMistake.length > 140
+                        ? `${cleanedMistake.slice(0, 140)}…`
+                        : cleanedMistake}
                     </span>
-                    {String(item.mistake || '').length > 140 && (
+                    {cleanedMistake.length > 140 && (
                       <button
                         type="button"
                         onClick={() => setExpandedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
@@ -304,7 +404,7 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
 
                 <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
                   <b className="text-emerald-600 dark:text-emerald-400">{t('tbCorrectMethod')}: </b>
-                  <span className="whitespace-pre-wrap break-words">{String(item.correctAnswer || '').replace(/^(?:Correct|सही उत्तर)\s*:\s*/i, '')}</span>
+                  <span className="whitespace-pre-wrap break-words">{cleanedCorrect}</span>
                 </div>
 
                 {due && (

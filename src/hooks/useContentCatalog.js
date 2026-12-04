@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { contentTables, getContentErrorMessage, sortContentItems } from '../lib/content';
+import { contentTables, getContentErrorMessage, normalizeCurriculumTitle, sortContentItems } from '../lib/content';
 import { supabase, supabaseConfigurationError } from '../lib/supabase';
 
 async function fetchContentCatalog() {
@@ -16,11 +16,24 @@ async function fetchContentCatalog() {
   if (failed) {
     throw new Error(getContentErrorMessage(failed.error, 'Unable to load content hierarchy.'));
   }
-  return {
-    exams: sortContentItems(results[0].data || []),
-    folders: sortContentItems(results[1].data || []),
-    chapters: sortContentItems(results[2].data || [])
-  };
+  const exams = sortContentItems(results[0].data || []);
+  const folders = sortContentItems(
+    (results[1].data || []).map((f) => ({
+      ...f,
+      title: normalizeCurriculumTitle(f.title, f)
+    }))
+  );
+  const folderMap = new Map(folders.map((f) => [f.id, f]));
+  const chapters = sortContentItems(
+    (results[2].data || []).map((c) => ({
+      ...c,
+      title: normalizeCurriculumTitle(c.title, {
+        ...c,
+        folderTitle: folderMap.get(c.folder_id)?.title || ''
+      })
+    }))
+  );
+  return { exams, folders, chapters };
 }
 
 export default function useContentCatalog() {

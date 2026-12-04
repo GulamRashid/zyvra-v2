@@ -1,5 +1,76 @@
 // Prompts & postamble regex (English & Hindi)
-export const POSTAMBLE_REGEX = /(?:^|[\s.\n|।;])(Select the correct|Which of the|Choose the|Correct code|Codes?:?|Options?:?|उपर्युक्त|सही कूट|सही कथन|कूट:?|कोड:?|नीचे दिए गए|सही मिलान)[\s\S]*$/i;
+export const POSTAMBLE_REGEX = /(?:^|[\s.\n|।;])(Select the correct|Which of the|How many of the|How many of these|Choose the|Correct code|Codes?:?|Options?:?|उपर्युक्त|उपर लिखे|ऊपर लिखे|उपरोक्त|कौन-?सा|कौन से|सही कूट|सही कथन|कूट:?|कोड:?|नीचे दिए गए|सही मिलान|विचार कीजिए)[\s\S]*$/i;
+
+const SUBSCRIPT_DIGITS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+const toSubscripts = (digits) => digits.replace(/[0-9]/g, (d) => SUBSCRIPT_DIGITS[d] || d);
+
+/**
+ * Normalizes inline tokens outside $...$ LaTeX delimiters:
+ * - Converts ASCII arrows (`->`, `-->`) to Unicode `→`
+ * - Converts chemical formula digits (e.g. H2O, Ca(OH)2, O2, CO2, H2SO4) to Unicode subscripts
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalizeQuestionTokens(text) {
+  if (!text || typeof text !== 'string') return text || '';
+  const latexSegments = text.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$)/g);
+  return latexSegments
+    .map((seg, idx) => {
+      // Odd indices are LaTeX blocks — leave untouched
+      if (idx % 2 === 1) return seg;
+      let out = seg.replace(/\s*-+>\s*/g, ' → ');
+      // Multi-element chemical formulas, parenthesized groups like Ca(OH)2, or diatomics with optional phase (aq)/(l)/(g)/(s)
+      out = out.replace(
+        /\b(H2O|CO2|SO2|NO2|N2O|NH3|NH4|CH4|H2SO4|HNO3|HCl|NaOH|KOH|CaO|MgO|Fe2O3|Al2O3|Na2CO3|CaCO3|CuSO4|ZnSO4|C6H12O6|C12H22O11|O2|H2|N2|Cl2|Br2|I2|F2)\b/g,
+        (m) => m.replace(/(\d+)/g, (d) => toSubscripts(d))
+      );
+      out = out.replace(
+        /(\([A-Za-z0-9]+\)|(?:[A-Z][a-z]?\d*){2,})(\d+)(?=\s*(?:\((?:aq|l|g|s)\)|[.,;:\s)\]]|$))/g,
+        (_, prefix, digits) => prefix.replace(/([A-Za-z)])(\d+)/g, (__, ch, d) => ch + toSubscripts(d)) + toSubscripts(digits)
+      );
+      // Handle remaining single-element + digit + phase like O2(g) or H2(g)
+      out = out.replace(
+        /\b([A-Z][a-z]?)(\d)(?=\((?:aq|l|g|s)\))/g,
+        (_, el, d) => el + toSubscripts(d)
+      );
+      return out;
+    })
+    .join('');
+}
+
+/**
+ * Formats a raw question stem for single-line/2-line preview cards (e.g. QuizResult Review list).
+ * Strips raw `|` pipe delimiters and trailing commas, and applies token normalization.
+ * @param {string} text
+ * @returns {string}
+ */
+export function formatQuestionPreview(text) {
+  if (!text || typeof text !== 'string') return '';
+  const cleaned = text
+    .replace(/\s*\|\s*/g, ' ')
+    .replace(/,\s*(?=(?:\([a-zA-Z0-9]+\)|[0-9]+\.|\||$))/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return normalizeQuestionTokens(cleaned);
+}
+
+/**
+ * Strict bilingual per-field fallback helper.
+ * If lang === 'hi' and hiText is empty/whitespace/punctuation-only, falls back to enText.
+ * @param {string | null | undefined} enText
+ * @param {string | null | undefined} hiText
+ * @param {'en' | 'hi'} [lang='en']
+ * @returns {string}
+ */
+export function getLocalizedText(enText, hiText, lang = 'en') {
+  const en = typeof enText === 'string' ? enText.trim() : '';
+  const hi = typeof hiText === 'string' ? hiText.trim() : '';
+  const hasContent = (s) => /[\p{L}\p{N}]/u.test(s);
+  if (lang === 'hi') {
+    return hasContent(hi) ? hi : en;
+  }
+  return hasContent(en) ? en : hi;
+}
 
 /**
  * Strips trailing embedded A) ... B) ... C) ... D) ... option blocks from a question stem
@@ -53,8 +124,12 @@ function stripTrailingChars(str, charsSet) {
 }
 
 function stripTrailingPipesAndDots(str) {
-  const step1 = stripTrailingChars(String(str || '').trim(), new Set(['|', ';', ' ', '\t', '\r', '\n']));
-  return stripTrailingChars(step1, new Set(['.', '।', ' ', '\t', '\r', '\n']));
+  const step1 = stripTrailingChars(String(str || '').trim(), new Set(['|', ';', ',', ' ', '\t', '\r', '\n']));
+  return stripTrailingChars(step1, new Set(['.', '।', ',', ' ', '\t', '\r', '\n']));
+}
+
+function stripTrailingCellCommas(str) {
+  return String(str || '').replace(/,\s*$/, '').trim();
 }
 
 export function cleanPunctuation(str) {
@@ -248,12 +323,15 @@ export function parseMatchingQuestion(text) {
       }
 
       if (col1Items.length >= 2 || col2Items.length >= 2) {
+        const joinedPreamble = (preamble || (isHindi ? 'निम्नलिखित का मिलान कीजिए:' : 'Match the following:'))
+          .replace(/\s*\n+\s*/g, ' ')
+          .trim();
         return {
-          preamble: preamble || (isHindi ? 'निम्नलिखित का मिलान कीजिए:' : 'Match the following:'),
+          preamble: joinedPreamble,
           col1Title,
           col2Title,
-          col1Items,
-          col2Items,
+          col1Items: col1Items.map(stripTrailingCellCommas),
+          col2Items: col2Items.map(stripTrailingCellCommas),
           postamble
         };
       }
@@ -331,11 +409,11 @@ export function parseMatchingQuestion(text) {
         const rightItems = firstIsNum ? group2Items : group1Items;
 
         return {
-          preamble: preamble || (isHindi ? 'निम्नलिखित का मिलान कीजिए:' : 'Match the following:'),
+          preamble: (preamble || (isHindi ? 'निम्नलिखित का मिलान कीजिए:' : 'Match the following:')).replace(/\s*\n+\s*/g, ' ').trim(),
           col1Title,
           col2Title,
-          col1Items: leftItems,
-          col2Items: rightItems,
+          col1Items: leftItems.map(stripTrailingCellCommas),
+          col2Items: rightItems.map(stripTrailingCellCommas),
           postamble
         };
       }
@@ -373,6 +451,9 @@ export function parseStatementQuestion(text) {
   if (tokens.length < 2) return null;
 
   let preamble = cleanPunctuation(text.slice(0, tokens[0].index));
+  if (preamble && !/[:：?？।]$/.test(preamble)) {
+    preamble = `${preamble}:`;
+  }
   const statements = [];
   let postamble = '';
 
@@ -387,6 +468,31 @@ export function parseStatementQuestion(text) {
       });
     } else {
       const rest = text.slice(start).trim();
+      // Split on pipe `|` first so a closing question after `|` is never merged into the last statement
+      const pipeParts = rest.split(/\s*\|\s*/);
+      if (pipeParts.length > 1) {
+        const lastPart = pipeParts[pipeParts.length - 1].trim();
+        const isClosing = POSTAMBLE_REGEX.test(lastPart) || /\?\s*$/.test(lastPart);
+        if (isClosing) {
+          const stmtBody = pipeParts.slice(0, -1).join(' | ').trim();
+          const pMatchInside = stmtBody.match(POSTAMBLE_REGEX);
+          if (pMatchInside && pMatchInside.index !== undefined) {
+            statements.push({
+              badge: tokens[i].badge,
+              text: stripTrailingChars(stmtBody.slice(0, pMatchInside.index).trim(), new Set(['|', ';'])).trim()
+            });
+            postamble = cleanPunctuation(`${stmtBody.slice(pMatchInside.index)} ${lastPart}`);
+          } else {
+            statements.push({
+              badge: tokens[i].badge,
+              text: stripTrailingChars(stmtBody, new Set(['|', ';'])).trim()
+            });
+            postamble = cleanPunctuation(lastPart);
+          }
+          continue;
+        }
+      }
+
       const pMatch = rest.match(POSTAMBLE_REGEX);
       if (pMatch && pMatch.index !== undefined) {
         statements.push({

@@ -231,17 +231,17 @@ export default function ExploreExams() {
                 </span>
               </div>
               <h2 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 tracking-tight">
-                {fullPassConfig.title || 'ZYVRA All-Access Full Pass'}
+                {fullPassConfig.title && /[a-zA-Z\u0900-\u097F]{3,}/.test(fullPassConfig.title) ? fullPassConfig.title : 'ZYVRA All-Access Full Pass'}
               </h2>
-              <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">
-                {fullPassConfig.subtitle || (language === 'hi' ? 'सभी परीक्षाओं, टेस्ट्स और टूल्स का अनलिमिटेड 1 साल का एक्सेस' : 'Unlimited 1-year access to all exams, tests and study tools')}
+              <p className="text-xs dark:text-slate-200 text-slate-800 font-medium">
+                {fullPassConfig.subtitle && /[a-zA-Z\u0900-\u097F]{5,}/.test(fullPassConfig.subtitle)
+                  ? fullPassConfig.subtitle
+                  : (language === 'hi' ? 'सभी परीक्षाओं, टेस्ट्स और टूल्स का अनलिमिटेड 1 साल का एक्सेस' : 'Unlimited 1-year access to all exams, tests and study tools')}
               </p>
-              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                <span className="flex items-center gap-1">✓ {language === 'hi' ? 'सभी वर्तमान और भविष्य की परीक्षाएं' : 'All Current & Future Exams'}</span>
-                <span>•</span>
-                <span className="flex items-center gap-1">✓ {language === 'hi' ? 'पूर्ण टेस्ट सीरीज और मॉक टेस्ट' : 'Full Test Series & Mock Tests'}</span>
-                <span>•</span>
-                <span className="flex items-center gap-1">✓ {language === 'hi' ? 'प्रो स्टडी टूल्स' : 'Pro Study Tools'}</span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'सभी वर्तमान और भविष्य की परीक्षाएं' : 'All Current & Future Exams'}</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'पूर्ण टेस्ट सीरीज और मॉक टेस्ट' : 'Full Test Series & Mock Tests'}</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'प्रो स्टडी टूल्स' : 'Pro Study Tools'}</span>
               </div>
             </div>
 
@@ -302,13 +302,13 @@ export default function ExploreExams() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <h2 className="text-sm sm:text-base font-bold dark:text-white text-slate-900 tracking-tight truncate group-hover:text-indigo-500 transition-colors">
-                        {exam.title}
-                      </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
+                    <div className="flex flex-col items-start gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
                         {getExamCategory(exam)}
                       </span>
+                      <h2 className="text-sm sm:text-base font-bold dark:text-white text-slate-900 tracking-tight leading-snug group-hover:text-indigo-500 transition-colors">
+                        {exam.title}
+                      </h2>
                     </div>
 
                     <p className="text-xs dark:text-slate-400 text-slate-500 font-medium mt-0.5 leading-relaxed">

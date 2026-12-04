@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
-import QuestionFormatter from '../../components/common/QuestionFormatter';
+import QuestionFormatter, { formatQuestionPreview, getLocalizedText } from '../../components/common/QuestionFormatter';
+import ThemeToggle from '../../components/common/ThemeToggle';
 import ZyvraAiGuruModal from '../../components/toolbox/ai/ZyvraAiGuruModal';
 import LottiePlayer from '../../components/common/LottiePlayer';
 import { celebrationAnimationData } from '../../assets/animations/celebrationData';
@@ -839,7 +840,7 @@ export default function QuizResult() {
       const genericTagSet = new Set(['both', 'practice_only', 'test_only', 'mcq', 'statement', 'match', 'assertion_reason', 'bpsc', 'upsc', 'ncert', 'a', 'b', 'c', 'd', 'e']);
       const validTags = tagsList
         .map((t) => String(t || '').trim())
-        .filter((t) => t.length > 1 && !genericTagSet.has(t.toLowerCase()));
+        .filter((t) => t.length > 1 && !genericTagSet.has(t.toLowerCase()) && !/^class[\s_-]*\d+$/i.test(t));
 
       if (validTags.length > 0) {
         topic = humanizeTopicName(validTags[0]);
@@ -865,12 +866,16 @@ export default function QuizResult() {
       return [];
     }
 
-    return Array.from(map.entries()).map(([topic, data]) => ({
-      topic,
-      ...data,
-      avgTime: data.total > 0 ? Math.round(data.timeSpent / data.total) : 0,
-      accuracy: Math.round((data.correct / Math.max(1, data.total)) * 100)
-    })).sort((a, b) => b.total - a.total);
+    return Array.from(map.entries()).map(([topic, data]) => {
+      const attempted = data.correct + data.incorrect;
+      return {
+        topic,
+        ...data,
+        attempted,
+        avgTime: data.total > 0 ? Math.round(data.timeSpent / data.total) : 0,
+        accuracy: attempted > 0 ? Math.round((data.correct / attempted) * 100) : 0
+      };
+    }).sort((a, b) => b.total - a.total);
   }, [solutions, result, getQuestionTimeSpent]);
 
   // Difficulty Breakdown: Easy / Medium / Hard / Standard
@@ -899,11 +904,15 @@ export default function QuizResult() {
 
     const order = { Easy: 1, Medium: 2, Hard: 3, Standard: 4 };
     return Array.from(map.values())
-      .map((d) => ({
-        ...d,
-        avgTime: d.total > 0 ? Math.round(d.timeSpent / d.total) : 0,
-        accuracy: Math.round((d.correct / Math.max(1, d.total)) * 100)
-      }))
+      .map((d) => {
+        const attempted = d.correct + d.incorrect;
+        return {
+          ...d,
+          attempted,
+          avgTime: d.total > 0 ? Math.round(d.timeSpent / d.total) : 0,
+          accuracy: attempted > 0 ? Math.round((d.correct / attempted) * 100) : 0
+        };
+      })
       .sort((a, b) => (order[a.difficulty] || 9) - (order[b.difficulty] || 9));
   }, [solutions, getQuestionTimeSpent]);
 
@@ -997,9 +1006,9 @@ export default function QuizResult() {
           <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => navigate('/tests', { replace: true })}
+              onClick={() => navigate(result?.chapter_id ? `/chapter/${result.chapter_id}` : returnTo, { replace: true })}
               className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-white text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-              aria-label="Back to tests"
+              aria-label="Back"
             >
               <ArrowLeft size={17} />
             </button>
@@ -1024,6 +1033,7 @@ export default function QuizResult() {
                 <Check size={12} /> Link copied
               </span>
             )}
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => window.print()}
@@ -1289,14 +1299,16 @@ export default function QuizResult() {
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => { setCurrentSolutionIndex(0); setActiveTab('solutions'); }}
-                        className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
-                      >
-                        <BookOpen size={15} />
-                        <span>{appLanguage === 'hi' ? 'समाधान' : 'Solutions'}</span>
-                      </button>
+                      {stats.incorrectCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setCurrentSolutionIndex(0); setActiveTab('solutions'); }}
+                          className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+                        >
+                          <BookOpen size={15} />
+                          <span>{appLanguage === 'hi' ? 'समाधान' : 'Solutions'}</span>
+                        </button>
+                      )}
 
                       <Link
                         to={`/quiz/${result?.test_id || ''}`}
@@ -1395,7 +1407,7 @@ export default function QuizResult() {
                   {appLanguage === 'hi' ? 'नेगेटिव अंक कटे' : 'Negative Marks Deducted'}
                 </div>
                 <div className="mt-1 text-lg font-black text-rose-600 dark:text-rose-400">
-                  {negativeMarksDeducted === null ? '—' : `-${formatScore(negativeMarksDeducted)}`}
+                  {negativeMarksDeducted === null ? '—' : negativeMarksDeducted > 0 ? `-${formatScore(negativeMarksDeducted)}` : '0'}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">
                   {negativeMarksDeducted === null
@@ -1534,7 +1546,7 @@ export default function QuizResult() {
                 const origIndex = solutions.indexOf(item);
                 const qEn = question.question_text_en || getLocalizedEnglish(question.question_text) || question.text || '';
                 const qHi = question.question_text_hi || getStoredHindi(question.question_text) || '';
-                const qText = (language === 'hi' ? (qHi || qEn) : (qEn || qHi)) || 'Question text';
+                const qText = formatQuestionPreview((language === 'hi' ? (qHi || qEn) : (qEn || qHi)) || 'Question text');
 
                 const status = resolveSolutionStatus(item);
                 const chosenKey = status.chosenKey;
@@ -1571,13 +1583,9 @@ export default function QuizResult() {
                             {qText}
                           </span>
                           <span className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold">
-                            {hasSelection ? (
+                            {hasSelection && (
                               <span className="px-2 py-0.5 rounded-md dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-200 dark:text-slate-300 text-slate-700">
                                 {language === 'hi' ? 'आपका' : 'Your'}: {chosenKey}
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-md dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-200 text-slate-400">
-                                {language === 'hi' ? 'छोड़ा' : 'Skipped'}
                               </span>
                             )}
                             <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400">
@@ -1742,7 +1750,7 @@ export default function QuizResult() {
                   <ChevronLeft size={16} />
                 </button>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-1 flex-1 no-scrollbar">
+                <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-2 scroll-px-4 flex-1 no-scrollbar">
                   {solutions.map((item, idx) => {
                     const status = resolveSolutionStatus(item);
                     const hasSelection = status.hasSelection;
@@ -1786,8 +1794,10 @@ export default function QuizResult() {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                    language === 'en' ? 'bg-indigo-600 text-white' : 'dark:text-slate-400 text-slate-600'
+                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                    language === 'en'
+                      ? '!bg-indigo-600 !text-white'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
                   }`}
                 >
                   EN
@@ -1795,8 +1805,10 @@ export default function QuizResult() {
                 <button
                   type="button"
                   onClick={() => setLanguage('hi')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                    language === 'hi' ? 'bg-indigo-600 text-white' : 'dark:text-slate-400 text-slate-600'
+                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                    language === 'hi'
+                      ? '!bg-indigo-600 !text-white'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
                   }`}
                 >
                   HI
@@ -1818,7 +1830,7 @@ export default function QuizResult() {
 
               const qEn = question.question_text_en || getLocalizedEnglish(question.question_text) || question.text || '';
               const qHi = question.question_text_hi || getStoredHindi(question.question_text) || question.text_hi || '';
-              const displayedQuestionText = language === 'hi' ? (qHi || qEn) : (qEn || qHi);
+              const displayedQuestionText = getLocalizedText(qEn, qHi, language);
 
               return (
                 <div
@@ -1947,7 +1959,7 @@ export default function QuizResult() {
                       {options.map(([key, opt]) => {
                         const optEn = getLocalizedEnglish(opt);
                         const optHi = getStoredHindi(opt);
-                        const displayedOpt = language === 'hi' ? (optHi || optEn) : (optEn || optHi);
+                        const displayedOpt = getLocalizedText(optEn, optHi, language);
                         const isThisCorrect = key === correctKey;
                         const isThisSelected = chosenKey === key;
 
@@ -2265,7 +2277,7 @@ export default function QuizResult() {
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
                   {language === 'hi' ? 'कठिनाई स्तर विश्लेषण' : 'Difficulty Breakdown'}
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className={`grid gap-2.5 ${difficultyAnalysis.length === 1 ? 'grid-cols-1' : difficultyAnalysis.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'}`}>
                   {difficultyAnalysis.map((diff) => (
                     <div
                       key={diff.difficulty}

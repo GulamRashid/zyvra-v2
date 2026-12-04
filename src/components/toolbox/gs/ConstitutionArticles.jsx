@@ -70,12 +70,12 @@ export default function ConstitutionArticles() {
       </div>
 
       {/* Main Mode Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 w-full max-w-full">
         {[
-          { id: 'articles', label: isHindi ? 'अनुच्छेद (Articles)' : 'Articles', icon: BookOpen, count: POLITY_ARTICLES.length },
-          { id: 'amendments', label: isHindi ? 'संशोधन (Amendments)' : 'Amendments', icon: ScrollText, count: MAJOR_AMENDMENTS.length },
-          { id: 'cases', label: isHindi ? 'प्रमुख वाद (Cases)' : 'Landmark Cases', icon: Scale, count: LANDMARK_CASES.length },
-          { id: 'schedules', label: isHindi ? 'अनुसूचियां (Schedules)' : '12 Schedules', icon: Landmark, count: 12 }
+          { id: 'articles', label: isHindi ? 'अनुच्छेद' : 'Articles', icon: BookOpen, count: POLITY_ARTICLES.length },
+          { id: 'amendments', label: isHindi ? 'संशोधन' : 'Amendments', icon: ScrollText, count: MAJOR_AMENDMENTS.length },
+          { id: 'cases', label: isHindi ? 'प्रमुख वाद' : 'Landmark Cases', icon: Scale, count: LANDMARK_CASES.length },
+          { id: 'schedules', label: isHindi ? '12 अनुसूचियां' : '12 Schedules', icon: Landmark, count: 12 }
         ].map((tab) => {
           const Icon = tab.icon;
           const isSelected = activeTab === tab.id;
@@ -87,15 +87,15 @@ export default function ConstitutionArticles() {
                 setActiveTab(tab.id);
                 setSearchQuery('');
               }}
-              className={`w-full py-2 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors flex items-center justify-center gap-1.5 min-h-[44px] ${
+              className={`shrink-0 sm:flex-1 py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center justify-center gap-1.5 min-h-[44px] ${
                 isSelected
                   ? 'bg-indigo-600 text-white shadow-glowIndigo'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
               }`}
             >
               <Icon size={14} className="shrink-0" />
-              <span className="truncate">{tab.label}</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black shrink-0 ${
+              <span>{tab.label}</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
                 isSelected ? 'bg-indigo-700 text-white' : 'dark:bg-slate-700 bg-slate-200 text-slate-600 dark:text-slate-300'
               }`}>
                 {tab.count}
@@ -138,13 +138,13 @@ export default function ConstitutionArticles() {
 
       {/* Category Pills (Articles Tab Only) */}
       {activeTab === 'articles' && !searchQuery && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full max-w-full">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
                 categoryFilter === cat
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'

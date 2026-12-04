@@ -218,7 +218,7 @@ def chunk_pages(
     return chunks
 
 
-def ingest_books(codes: List[str], class_filter: int = None) -> None:
+def ingest_books(codes: List[str], class_filter: int = None, chapters_filter: List[int] = None) -> None:
     sb = get_supabase()
     with open(INDEX_CSV, "r", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
@@ -250,6 +250,8 @@ def ingest_books(codes: List[str], class_filter: int = None) -> None:
             if not m:
                 continue
             chap_no = int(m.group(1))
+            if chapters_filter and chap_no not in chapters_filter:
+                continue
             chap_title = extract_chapter_title(pdf_path, chap_no)
 
             # Skip if already ingested
@@ -303,10 +305,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--code", nargs="*", default=[], help="Book codes e.g. keps2")
     parser.add_argument("--class-num", type=int, default=None, help="Filter by class 6-12")
+    parser.add_argument("--chapters", nargs="*", type=int, default=[], help="Optional chapter numbers e.g. 1 2 3")
     parser.add_argument("--all", action="store_true", help="Ingest all 401 PDFs")
     args = parser.parse_args()
 
     if not args.all and not args.code and args.class_num is None:
         parser.error("Specify --code <book_code>, --class-num <6..12>, or --all")
 
-    ingest_books(args.code, args.class_num)
+    ingest_books(args.code, args.class_num, args.chapters or None)

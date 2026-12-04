@@ -96,12 +96,20 @@ export default function StudentHome() {
     refreshStats
   } = useStudentStats();
   const { language } = useThemeLanguage();
-  const { exams, chapters } = useContentCatalog();
+  const { exams, folders, chapters } = useContentCatalog();
   const { exams: syllabusExams, nextBestChapter, loading: syllabusLoading } = useSyllabusProgress();
   const primarySyllabusExam = useMemo(() => {
     if (!syllabusExams?.length) return null;
     return syllabusExams.find((e) => String(e.title || '').toLowerCase().includes('ncert')) || syllabusExams[0];
   }, [syllabusExams]);
+  const primaryExamUpcomingCount = useMemo(() => {
+    if (!primarySyllabusExam?.examId || !folders?.length || !chapters?.length) return 0;
+    const examFolderIds = new Set(
+      folders.filter((f) => f.exam_id === primarySyllabusExam.examId && isPublished(f)).map((f) => f.id)
+    );
+    const totalPublished = chapters.filter((c) => examFolderIds.has(c.folder_id) && isPublished(c)).length;
+    return Math.max(0, totalPublished - (Number(primarySyllabusExam.totalChapters) || 0));
+  }, [primarySyllabusExam, folders, chapters]);
 
   const [availableTests, setAvailableTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(Boolean(supabase));
@@ -358,7 +366,7 @@ export default function StudentHome() {
                   fill="none"
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[8px] font-black tabular-nums dark:text-amber-400 text-amber-600">
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-black tabular-nums dark:text-amber-400 text-amber-600">
                 {statsLoading ? '·' : profileError ? '0' : `${goalPercent}%`}
               </span>
             </div>
@@ -370,7 +378,7 @@ export default function StudentHome() {
                   {profileError ? '—' : todayQuestionsSolved} / {dailyTarget}
                 </div>
               )}
-              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mt-0.5">
                 {language === 'hi' ? 'आज का लक्ष्य' : 'Daily Goal'}
               </div>
             </div>
@@ -436,7 +444,7 @@ export default function StudentHome() {
               })()}
             </span>
           </div>
-          <span className="text-[10px] font-black text-amber-500 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 shrink-0">
+          <span className="text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20 shrink-0">
             +{streakData.nextMilestone.bonusCoins}{' '}{language === 'hi' ? 'कॉइन्स' : 'coins'}
           </span>
         </button>
@@ -585,7 +593,7 @@ export default function StudentHome() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 uppercase tracking-wider border border-amber-500/30">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 uppercase tracking-wider border border-amber-500/30">
                   {language === 'hi' ? 'दैनिक चुनौती' : 'Daily 5-Min Booster'}
                 </span>
               </div>
@@ -604,7 +612,7 @@ export default function StudentHome() {
                     : `5 Quick ${activeTrack} Practice Questions`;
                 })()}
               </h4>
-              <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium leading-relaxed">
+              <p className="text-xs dark:text-slate-400 text-slate-600 font-medium leading-relaxed">
                 {language === 'hi' ? 'कम समय में स्ट्रीक सुरक्षित करें और दिन का लक्ष्य आगे बढ़ाएं।' : 'Save your streak in just 5 mins and advance your daily goal.'}
               </p>
             </div>
@@ -655,13 +663,13 @@ export default function StudentHome() {
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
                   {primarySyllabusExam.attemptedChaptersCount > 0
                     ? (language === 'hi'
-                      ? `टेस्ट वाले ${primarySyllabusExam.totalChapters} में से ${primarySyllabusExam.doneCount} अध्याय पूर्ण`
-                      : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} chapters with tests done`)
+                      ? `${primarySyllabusExam.totalChapters} सक्रिय अध्यायों में से ${primarySyllabusExam.doneCount} पूर्ण${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} आगामी)` : ''}`
+                      : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} Active Chapters done${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} Upcoming)` : ''}`)
                     : (language === 'hi'
-                      ? `अभी कोई प्रयास नहीं — ${primarySyllabusExam.totalChapters} अध्याय तैयार हैं`
-                      : `No attempts yet — ${primarySyllabusExam.totalChapters} chapters ready`)}
+                      ? `अभी कोई प्रयास नहीं — ${primarySyllabusExam.totalChapters} सक्रिय अध्याय तैयार${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} आगामी)` : ''}`
+                      : `No attempts yet — ${primarySyllabusExam.totalChapters} Active Chapters${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} Upcoming)` : ''}`)}
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   {language === 'hi'
                     ? 'नियम: कमज़ोर = अंतिम <50% या 3+ गलतियाँ · पूर्ण = 70%+'
                     : 'Rule: Weak = latest <50% or 3+ mistakes · Done = 70%+'}

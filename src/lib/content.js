@@ -157,9 +157,78 @@ export function getExamCategory(exam) {
   return 'General Competitive';
 }
 
+const ROMAN_SUFFIX_MAP = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
+
+function extractRomanPartNumber(title) {
+  const m = String(title || '').match(/(?:Part\s+|[-–—]\s*)(I{1,3}|IV|V|VI)\b/i);
+  if (!m) return null;
+  return ROMAN_SUFFIX_MAP[m[1].toUpperCase()] ?? null;
+}
+
+/**
+ * Normalizes corrupted PDF-scraped NCERT folder, chapter, and test titles
+ * as a frontend safety fallback alongside the DB migration.
+ */
+export function normalizeCurriculumTitle(rawTitle, context = {}) {
+  let title = String(rawTitle || '').trim();
+  if (!title) return title;
+
+  // Fix common typos and Roman numeral casing (e.g. "Indla", "Part Iii" -> "Part III")
+  title = title
+    .replace(/\bIndla\b/g, 'India')
+    .replace(/\bIndia Constitution at Work\b/gi, 'Indian Constitution at Work')
+    .replace(/\bThemes In Indian History\b/g, 'Themes in Indian History')
+    .replace(/\b(Part\s+|[-–—]\s*)(I{1,3}|IV|V|VI)\b/gi, (_, prefix, roman) => `${prefix}${roman.toUpperCase()}`);
+
+  const slug = String(context.slug || '').toLowerCase();
+  const subject = String(context.subject || context.folderTitle || '').toLowerCase();
+  const order = Number(context.display_order ?? context.order_index ?? context.chapter_no);
+
+  // Class 12 History: Themes in Indian History-I corrupted chapter titles
+  if (/^Ch\s*3:\s*In the previous chapter/i.test(title) || (slug.includes('themes-in-indian-history-i') && order === 3 && /previous chapter/i.test(title))) {
+    return 'Ch 3: Kinship, Caste and Class';
+  }
+  if (/^Ch\s*4:\s*Fig\.\s*15\.2/i.test(title)) {
+    return subject.includes('science') || slug.includes('science')
+      ? 'Ch 4: Carbon and Its Compounds'
+      : 'Ch 4: Thinkers, Beliefs and Buildings';
+  }
+  if (/^Themes in Indian History$/i.test(title) || /^Ch\s*[24]:\s*Themes in Indian History$/i.test(title)) {
+    if (order === 2 || slug.includes('ch-2') || slug.includes('chapter-2')) return 'Ch 2: Kings, Farmers and Towns';
+    if (order === 4 || slug.includes('ch-4') || slug.includes('chapter-4')) return 'Ch 4: Thinkers, Beliefs and Buildings';
+  }
+
+  // Class 11 Political Science: Indian Constitution at Work corrupted/truncated titles
+  if (/^Ch\s*3:\s*Election And$/i.test(title)) {
+    return 'Ch 3: Election and Representation';
+  }
+  if (/^Indian Constitution at Work$/i.test(title) || /^Ch\s*[245]:\s*Indian Constitution at Work$/i.test(title)) {
+    if (order === 2 || slug.includes('ch-2') || slug.includes('chapter-2')) return 'Ch 2: Rights in the Indian Constitution';
+    if (order === 4 || slug.includes('ch-4') || slug.includes('chapter-4')) return 'Ch 4: Executive';
+    if (order === 5 || slug.includes('ch-5') || slug.includes('chapter-5')) return 'Ch 5: Legislature';
+  }
+
+  return title;
+}
+
 export function sortContentItems(items) {
   if (!Array.isArray(items)) return [];
   return [...items].sort((a, b) => {
+    const titleA = String(a?.title || '').trim();
+    const titleB = String(b?.title || '').trim();
+
+    // 0. If both items are parts of the same multi-part book (e.g. "Themes in Indian History-I / II / III"),
+    // always enforce Part I -> Part II -> Part III order regardless of stale display_order.
+    const baseA = titleA.replace(/(?:Part\s+|[-–—]\s*)(I{1,3}|IV|V|VI)\b/i, '').trim().toLowerCase();
+    const baseB = titleB.replace(/(?:Part\s+|[-–—]\s*)(I{1,3}|IV|V|VI)\b/i, '').trim().toLowerCase();
+    if (baseA && baseA === baseB) {
+      const partA = extractRomanPartNumber(titleA);
+      const partB = extractRomanPartNumber(titleB);
+      if (partA !== null && partB !== null && partA !== partB) {
+        return partA - partB;
+      }
+    }
+
     // 1. Sort by display_order if valid number
     const orderA = typeof a?.display_order === 'number' && !Number.isNaN(a.display_order)
       ? a.display_order
@@ -170,8 +239,6 @@ export function sortContentItems(items) {
     if (orderA !== orderB) return orderA - orderB;
 
     // 2. Natural numeric sort by title (e.g., "Class 6" before "Class 10", "Chapter 2" before "Chapter 10")
-    const titleA = String(a?.title || '').trim();
-    const titleB = String(b?.title || '').trim();
     return titleA.localeCompare(titleB, undefined, { numeric: true, sensitivity: 'base' });
   });
 }
@@ -281,5 +348,47 @@ export function sanitizeDocumentInputUrl(input) {
     return formatted.embedUrl;
   }
   return trimmed;
+}
+
+/**
+ * Splits practice questions into sets of `chunkSize` (default 10).
+ * If the final remainder has 1-3 questions and there is at least one prior set,
+ * merges those trailing questions into the previous set to avoid 1-question micro-sets.
+ */
+export function chunkPracticeQuestions(questions = [], chunkSize = 10) {
+  const list = Array.isArray(questions) ? questions : [];
+  if (list.length === 0) return [];
+  const size = Math.max(1, Number(chunkSize) || 10);
+  const chunks = [];
+  for (let i = 0; i < list.length; i += size) {
+    const end = Math.min(i + size, list.length);
+    chunks.push({
+      start: i,
+      end,
+      questions: list.slice(i, end)
+    });
+  }
+  if (chunks.length > 1) {
+    const last = chunks[chunks.length - 1];
+    if (last.questions.length <= 3) {
+      const prev = chunks[chunks.length - 2];
+      prev.end = last.end;
+      prev.questions = list.slice(prev.start, prev.end);
+      chunks.pop();
+    }
+  }
+  return chunks;
+}
+
+export function getPracticeSetChunkCount(totalQuestions, chunkSize = 10) {
+  const total = Math.max(0, Number(totalQuestions) || 0);
+  if (total === 0) return 0;
+  const size = Math.max(1, Number(chunkSize) || 10);
+  const count = Math.ceil(total / size);
+  const remainder = total % size;
+  if (count > 1 && remainder > 0 && remainder <= 3) {
+    return count - 1;
+  }
+  return count;
 }
 

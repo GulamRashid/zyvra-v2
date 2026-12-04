@@ -309,7 +309,7 @@ export default function SyllabusTracker() {
                   )}
 
                   {hasAttempts && (
-                    <div className="flex items-center gap-3 flex-wrap text-[11px] font-bold">
+                    <div className="flex items-center gap-3 flex-wrap text-xs font-bold">
                       <span className="text-emerald-600 dark:text-emerald-400">{activeExam.doneCount} {hi ? 'पूर्ण' : 'Done'}</span>
                       <span className="text-amber-600 dark:text-amber-400">{activeExam.inProgressCount} {hi ? 'जारी' : 'In Progress'}</span>
                       <span className="text-rose-600 dark:text-rose-400">{activeExam.weakCount} {hi ? 'कमज़ोर' : 'Weak'}</span>
@@ -332,7 +332,7 @@ export default function SyllabusTracker() {
             </div>
 
             {/* Clear Status Rule Explanation (Explains why high Best score can still be Weak) */}
-            <div className="pt-2.5 border-t dark:border-slate-800 border-slate-200/80 text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-start sm:items-center gap-1.5">
+            <div className="pt-2.5 border-t dark:border-slate-800 border-slate-200/80 text-xs text-slate-600 dark:text-slate-400 font-medium flex items-start sm:items-center gap-1.5">
               <AlertTriangle size={13} className="text-rose-500 shrink-0 mt-0.5 sm:mt-0" />
               <span>
                 {hi
@@ -490,7 +490,7 @@ export default function SyllabusTracker() {
                                 </div>
 
                                 {!ch.isComingSoon && (
-                                  <div className="flex items-center gap-3 flex-wrap text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  <div className="flex items-center gap-3 flex-wrap text-xs font-semibold text-slate-600 dark:text-slate-400">
                                     <span>
                                       {hi ? 'सर्वश्रेष्ठ (सभी टेस्ट):' : 'Best (all tests):'}{' '}
                                       <strong className="dark:text-slate-200 text-slate-800">

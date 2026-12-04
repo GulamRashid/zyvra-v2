@@ -713,7 +713,7 @@ export const LANDMARK_CASES = [
     name: 'Kesavananda Bharati v. State of Kerala',
     year: '1973',
     bench: '13-Judge Bench (Largest in SC history, 7:6 verdict)',
-    significance: 'Basic Structure Doctrine (मूल ढांचा सिद्धांत)',
+    significance: 'Basic Structure Doctrine',
     significance_hi: 'संविधान का मूल ढांचा सिद्धांत (Basic Structure Doctrine)',
     detail: 'Parliament has wide amending power under Article 368, but it cannot alter or destroy the "Basic Structure" of the Constitution.',
     detail_hi: 'संसद को अनुच्छेद 368 के तहत संविधान संशोधन की व्यापक शक्ति है, परंतु वह संविधान के "मूल ढांचे" को नष्ट या समाप्त नहीं कर सकती।'
@@ -731,8 +731,8 @@ export const LANDMARK_CASES = [
     name: 'Maneka Gandhi v. Union of India',
     year: '1978',
     bench: '7-Judge Bench',
-    significance: 'Procedure Established by Law ➔ Due Process of Law',
-    significance_hi: 'विधि द्वारा स्थापित प्रक्रिया ➔ विधि की सम्यक प्रक्रिया (Due Process)',
+    significance: 'Procedure Established by Law → Due Process of Law',
+    significance_hi: 'विधि द्वारा स्थापित प्रक्रिया → विधि की सम्यक प्रक्रिया (Due Process)',
     detail: 'Expanded Article 21; procedure depriving personal liberty must be "just, fair, and reasonable", not arbitrary.',
     detail_hi: 'अनुच्छेद 21 का दायरा व्यापक किया; व्यक्तिगत स्वतंत्रता छीनने वाली कोई भी कानूनी प्रक्रिया केवल औपचारिक नहीं बल्कि "न्यायोचित, निष्पक्ष और उचित" होनी चाहिए।'
   },

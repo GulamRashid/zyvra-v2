@@ -13,6 +13,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { prefetchLiveQuiz } from '../../lib/prefetchLiveQuiz';
 import { getAnsweredQuestionCount } from '../../lib/tests';
+import { getPracticeSetChunkCount, normalizeCurriculumTitle } from '../../lib/content';
 import { isPyqFolderOrTitle } from '../../lib/syllabusProgress';
 
 function stripParentheticalSegments(input) {
@@ -85,6 +86,7 @@ export default function TestHub() {
 
   const [tests, setTests] = useState([]);
   const [questionCounts, setQuestionCounts] = useState({});
+  const [chapterPracticeCounts, setChapterPracticeCounts] = useState({});
   const [userAttempts, setUserAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -229,7 +231,12 @@ export default function TestHub() {
         .order('created_at', { ascending: false });
       if (testError) throw testError;
 
-      setTests(testRows || []);
+      setTests(
+        (testRows || []).map((t) => ({
+          ...t,
+          title: normalizeCurriculumTitle(t.title, t)
+        }))
+      );
 
       // Students cannot read test_questions directly (it contains protected
       // question links). Ask the count-only RPC instead so a permission error
@@ -246,6 +253,22 @@ export default function TestHub() {
         setQuestionCounts(counts);
       } else {
         setQuestionCounts({});
+      }
+
+      // Fetch published practice question counts per chapter so Practice Sets & Chapter totals stay accurate
+      const { data: practiceRows, error: practiceError } = await supabase
+        .from('questions')
+        .select('chapter_id')
+        .eq('status', 'published')
+        .in('usage_scope', ['practice_only', 'both']);
+      if (!practiceError && Array.isArray(practiceRows)) {
+        const pCounts = {};
+        practiceRows.forEach((row) => {
+          if (row.chapter_id) {
+            pCounts[row.chapter_id] = (pCounts[row.chapter_id] || 0) + 1;
+          }
+        });
+        setChapterPracticeCounts(pCounts);
       }
 
       if (user) {
@@ -342,11 +365,15 @@ export default function TestHub() {
         : (exam?.title || '');
 
       const descendantIds = getDescendantIds(sf.id);
-      const subjectChapters = chapters.filter((c) => descendantIds.has(c.folder_id));
+      const subjectChapters = chapters
+        .filter((c) => descendantIds.has(c.folder_id))
+        .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
       const subjectTests = tests.filter((t) => subjectChapters.some((ch) => ch.id === t.chapter_id) || descendantIds.has(t.folder_id));
 
-      // Total questions in this subject folder
-      const qCount = subjectTests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0)
+      // Total questions in this subject folder (timed tests + practice questions)
+      const testQCount = subjectTests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0);
+      const practiceQCount = subjectChapters.reduce((sum, c) => sum + (chapterPracticeCounts[c.id] || 0), 0);
+      const qCount = (testQCount + practiceQCount)
         || subjectChapters.reduce((sum, c) => sum + (Number(c.question_count) || 0), 0);
 
       // Solved questions by user in this subject (unique questions per completed/best attempt capped by qCount)
@@ -376,13 +403,23 @@ export default function TestHub() {
         firstChapterId: subjectChapters[0]?.id || null
       };
     });
-  }, [folders, chapters, tests, questionCounts, userAttempts, selectedExamId, selectedClassId, folderById, examById]);
+  }, [folders, chapters, tests, questionCounts, chapterPracticeCounts, userAttempts, selectedExamId, selectedClassId, folderById, examById]);
 
   // Total Solved vs Total Questions Real Ratio
   const totalQuestionsSum = useMemo(() => {
-    return tests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0)
-      || chapters.reduce((sum, c) => sum + (Number(c.question_count) || 0), 0);
-  }, [tests, questionCounts, chapters]);
+    const testSum = tests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0);
+    const practiceSum = Object.values(chapterPracticeCounts).reduce((sum, cnt) => sum + cnt, 0);
+    return (testSum + practiceSum) || chapters.reduce((sum, c) => sum + (Number(c.question_count) || 0), 0);
+  }, [tests, questionCounts, chapterPracticeCounts, chapters]);
+
+  const totalPracticeSetsCount = useMemo(() => {
+    const testTableSets = tests.filter((t) => t.solution_mode !== 'after_submit').length;
+    const chapterSets = Object.values(chapterPracticeCounts).reduce(
+      (sum, cnt) => sum + getPracticeSetChunkCount(cnt, 10),
+      0
+    );
+    return testTableSets + chapterSets;
+  }, [tests, chapterPracticeCounts]);
 
   const totalQuestionsSolved = useMemo(() => {
     return userAttempts
@@ -676,7 +713,9 @@ export default function TestHub() {
                         </span>
                       </h3>
                       <p className="text-[11px] sm:text-xs dark:text-slate-400 text-slate-600 font-medium mt-0.5">
-                        {displaySubjects.length} {language === 'hi' ? 'विषय' : 'Subjects'} · {chapters.length} {language === 'hi' ? 'अध्याय' : 'Chapters'} · {tests.length} {language === 'hi' ? 'टेस्ट' : 'Tests'}
+                        {loading || catalogLoading
+                          ? (language === 'hi' ? 'लोड हो रहा है...' : 'Loading track details...')
+                          : `${displaySubjects.length} ${language === 'hi' ? 'विषय' : 'Subjects'} · ${chapters.length} ${language === 'hi' ? 'अध्याय' : 'Chapters'} · ${tests.length} ${language === 'hi' ? 'टेस्ट' : 'Tests'}`}
                       </p>
                     </div>
                   </div>
@@ -695,11 +734,13 @@ export default function TestHub() {
                   <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold mb-1">
                     <span className="dark:text-slate-300 text-slate-700">{language === 'hi' ? 'सिलेबस प्रगति' : 'Track Completion'}</span>
                     <span className="text-amber-500 dark:text-amber-400 font-bold">
-                      {totalQuestionsSum > 0
-                        ? (language === 'hi'
-                          ? `${totalQuestionsSolved} / ${totalQuestionsSum} हल (${aggregateProgressLabel})`
-                          : `${totalQuestionsSolved} / ${totalQuestionsSum} Solved (${aggregateProgressLabel})`)
-                        : (language === 'hi' ? `${totalQuestionsSolved} हल` : `${totalQuestionsSolved} Solved`)}
+                      {loading || catalogLoading
+                        ? '—'
+                        : totalQuestionsSum > 0
+                          ? (language === 'hi'
+                            ? `${totalQuestionsSolved} / ${totalQuestionsSum} हल (${aggregateProgressLabel})`
+                            : `${totalQuestionsSolved} / ${totalQuestionsSum} Solved (${aggregateProgressLabel})`)
+                          : (language === 'hi' ? `${totalQuestionsSolved} हल` : `${totalQuestionsSolved} Solved`)}
                     </span>
                   </div>
                   <div className="w-full h-1.5 dark:bg-slate-700/60 bg-slate-200 rounded-full overflow-hidden">
@@ -713,7 +754,7 @@ export default function TestHub() {
             )}
 
             {/* Subject Cards Grid (Strictly from Real DB Folders) */}
-            {catalogLoading ? (
+            {(catalogLoading || loading) ? (
               <LoadingSkeleton variant="cards" count={4} />
             ) : displaySubjects.length === 0 ? (
               <div className="p-8 text-center text-sm dark:text-slate-400 text-slate-500 dark:bg-[#1E293B] bg-white rounded-3xl border dark:border-slate-700/60 border-slate-200">
@@ -737,32 +778,32 @@ export default function TestHub() {
                     key={subject.id}
                     className={`p-3.5 sm:p-4.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 ${accentBorder} flex flex-col justify-between space-y-2.5 transition-colors hover:border-indigo-500 shadow-sm`}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xl sm:text-2xl">{subject.icon}</span>
-                        <div>
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                          <span className="text-lg sm:text-xl leading-none shrink-0">{subject.icon}</span>
                           {subject.badge && (
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 mb-1">
+                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
                               {subject.badge}
                             </span>
                           )}
-                          <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900">{String(subject.title || '').replace(/\bIndla\b/g, 'India')}</h4>
-                          <span className="text-[11px] sm:text-xs dark:text-slate-400 text-slate-500">
-                            {subject.questionsCount === 0
-                              ? (subject.chaptersCount > 0
-                                ? `${subject.chaptersCount} ${language === 'hi' ? 'अध्याय · जल्द उपलब्ध' : 'Chapters · Coming Soon'}`
-                                : (language === 'hi' ? 'जल्द उपलब्ध' : 'Coming Soon'))
-                              : `${subject.chaptersCount} ${language === 'hi' ? 'अध्याय' : 'Chapters'} · ${formatQuestions(subject.questionsCount, language)}`}
-                          </span>
                         </div>
+                        <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 leading-snug line-clamp-2">{String(subject.title || '').replace(/\bIndla\b/g, 'India')}</h4>
+                        <span className="text-xs dark:text-slate-400 text-slate-600 block mt-0.5">
+                          {subject.questionsCount === 0
+                            ? (subject.chaptersCount > 0
+                              ? `${subject.chaptersCount} ${language === 'hi' ? 'अध्याय · जल्द उपलब्ध' : 'Chapters · Coming Soon'}`
+                              : (language === 'hi' ? 'जल्द उपलब्ध' : 'Coming Soon'))
+                            : `${subject.chaptersCount} ${language === 'hi' ? 'अध्याय' : 'Chapters'} · ${formatQuestions(subject.questionsCount, language)}`}
+                        </span>
                       </div>
 
-                      {/* Play Action only when real questions exist */}
-                      {subject.questionsCount > 0 && (subject.firstTestId || subject.folderId) ? (
+                      {/* Open Subject Chapters Action only when real questions exist */}
+                      {subject.questionsCount > 0 && (subject.folderId || subject.firstChapterId) ? (
                         <Link
-                          to={subject.firstTestId ? `/quiz/${subject.firstTestId}` : `/folder/${subject.folderId}`}
+                          to={subject.folderId ? `/folder/${subject.folderId}` : `/chapter/${subject.firstChapterId}`}
                           className="w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
-                          title={language === 'hi' ? 'अभ्यास शुरू करें' : 'Start Practice'}
+                          title={language === 'hi' ? 'अध्याय सूची खोलें' : 'Browse Chapters'}
                         >
                           <Play size={14} fill="currentColor" className="ml-0.5 text-white" />
                         </Link>
@@ -833,7 +874,7 @@ export default function TestHub() {
               )}
             </div>
 
-            {catalogLoading ? (
+            {(catalogLoading || loading) ? (
               <LoadingSkeleton variant="cards" count={4} />
             ) : filteredChapters.length === 0 ? (
               <div className="p-8 text-center text-sm dark:text-slate-400 text-slate-500 dark:bg-[#1E293B] bg-white rounded-3xl border dark:border-slate-700/60 border-slate-200">
@@ -844,7 +885,10 @@ export default function TestHub() {
                 {paginatedChapters.map((chapter) => {
                   const hInfo = getChapterHierarchy(chapter);
                   const chTests = tests.filter((t) => t.chapter_id === chapter.id);
-                  const chQCount = chTests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0) || (Number(chapter.question_count) || 0);
+                  const chTestQCount = chTests.reduce((sum, t) => sum + (questionCounts[t.id] ?? (Number(t.question_count) || 0)), 0);
+                  const chPracticeQCount = chapterPracticeCounts[chapter.id] || 0;
+                  const chPracticeSets = getPracticeSetChunkCount(chPracticeQCount, 10);
+                  const chQCount = (chTestQCount + chPracticeQCount) || (Number(chapter.question_count) || 0);
                   const chDuration = chTests[0]?.duration_minutes || chapter.estimated_study_time_minutes || 30;
                   const chSolved = userAttempts
                     .filter((att) => chTests.some((t) => t.id === att.test_id))
@@ -884,6 +928,9 @@ export default function TestHub() {
                                 <span>• {formatQuestions(chQCount, language)}</span>
                                 {chTests.length > 0 && (
                                   <span>• {chTests.length} {language === 'hi' ? 'टेस्ट' : (chTests.length === 1 ? 'Test' : 'Tests')}</span>
+                                )}
+                                {chPracticeSets > 0 && (
+                                  <span>• {chPracticeSets} {language === 'hi' ? 'अभ्यास सेट' : (chPracticeSets === 1 ? 'Practice Set' : 'Practice Sets')}</span>
                                 )}
                               </>
                             ) : (
@@ -998,8 +1045,8 @@ export default function TestHub() {
                 </span>
                 <span className="text-[11px] dark:text-slate-400 text-slate-500">
                   {language === 'hi'
-                    ? `${tests.filter((t) => t.solution_mode === 'after_submit').length} समयबद्ध मास्टरी टेस्ट · ${tests.filter((t) => t.solution_mode !== 'after_submit').length} अभ्यास सेट`
-                    : `${tests.filter((t) => t.solution_mode === 'after_submit').length} Timed Mastery · ${tests.filter((t) => t.solution_mode !== 'after_submit').length} Practice Sets`}
+                    ? `${tests.filter((t) => t.solution_mode === 'after_submit').length} समयबद्ध मास्टरी टेस्ट · ${totalPracticeSetsCount} अभ्यास सेट`
+                    : `${tests.filter((t) => t.solution_mode === 'after_submit').length} Timed Mastery · ${totalPracticeSetsCount} Practice Sets`}
                 </span>
               </div>
             )}

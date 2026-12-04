@@ -277,7 +277,7 @@ export default function StudentLayout() {
       </aside>
 
       <div className="main-column">
-        <header className="topbar student-topbar">
+        <header className="topbar student-topbar bg-white/95 dark:bg-slate-950/95 backdrop-blur-md z-30">
           <div className="topbar-left flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               ref={menuButtonRef}
@@ -296,7 +296,7 @@ export default function StudentLayout() {
             </div>
           </div>
 
-          <div className="topbar-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="topbar-actions flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Mobile preferences stay in the drawer to keep the header uncluttered. */}
             <span className="student-header-preference"><LanguageToggle /></span>
 

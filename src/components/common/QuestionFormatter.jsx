@@ -1,8 +1,22 @@
 import React from 'react';
 import MathRenderer from './MathRenderer';
-import { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions } from '../../lib/question-parser';
+import {
+  formatQuestionPreview,
+  getLocalizedText,
+  normalizeQuestionTokens,
+  parseMatchingQuestion,
+  parseStatementQuestion,
+  stripEmbeddedOptions
+} from '../../lib/question-parser';
 
-export { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions };
+export {
+  formatQuestionPreview,
+  getLocalizedText,
+  normalizeQuestionTokens,
+  parseMatchingQuestion,
+  parseStatementQuestion,
+  stripEmbeddedOptions
+};
 
 /**
  * QuestionFormatter:
@@ -12,10 +26,12 @@ export { parseMatchingQuestion, parseStatementQuestion, stripEmbeddedOptions };
  */
 export default function QuestionFormatter({ text, language, className = '' }) {
   if (!text) return null;
-  const rawInput = stripEmbeddedOptions(typeof text === 'string' ? text : String(text || ''));
+  const rawInput = normalizeQuestionTokens(
+    stripEmbeddedOptions(typeof text === 'string' ? text : String(text || ''))
+  );
   // Ensure inline trailing questions after list items always start on a new line
   const rawText = rawInput.replace(
-    /([^\n\s])\s+((?:How many of the above|Which of the statements|Which of the above|Select the correct|Choose the correct|Find the correct|उपरोक्त में से|नीचे दिए गए)[^\n]*)/gi,
+    /([^\n\s])\s+((?:How many of the above|Which of the statements|Which of the above|Select the correct|Choose the correct|Find the correct|उपरोक्त में से|उपर्युक्त में से|नीचे दिए गए)[^\n]*)/gi,
     '$1\n\n$2'
   );
 
@@ -27,31 +43,43 @@ export default function QuestionFormatter({ text, language, className = '' }) {
       left: matchingData.col1Items[i] || '',
       right: matchingData.col2Items[i] || ''
     }));
+    const len1 = rows.reduce((sum, r) => sum + r.left.length, 0) / Math.max(1, rows.length);
+    const len2 = rows.reduce((sum, r) => sum + r.right.length, 0) / Math.max(1, rows.length);
+    const totalLen = Math.max(1, len1 + len2);
+    const col1Pct = Math.min(68, Math.max(32, Math.round((len1 / totalLen) * 100)));
+    const col2Pct = 100 - col1Pct;
 
     return (
       <div lang={language} className={`question-formatted-container text-slate-900 dark:text-slate-100 ${className}`.trim()}>
         {matchingData.preamble && (
-          <div className="question-preamble font-bold text-slate-900 dark:text-slate-100 mb-3 whitespace-pre-line leading-relaxed">
+          <div className="question-preamble font-bold text-[15px] sm:text-base text-slate-900 dark:text-slate-100 mb-2 leading-snug">
             <MathRenderer>{matchingData.preamble}</MathRenderer>
           </div>
         )}
 
-        <div className="matching-table-card my-3.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/80 dark:bg-slate-900/80 overflow-hidden shadow-xs">
-          <div className="grid grid-cols-2 bg-slate-200/70 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100">
-            <div className="px-3 sm:px-4 py-2 border-r border-slate-300 dark:border-slate-700">
+        <div className="matching-table-card w-full my-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/80 dark:bg-slate-900/80 overflow-hidden">
+          <div
+            className="grid bg-slate-200/70 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 font-bold text-[14px] sm:text-[15px] text-slate-900 dark:text-slate-100"
+            style={{ gridTemplateColumns: `${col1Pct}% ${col2Pct}%` }}
+          >
+            <div className="px-2.5 py-1.5 align-top border-r border-slate-300 dark:border-slate-700">
               <MathRenderer>{matchingData.col1Title}</MathRenderer>
             </div>
-            <div className="px-3 sm:px-4 py-2">
+            <div className="px-2.5 py-1.5 align-top">
               <MathRenderer>{matchingData.col2Title}</MathRenderer>
             </div>
           </div>
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
             {rows.map((row, idx) => (
-              <div key={idx} className="grid grid-cols-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 transition-colors">
-                <div className="px-3 sm:px-4 py-2.5 font-medium border-r border-slate-200 dark:border-slate-800 leading-relaxed text-slate-900 dark:text-slate-100">
+              <div
+                key={idx}
+                className="grid text-[14px] sm:text-[15px] text-slate-900 dark:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 transition-colors"
+                style={{ gridTemplateColumns: `${col1Pct}% ${col2Pct}%` }}
+              >
+                <div className="px-2.5 py-1.5 align-top font-medium border-r border-slate-200 dark:border-slate-800 leading-snug text-slate-900 dark:text-slate-100 break-words">
                   <MathRenderer>{row.left}</MathRenderer>
                 </div>
-                <div className="px-3 sm:px-4 py-2.5 font-medium leading-relaxed text-slate-900 dark:text-slate-100">
+                <div className="px-2.5 py-1.5 align-top font-medium leading-snug text-slate-900 dark:text-slate-100 break-words">
                   <MathRenderer>{row.right}</MathRenderer>
                 </div>
               </div>
@@ -60,7 +88,7 @@ export default function QuestionFormatter({ text, language, className = '' }) {
         </div>
 
         {matchingData.postamble && (
-          <div className="question-postamble font-semibold text-slate-900 dark:text-slate-100 mt-3 whitespace-pre-line leading-relaxed">
+          <div className="question-postamble font-semibold text-[15px] sm:text-base text-slate-900 dark:text-slate-100 mt-2 whitespace-pre-line leading-snug">
             <MathRenderer>{matchingData.postamble}</MathRenderer>
           </div>
         )}
@@ -74,18 +102,18 @@ export default function QuestionFormatter({ text, language, className = '' }) {
     return (
       <div lang={language} className={`question-formatted-container text-slate-900 dark:text-slate-100 ${className}`.trim()}>
         {statementData.preamble && (
-          <div className="question-preamble font-bold text-slate-900 dark:text-slate-100 mb-2.5 whitespace-pre-line leading-relaxed">
+          <div className="question-preamble font-bold text-[15px] sm:text-base text-slate-900 dark:text-slate-100 mb-2 whitespace-pre-line leading-snug">
             <MathRenderer>{statementData.preamble}</MathRenderer>
           </div>
         )}
 
-        <div className="statement-list flex flex-col gap-2 my-2.5 pl-1 sm:pl-2">
+        <div className="statement-list flex flex-col gap-1.5 my-2 pl-0.5 sm:pl-1">
           {statementData.statements.map((stmt, idx) => (
-            <div key={idx} className="statement-line-item flex items-start gap-2.5">
-              <span className="statement-badge inline-flex items-center justify-center font-bold text-xs sm:text-sm px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-950 dark:text-amber-300 border border-amber-400/30 flex-shrink-0 mt-0.5 shadow-xs">
+            <div key={idx} className="statement-line-item flex items-start gap-2">
+              <span className="statement-badge inline-flex items-center justify-center font-bold text-xs sm:text-sm px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-950 dark:text-amber-300 border border-amber-400/30 flex-shrink-0 mt-0.5">
                 {stmt.badge}
               </span>
-              <span className="statement-content text-slate-900 dark:text-slate-100 text-sm sm:text-base font-medium leading-relaxed">
+              <span className="statement-content text-slate-900 dark:text-slate-100 text-[15px] sm:text-base font-medium leading-snug">
                 <MathRenderer>{stmt.text}</MathRenderer>
               </span>
             </div>
@@ -93,7 +121,7 @@ export default function QuestionFormatter({ text, language, className = '' }) {
         </div>
 
         {statementData.postamble && (
-          <div className="question-postamble font-semibold text-slate-900 dark:text-slate-100 mt-2.5 whitespace-pre-line leading-relaxed">
+          <div className="question-postamble font-semibold text-[15px] sm:text-base text-slate-900 dark:text-slate-100 mt-2 whitespace-pre-line leading-snug">
             <MathRenderer>{statementData.postamble}</MathRenderer>
           </div>
         )}
@@ -105,11 +133,11 @@ export default function QuestionFormatter({ text, language, className = '' }) {
   const lines = rawText.split('\n');
 
   return (
-    <div lang={language} className={`question-formatted-container text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed ${className}`.trim()}>
+    <div lang={language} className={`question-formatted-container text-slate-900 dark:text-slate-100 text-[15px] sm:text-base whitespace-pre-line leading-snug ${className}`.trim()}>
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
-          return <div key={idx} className="h-2" />;
+          return <div key={idx} className="h-1.5" />;
         }
 
         const match = trimmed.match(/^((?:\([0-9ivxlcdmIVXLCDM]+\)|[0-9]{1,2}\.|\([A-Za-z]\))) +(\S.*)$/);
@@ -117,11 +145,11 @@ export default function QuestionFormatter({ text, language, className = '' }) {
           const badge = match[1].trim();
           const statementContent = match[2].trim();
           return (
-            <div key={idx} className="statement-line-item flex items-start gap-2.5 my-1.5 pl-1.5 sm:pl-3">
-              <span className="statement-badge inline-flex items-center justify-center font-bold text-xs sm:text-sm px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-950 dark:text-amber-300 border border-amber-400/30 flex-shrink-0 mt-0.5 shadow-xs">
+            <div key={idx} className="statement-line-item flex items-start gap-2 my-1 pl-0.5 sm:pl-1">
+              <span className="statement-badge inline-flex items-center justify-center font-bold text-xs sm:text-sm px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-950 dark:text-amber-300 border border-amber-400/30 flex-shrink-0 mt-0.5">
                 {badge}
               </span>
-              <span className="statement-content text-slate-900 dark:text-slate-100 text-sm sm:text-base font-medium leading-relaxed">
+              <span className="statement-content text-slate-900 dark:text-slate-100 text-[15px] sm:text-base font-medium leading-snug">
                 <MathRenderer>{statementContent}</MathRenderer>
               </span>
             </div>
@@ -129,7 +157,7 @@ export default function QuestionFormatter({ text, language, className = '' }) {
         }
 
         return (
-          <div key={idx} className="my-1 leading-relaxed text-slate-900 dark:text-slate-100">
+          <div key={idx} className="my-1 leading-snug text-slate-900 dark:text-slate-100">
             <MathRenderer>{line}</MathRenderer>
           </div>
         );

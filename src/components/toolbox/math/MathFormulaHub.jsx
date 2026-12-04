@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 import { loadKatex } from '../../../lib/loadKatex';
+import 'katex/dist/katex.min.css';
 
 const groups = [
   {
@@ -89,7 +91,12 @@ export default function MathFormulaHub() {
 
   return <div className="formula-hub">
     {groups.map((group) => <details className="toolbox-section mini-tool formula-hub-group" key={group.key}>
-      <summary><h3>{t(group.key)}</h3></summary>
+      <summary>
+        <h3>
+          <span>{t(group.key)}</span>
+          <ChevronDown size={18} className="formula-chevron" aria-hidden="true" />
+        </h3>
+      </summary>
       <div className="toolbox-formula-grid">
         {group.formulas.map(([name, formula]) => <article className="toolbox-formula-card" key={name}>
           <strong>{t(name)}</strong><MathMarkup formula={formula} katex={katex} />

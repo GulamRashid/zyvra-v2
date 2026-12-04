@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -289,12 +289,12 @@ body.light .quiz-option.selected .quiz-option-letter {
 }
 
 /* Headings and primary titles */
-body.light h1.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *),
-body.light h2.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *),
-body.light h3.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *),
-body.light h4.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *),
-body.light strong.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *),
-body.light .text-white:not(button):not(.button):not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not([class*="bg-emerald-5"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-7"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-amber"]):not([class*="bg-yellow"]):not([class*="bg-blue"]):not([class*="bg-indigo"]):not([class*="bg-black"]):not([class*="badge"]):not(.mockup-phone-frame *) {
+body.light h1.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *),
+body.light h2.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *),
+body.light h3.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *),
+body.light h4.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *),
+body.light strong.text-white:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *),
+body.light .text-white:not(button):not(.button):not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.preserve-white-text *):not([class*="bg-emerald-5"]):not([class*="bg-emerald-6"]):not([class*="bg-emerald-7"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-amber"]):not([class*="bg-yellow"]):not([class*="bg-blue"]):not([class*="bg-indigo"]):not([class*="bg-black"]):not([class*="badge"]):not(.mockup-phone-frame *) {
   color: #0F172A !important;
 }
 
@@ -1436,7 +1436,10 @@ body.light .folder-item-footer { border-top-color: rgba(0, 0, 0, .05); }
 .fraction-result .katex { max-width: 100%; }
 .formula-hub { display: grid; min-width: 0; gap: 15px; }
 .formula-hub > .toolbox-section > h3 { margin: 0; color: var(--text); font: 700 16px Manrope, sans-serif; }
-.formula-hub-math { display: block; max-width: 100%; overflow-x: auto; color: var(--accent); font-size: 16px; white-space: nowrap; }
+.formula-hub-math { display: block; max-width: 100%; overflow-x: auto; color: var(--text); font-size: 16px; white-space: nowrap; }
+.formula-hub-math .katex, .formula-hub-math .katex * { color: inherit; }
+.trig-table .formula-hub-math { display: inline-block; overflow: visible; font-size: 14px; }
+.trig-table th, .trig-table td { white-space: nowrap; padding: 8px 12px; overflow: visible; }
 .calculator-key.selected { border-color: var(--gold); background: var(--gold); color: #0F172A; font-weight: 700; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); }
 .calculator-advanced-toggle { display: inline-flex; min-height: 42px; align-items: center; justify-self: start; gap: 7px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--muted); font-weight: 650; cursor: pointer; }
 .calculator-advanced-toggle.active { border-color: rgba(228, 184, 95, .35); color: var(--gold); }
@@ -1567,9 +1570,9 @@ body.light .folder-item-footer { border-top-color: rgba(0, 0, 0, .05); }
 .dice-opposite-output > small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .formula-hub-group > summary { cursor: pointer; list-style: none; }
 .formula-hub-group > summary::-webkit-details-marker { display: none; }
-.formula-hub-group > summary h3 { display: flex; align-items: center; justify-content: space-between; }
-.formula-hub-group > summary h3::after { content: '⌄'; color: var(--muted); font-size: 18px; }
-.formula-hub-group:not([open]) > summary h3::after { content: '›'; }
+.formula-hub-group > summary h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.formula-hub-group > summary .formula-chevron { transition: transform 0.2s ease; color: var(--muted); flex-shrink: 0; }
+.formula-hub-group[open] > summary .formula-chevron { transform: rotate(180deg); }
 .pomodoro-duration-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 10px; grid-column: 1 / -1; }
 .pomodoro-duration-form .button { min-height: 42px; }
 .daily-target-add { display: flex; min-width: 0; gap: 9px; }
@@ -2790,7 +2793,7 @@ body.light .quiz-header-progress-track {
 .quiz-question-panel { min-height: 500px; padding: clamp(24px, 4vw, 40px); border: 1px solid rgba(16, 185, 129, .15); border-radius: 24px; background: var(--panel); overflow-x: clip; }
 .quiz-question-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
 .quiz-question-meta > span:first-child { color: var(--accent); }
-.quiz-question-text { margin: 20px 0 10px; font-family: Manrope, sans-serif; }
+.quiz-question-text { margin: 20px 0 10px; font-family: Manrope, "Noto Sans Devanagari", system-ui, sans-serif; }
 .quiz-question-hindi { margin: 0 0 19px; color: var(--muted); font-size: 15px; line-height: 1.7; }
 .quiz-options { display: grid; gap: 11px; margin: 20px 0; }
 .quiz-option { display: flex; min-height: 56px; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; cursor: pointer; transition: .15s; }
@@ -4367,7 +4370,7 @@ body.light .admin-orders-page .data-table {
     gap: 8px;
   }
   .practice-runner-body {
-    padding: 14px;
+    padding: 14px 14px 104px;
   }
   .practice-runner-footer {
     padding: 10px 14px;
@@ -4559,9 +4562,11 @@ body.dark .practice-question-text {
 body.light .practice-runner-modal {
   background: #ffffff;
 }
-body.light .practice-runner-header,
+body.light .practice-runner-header {
+  background: rgba(248, 250, 252, 0.96);
+}
 body.light .practice-runner-footer {
-  background: #f8fafc;
+  background: rgba(255, 255, 255, 0.96);
 }
 body.light .practice-explanation-card {
   background: #f8fafc;

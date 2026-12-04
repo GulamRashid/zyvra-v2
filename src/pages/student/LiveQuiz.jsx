@@ -29,7 +29,8 @@ import {
   WifiOff,
   X
 } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { getLocalizedText } from '../../lib/question-parser';
+import ThemeToggle from '../../components/common/ThemeToggle';
 import { useAuth } from '../../context/AuthContext';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import MathRenderer from '../../components/common/MathRenderer';
@@ -78,7 +79,7 @@ const SUBMIT_MODAL_STRINGS = {
     answered: 'Answered',
     ansAndMarked: 'Ans & Marked',
     ansAndMarkedNote: 'Evaluated for score',
-    markedReview: 'Marked Review',
+    markedReview: 'Marked for Review',
     notAnswered: 'Not Answered',
     notVisited: 'Not Visited',
     total: 'Total Questions',
@@ -206,9 +207,17 @@ function formatInline(str) {
 }
 
 function FormattedInstructions({ text }) {
-  if (!text || !text.trim()) {
+  const normalized = (text || '').trim();
+  const isInternalPlaceholder =
+    !normalized ||
+    /automated\s+zero-error\s+test\s+set/i.test(normalized);
+
+  if (isInternalPlaceholder) {
     return (
       <div className="instructions-default-body">
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-3">
+          Chapter-wise timed mock test based on official exam pattern and negative marking rules.
+        </p>
         <h4 className="instructions-h4">General Instructions</h4>
         <ul className="instructions-list">
           <li>The countdown timer at the top indicates the remaining time available for completing the exam.</li>
@@ -345,6 +354,7 @@ function PaletteLegend({ compact = false, stats = null, language = 'en' }) {
 
 function LiveQuizSyncBanners({ showOnlineToast, isOnline, progressSyncBanner, language }) {
   const strings = language === 'hi' ? SUBMIT_MODAL_STRINGS.hi : SUBMIT_MODAL_STRINGS.en;
+  const isActuallyOffline = !isOnline && typeof navigator !== 'undefined' && navigator.onLine === false;
   return (
     <>
       {showOnlineToast && (
@@ -353,7 +363,7 @@ function LiveQuizSyncBanners({ showOnlineToast, isOnline, progressSyncBanner, la
           <span>{strings.onlineToast}</span>
         </div>
       )}
-      {!isOnline && (
+      {isActuallyOffline && (
         <div className="bg-amber-500 text-black px-4 py-2 text-xs font-bold text-center flex items-center justify-center gap-2 shadow-sm">
           <WifiOff size={15} />
           <span>{strings.offlineBanner}</span>
@@ -2157,9 +2167,7 @@ export default function LiveQuiz() {
 
   // When language === 'en', strictly pick English text
   // When language === 'hi', pick Hindi (or translation or fallback to English)
-  const displayedQuestionText = language === 'hi'
-    ? (questionHindi || questionEnglish)
-    : (questionEnglish || questionHindi);
+  const displayedQuestionText = getLocalizedText(questionEnglish, questionHindi, language);
 
   const optionEntries = useMemo(() => {
     let raw = question?.options;
@@ -2722,7 +2730,10 @@ export default function LiveQuiz() {
         <div className="instructions-container">
           <div className="instructions-hero">
             <div className="instructions-hero-title">
-              <div className="eyebrow">COMPUTER BASED TEST (CBT)</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="eyebrow">COMPUTER BASED TEST (CBT)</div>
+                <ThemeToggle />
+              </div>
               <h1>{test?.title}</h1>
               <div className="flex flex-wrap gap-2 items-center mt-1">
                 <span className="pattern-pill text-xs">{getPatternLabel(test?.pattern)}</span>
@@ -2786,7 +2797,9 @@ export default function LiveQuiz() {
             })()}
           </div>
 
-          {Number(test?.mandatory_option_e_penalty) > 0 && (
+          {Number(test?.mandatory_option_e_penalty) > 0 &&
+            (String(test?.pattern || '').toLowerCase().includes('bpsc') ||
+              String(test?.pattern || '').includes('5')) && (
             <div className="bpsc-notice-banner">
               <AlertTriangle size={18} className="text-gold flex-shrink-0" />
               <div>
@@ -3086,7 +3099,7 @@ export default function LiveQuiz() {
       onPaste={(event) => event.preventDefault()}
     >
       {toast && (
-        <div className="fixed right-4 top-4 z-[120] rounded-xl border border-indigo-400/30 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-lg dark:bg-[#1E293B] dark:text-slate-100" role="status" aria-live="polite">
+        <div className="fixed left-1/2 -translate-x-1/2 top-16 z-[120] max-w-[90vw] rounded-xl border border-indigo-400/30 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-lg dark:bg-[#1E293B] dark:text-slate-100" role="status" aria-live="polite">
           {toast}
         </div>
       )}
@@ -3273,7 +3286,7 @@ export default function LiveQuiz() {
                 confirm();
               }}
             >
-              <CheckCircle2 size={16} /> Submit test
+              <CheckCircle2 size={16} /> Submit Test
             </button>
             <button
               type="button"
@@ -3373,9 +3386,9 @@ export default function LiveQuiz() {
 
                 let badgeClasses = 'dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 dark:text-slate-400 text-slate-500';
                 if (hasAnswer && isMarked) {
-                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold relative';
+                  badgeClasses = 'bg-purple-600 border border-purple-500 text-white font-bold relative';
                 } else if (isMarked) {
-                  badgeClasses = 'bg-amber-500 border border-amber-400 text-slate-950 font-bold';
+                  badgeClasses = 'bg-purple-600 border border-purple-500 text-white font-bold';
                 } else if (isWrongImmediate) {
                   badgeClasses = 'bg-rose-600 border border-rose-500 text-white font-black shadow-sm';
                 } else if (hasAnswer) {
@@ -3965,7 +3978,7 @@ export default function LiveQuiz() {
             <button
               type="button"
               onClick={markForReviewAndNext}
-              disabled={bookmarkSaving || submitting || pausing}
+              disabled={bookmarkSaving || submitting || pausing || currentIndex >= questions.length - 1}
               className="flex items-center justify-center gap-1.5 p-2.5 rounded-xl text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 hover:bg-amber-200 dark:hover:bg-amber-950/60 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold disabled:opacity-50"
             >
               <Bookmark size={15} />
@@ -4038,7 +4051,7 @@ export default function LiveQuiz() {
           )}
 
           {/* Quick Palette Filter Tabs */}
-          <div className="quiz-palette-filter-bar grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
+          <div className="quiz-palette-filter-bar flex flex-wrap gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
             <button
               type="button"
               onClick={() => setPaletteFilter('all')}
@@ -4170,7 +4183,7 @@ export default function LiveQuiz() {
           <div className="palette-footer">
             <span>{questions.length - attemptedCount}{' '}{language === 'hi' ? 'बिना उत्तर' : 'unanswered'}</span>
             <button type="button" className="button button-primary" onClick={confirm}>
-              {language === 'hi' ? 'टेस्ट सबमिट करें' : 'Submit test'}
+              {language === 'hi' ? 'टेस्ट सबमिट करें' : 'Submit Test'}
             </button>
           </div>
         </aside>
