@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Grid,
   HelpCircle,
   Lock,
   Moon,
@@ -185,14 +184,6 @@ export default function QuestionPracticeModal({
     }
   }, [paletteOpen, onClose]);
 
-  const { swipeHandlers: practiceSwipeHandlers } = useSwipeGesture({
-    targetRef: practiceCardRef,
-    canSwipeLeft: currentIndex < safeQuestions.length - 1,
-    canSwipeRight: currentIndex > 0,
-    onSwipeLeft: () => goToQuestion(currentIndex + 1),
-    onSwipeRight: () => goToQuestion(currentIndex - 1)
-  });
-
   useModalBack(true, handleModalBack, 'question-practice');
 
   const safeQuestions = useMemo(() => {
@@ -208,6 +199,14 @@ export default function QuestionPracticeModal({
       return sanitized;
     });
   }, [questions]);
+
+  const { swipeHandlers: practiceSwipeHandlers } = useSwipeGesture({
+    targetRef: practiceCardRef,
+    canSwipeLeft: currentIndex < safeQuestions.length - 1,
+    canSwipeRight: currentIndex > 0,
+    onSwipeLeft: () => goToQuestion(currentIndex + 1),
+    onSwipeRight: () => goToQuestion(currentIndex - 1)
+  });
 
   const [extraAnswerMap, setExtraAnswerMap] = useState({});
   const currentQ = safeQuestions[currentIndex] || null;
