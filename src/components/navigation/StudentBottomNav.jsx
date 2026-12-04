@@ -54,7 +54,7 @@ export default function StudentBottomNav() {
       className="student-bottom-nav fixed bottom-0 left-0 right-0 z-40 md:hidden dark:bg-[#0B1120]/90 bg-white/90 backdrop-blur-xl border-t dark:border-slate-800/80 border-slate-200/80 transition-colors duration-200 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_25px_rgba(0,0,0,0.5)]"
       aria-label="Student Mobile Navigation"
     >
-      <div className="max-w-md mx-auto px-2 py-1 grid grid-cols-5 gap-1">
+      <div className="max-w-md mx-auto px-2 py-1 grid grid-cols-4 gap-1">
         {navItems.map((item) => {
           const active = isItemActive(item);
           const Icon = item.Icon;

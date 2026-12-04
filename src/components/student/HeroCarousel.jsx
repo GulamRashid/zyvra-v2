@@ -194,18 +194,7 @@ export default function HeroCarousel() {
             </div>
           </div>
         </>
-      ) : (
-        /* 3. MODE B: PURE ARTWORK + BUTTON ONLY (Unobstructed full graphic) */
-        <>
-          {/* Compact top-right CTA so baked-in bottom artwork & text stay completely unobstructed */}
-          <div className="absolute top-2.5 right-3 sm:top-3.5 sm:right-4 z-10 pointer-events-none">
-            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600/90 group-hover:bg-indigo-500 text-white font-bold text-xs shadow-lg backdrop-blur-xs transition-colors border border-white/15">
-              <span>{activeBanner.cta_text || 'Explore Now'}</span>
-              <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-            </span>
-          </div>
-        </>
-      )}
+      ) : null}
 
       {/* Desktop Prev / Next Navigation Arrows */}
       {totalSlides > 1 && (

@@ -6,6 +6,7 @@ import ContentIcon from '../../components/common/ContentIcon';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import useSwipeGesture from '../../hooks/useSwipeGesture';
+import { normalizeAccessResult } from '../../lib/commerce';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -86,7 +87,7 @@ export default function ExploreExams() {
               .eq('user_id', user.id)
           ]);
           if (active) {
-            setHasFullPass(Boolean(accessData));
+            setHasFullPass(normalizeAccessResult(accessData));
             const nowMs = Date.now();
             setUserGrants(
               (grantRows || []).filter((g) => !g.expires_at || Date.parse(g.expires_at) > nowMs)
@@ -104,24 +105,25 @@ export default function ExploreExams() {
     return () => { active = false; };
   }, [supabase, user?.id]);
 
-  // Determine which exams the user has purchased / unlocked
+  // Determine which published exams the user has purchased / unlocked
   const myExamIds = useMemo(() => {
     const publishedExams = exams.filter(isPublished);
+    const publishedIdSet = new Set(publishedExams.map((e) => e.id));
     if (hasFullPass) {
-      return new Set(publishedExams.map((e) => e.id));
+      return publishedIdSet;
     }
     const ids = new Set();
     const folderById = new Map(folders.map((f) => [f.id, f]));
     userGrants.forEach((g) => {
-      if (g.item_type === 'exam' && g.item_id) {
+      if (g.item_type === 'exam' && g.item_id && publishedIdSet.has(g.item_id)) {
         ids.add(g.item_id);
       } else if (g.item_type === 'folder' && g.item_id) {
         const f = folderById.get(g.item_id);
-        if (f?.exam_id) ids.add(f.exam_id);
+        if (f?.exam_id && publishedIdSet.has(f.exam_id)) ids.add(f.exam_id);
       } else if (g.item_type === 'chapter' && g.item_id) {
         const ch = chapters.find((c) => c.id === g.item_id);
         const f = ch ? folderById.get(ch.folder_id) : null;
-        if (f?.exam_id) ids.add(f.exam_id);
+        if (f?.exam_id && publishedIdSet.has(f.exam_id)) ids.add(f.exam_id);
       } else if (g.item_type === 'full_pass') {
         publishedExams.forEach((e) => ids.add(e.id));
       }
@@ -149,13 +151,16 @@ export default function ExploreExams() {
     onSwipeRight: () => setActiveHubTab('my')
   });
 
-  // Dynamically derive categories and counts using standard exam taxonomy
+  // Dynamically derive categories and counts for the active tab
   const categories = useMemo(() => {
     const published = exams.filter(isPublished);
+    const scoped = hasPurchasedExams && effectiveTab === 'my'
+      ? published.filter((exam) => myExamIds.has(exam.id))
+      : published;
     const catMap = new Map();
-    catMap.set('All', published.length);
+    catMap.set('All', scoped.length);
 
-    published.forEach((exam) => {
+    scoped.forEach((exam) => {
       const cat = getExamCategory(exam);
       catMap.set(cat, (catMap.get(cat) || 0) + 1);
     });
@@ -164,7 +169,7 @@ export default function ExploreExams() {
       name,
       count
     }));
-  }, [exams]);
+  }, [exams, hasPurchasedExams, effectiveTab, myExamIds]);
 
   const visibleExams = useMemo(() => {
     const filtered = exams.filter((exam) => {

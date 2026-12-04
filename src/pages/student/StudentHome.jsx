@@ -474,9 +474,9 @@ export default function StudentHome() {
       {/* 3. PRIMARY 4-PILLAR STUDY GATEWAYS (MINIMALIST & SPACIOUS) */}
       {/* ======================================================== */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-        {/* 1. My Courses */}
+        {/* 1. Practice Sets */}
         <Link
-          to="/purchases"
+          to="/tests?tab=chapters"
           className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
         >
           <div className="flex items-center justify-between">
@@ -487,10 +487,10 @@ export default function StudentHome() {
           </div>
           <div>
             <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
-              {language === 'hi' ? 'मेरे कोर्सेज' : 'My Courses'}
+              {language === 'hi' ? 'अध्याय अभ्यास' : 'Practice Sets'}
             </h4>
             <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-              {language === 'hi' ? 'खरीदे गए विषय व पास' : 'Enrolled & unlocked'}
+              {language === 'hi' ? 'विषयवार प्रश्न अभ्यास' : 'Chapter-wise practice'}
             </p>
           </div>
         </Link>
