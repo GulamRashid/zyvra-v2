@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, Landmark, Scale, ScrollText, Search, Sparkles } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
+import useSwipeGesture from '../../../hooks/useSwipeGesture';
 import {
   CONSTITUTION_SCHEDULES,
   LANDMARK_CASES,
@@ -45,9 +46,24 @@ export default function ConstitutionArticles() {
   }, [normalizedQuery]);
 
   const isHindi = language === 'hi';
+  const constitutionTabs = ['articles', 'amendments', 'cases', 'schedules'];
+  const constitutionTabIdx = constitutionTabs.indexOf(activeTab);
+  const { swipeHandlers: constitutionSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    canSwipeLeft: constitutionTabIdx >= 0 && constitutionTabIdx < constitutionTabs.length - 1,
+    canSwipeRight: constitutionTabIdx > 0,
+    onSwipeLeft: () => {
+      setActiveTab(constitutionTabs[constitutionTabIdx + 1]);
+      setSearchQuery('');
+    },
+    onSwipeRight: () => {
+      setActiveTab(constitutionTabs[constitutionTabIdx - 1]);
+      setSearchQuery('');
+    }
+  });
 
   return (
-    <section className="toolbox-section mini-tool space-y-4">
+    <section className="toolbox-section mini-tool space-y-4" {...constitutionSwipeHandlers}>
       {/* Header */}
       <div className="section-heading flex items-start justify-between gap-2">
         <div>

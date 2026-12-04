@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Plus, RotateCcw, Shuffle, Sparkles, Zap } from 'lucide-react';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 import useStudentToolboxData from '../../../hooks/useStudentToolboxData';
+import useSwipeGesture from '../../../hooks/useSwipeGesture';
 import { FLASHCARD_STARTER_DECKS } from '../../../data/flashcardStarterDecks';
 import { FREE_FLASHCARDS_LIMIT, PRO_FLASHCARDS_LIMIT } from '../../../lib/studentToolbox';
 
@@ -28,6 +29,7 @@ export default function Flashcards({ isPremium = false, onUnlock = null }) {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [masteryMap, setMasteryMap] = useState(readMasteryMap);
   const [shuffledOrder, setShuffledOrder] = useState(null);
+  const cardStageRef = useRef(null);
 
   const maxLimit = isPremium ? PRO_FLASHCARDS_LIMIT : FREE_FLASHCARDS_LIMIT;
   const isLimitReached = cards.length >= maxLimit;
@@ -111,6 +113,14 @@ export default function Flashcards({ isPremium = false, onUnlock = null }) {
     setActiveIndex((current) => (current + step + activeDeckCards.length) % activeDeckCards.length);
     setRevealed(false);
   };
+
+  const { swipeHandlers: cardSwipeHandlers } = useSwipeGesture({
+    targetRef: cardStageRef,
+    canSwipeLeft: activeDeckCards.length > 1,
+    canSwipeRight: activeDeckCards.length > 1,
+    onSwipeLeft: () => move(1),
+    onSwipeRight: () => move(-1)
+  });
 
   return (
     <section className="toolbox-section mini-tool space-y-4">
@@ -247,10 +257,11 @@ export default function Flashcards({ isPremium = false, onUnlock = null }) {
         </div>
       )}
 
-      {/* Card Presentation */}
+      {/* Card Presentation (supports smooth horizontal swipe) */}
       {activeCard ? (
-        <div className="grid gap-3">
+        <div className="grid gap-3" {...cardSwipeHandlers}>
           <button
+            ref={cardStageRef}
             type="button"
             onClick={() => setRevealed((current) => !current)}
             aria-label={t('tbFlashcardReveal')}

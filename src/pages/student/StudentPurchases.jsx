@@ -3,7 +3,7 @@ import {
   GraduationCap, ShoppingBag, CheckCircle2, ArrowRight, ArrowLeft, RefreshCw, AlertCircle, Coins, Crown, Home, Wrench, Folder, FolderOpen,
   BookOpen, Search, FileText, ChevronRight, Play, ExternalLink
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentCatalog from '../../hooks/useContentCatalog';
@@ -14,13 +14,23 @@ import { getExamCategory, isPublished, sortContentItems } from '../../lib/conten
 
 export default function StudentPurchases() {
   const { user, supabase, accountAccess } = useAuth();
+  const location = useLocation();
   const { language } = useThemeLanguage();
   const { exams, folders, chapters, loading: catalogLoading } = useContentCatalog();
 
   const [grants, setGrants] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('courses'); // 'courses' | 'orders'
+  const [activeTab, setActiveTab] = useState(() => (
+    new URLSearchParams(location.search).get('tab') === 'orders' ? 'orders' : 'courses'
+  )); // 'courses' | 'orders'
+
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get('tab');
+    if (requested === 'orders' || requested === 'courses') {
+      setActiveTab(requested);
+    }
+  }, [location.search]);
   const [showAllOrders, setShowAllOrders] = useState(false);
   const [error, setError] = useState('');
 

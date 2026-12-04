@@ -1,11 +1,10 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Compass, GraduationCap, Home, User, Wrench } from 'lucide-react';
+import { Compass, Home, User, Wrench } from 'lucide-react';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 
 const navItems = [
   { to: '/', key: 'home', labelEn: 'Home', labelHi: 'होम', Icon: Home },
   { to: '/explore', key: 'explore', labelEn: 'Exams', labelHi: 'परीक्षाएं', Icon: Compass },
-  { to: '/purchases', key: 'purchases', labelEn: 'My Courses', labelHi: 'मेरे कोर्स', Icon: GraduationCap },
   { to: '/toolbox', key: 'toolbox', labelEn: 'Toolbox', labelHi: 'टूल्स', Icon: Wrench },
   { to: '/profile', key: 'profile', labelEn: 'Profile', labelHi: 'प्रोफ़ाइल', Icon: User }
 ];
@@ -28,21 +27,21 @@ export default function StudentBottomNav() {
       return location.pathname === '/';
     }
     if (item.key === 'explore') {
+      const isOrdersView = location.pathname.startsWith('/purchases') && location.search.includes('tab=orders');
       return location.pathname.startsWith('/explore') ||
              location.pathname.startsWith('/tests') ||
-             (location.pathname.startsWith('/chapter') && !location.pathname.startsWith('/purchases')) ||
-             (location.pathname.startsWith('/folder') && !location.pathname.startsWith('/purchases'));
-    }
-    if (item.key === 'purchases') {
-      return location.pathname.startsWith('/purchases') ||
+             (location.pathname.startsWith('/purchases') && !isOrdersView) ||
              location.pathname.startsWith('/my-courses') ||
-             location.pathname.startsWith('/courses');
+             location.pathname.startsWith('/courses') ||
+             location.pathname.startsWith('/chapter') ||
+             location.pathname.startsWith('/folder');
     }
     if (item.key === 'toolbox') {
       return location.pathname.startsWith('/toolbox');
     }
     if (item.key === 'profile') {
       return location.pathname.startsWith('/profile') ||
+             (location.pathname.startsWith('/purchases') && location.search.includes('tab=orders')) ||
              location.pathname.startsWith('/wallet') ||
              location.pathname.startsWith('/bookmarks') ||
              location.pathname.startsWith('/analytics');

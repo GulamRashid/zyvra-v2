@@ -15,6 +15,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import StudentBottomNav from '../navigation/StudentBottomNav';
 import DailyStreakModal from '../student/DailyStreakModal';
 import useModalBack from '../../hooks/useModalBack';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 
 const sections = [
   { to: '/', label: 'Home', key: 'home', Icon: Home },
@@ -194,10 +195,16 @@ export default function StudentLayout() {
     };
   }, [location.pathname, drawerOpen]);
 
+  const { swipeHandlers: sidebarSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    disabled: !drawerOpen,
+    onSwipeLeft: closeDrawer
+  });
+
   return (
     <div className={`app-shell student-app-shell min-h-screen ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {drawerOpen && <button className="drawer-scrim" aria-label="Close navigation" onClick={closeDrawer} />}
-      <aside id="student-sidebar" className={`student-sidebar ${drawerOpen ? 'drawer-open' : ''}`}>
+      <aside id="student-sidebar" className={`student-sidebar ${drawerOpen ? 'drawer-open' : ''}`} {...sidebarSwipeHandlers}>
         <div className="sidebar-brand">
           <BrandLogo />
           <button

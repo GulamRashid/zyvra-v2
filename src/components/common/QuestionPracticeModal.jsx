@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 import {
   Award,
   BookOpen,
@@ -165,7 +166,7 @@ export default function QuestionPracticeModal({
   const [showSummary, setShowSummary] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navDirection, setNavDirection] = useState('next');
-  const touchStartRef = useRef(null);
+  const practiceCardRef = useRef(null);
   const explanationRef = useRef(null);
 
   const goToQuestion = useCallback((nextIdx) => {
@@ -183,6 +184,14 @@ export default function QuestionPracticeModal({
       onClose();
     }
   }, [paletteOpen, onClose]);
+
+  const { swipeHandlers: practiceSwipeHandlers } = useSwipeGesture({
+    targetRef: practiceCardRef,
+    canSwipeLeft: currentIndex < safeQuestions.length - 1,
+    canSwipeRight: currentIndex > 0,
+    onSwipeLeft: () => goToQuestion(currentIndex + 1),
+    onSwipeRight: () => goToQuestion(currentIndex - 1)
+  });
 
   useModalBack(true, handleModalBack, 'question-practice');
 
@@ -519,37 +528,13 @@ export default function QuestionPracticeModal({
           })}
         </div>
 
-        {/* Question Body (supports smooth horizontal swipe) */}
+        {/* Question Body (supports smooth 60fps horizontal swipe) */}
         <div
           className="practice-runner-body pb-24 sm:pb-28"
-          style={{ touchAction: 'pan-y' }}
-          onTouchStart={(e) => {
-            if (e.touches?.length !== 1) return;
-            const target = e.target;
-            if (target && typeof target.closest === 'function' && target.closest('.matching-table-card')) {
-              const table = target.closest('.matching-table-card');
-              if (table.scrollWidth > table.clientWidth + 4) {
-                touchStartRef.current = null;
-                return;
-              }
-            }
-            touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-          }}
-          onTouchEnd={(e) => {
-            const start = touchStartRef.current;
-            touchStartRef.current = null;
-            if (!start || !e.changedTouches?.length) return;
-            const dx = e.changedTouches[0].clientX - start.x;
-            const dy = e.changedTouches[0].clientY - start.y;
-            if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-            if (dx < 0 && currentIndex < safeQuestions.length - 1) {
-              goToQuestion(currentIndex + 1);
-            } else if (dx > 0 && currentIndex > 0) {
-              goToQuestion(currentIndex - 1);
-            }
-          }}
+          {...practiceSwipeHandlers}
         >
           <div
+            ref={practiceCardRef}
             key={currentQId}
             className={`practice-question-card ${navDirection === 'next' ? 'practice-slide-next' : 'practice-slide-prev'}`}
           >

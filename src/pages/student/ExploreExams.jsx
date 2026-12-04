@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Crown, Folder, GraduationCap, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Crown, Folder, GraduationCap, Search, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ContentIcon from '../../components/common/ContentIcon';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import useContentCatalog from '../../hooks/useContentCatalog';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -28,6 +29,9 @@ export default function ExploreExams() {
   const [search, setSearch] = useState('');
   const [fullPassConfig, setFullPassConfig] = useState(DEFAULT_FULL_PASS);
   const [hasFullPass, setHasFullPass] = useState(false);
+  const [userGrants, setUserGrants] = useState([]);
+  const [activeHubTab, setActiveHubTab] = useState('explore'); // 'my' | 'explore'
+  const [tabInitialized, setTabInitialized] = useState(false);
   const [checkout, setCheckout] = useState(null);
 
   // Load platform full pass configuration and verify user access
@@ -70,14 +74,27 @@ export default function ExploreExams() {
         }
 
         if (user?.id) {
-          const { data: accessData } = await supabase.rpc('check_user_access', {
-            p_user_id: user.id,
-            p_item_type: 'full_pass',
-            p_item_id: 'global'
-          });
+          const [{ data: accessData }, { data: grantRows }] = await Promise.all([
+            supabase.rpc('check_user_access', {
+              p_user_id: user.id,
+              p_item_type: 'full_pass',
+              p_item_id: 'global'
+            }),
+            supabase
+              .from('user_access')
+              .select('item_type, item_id, expires_at')
+              .eq('user_id', user.id)
+          ]);
           if (active) {
             setHasFullPass(Boolean(accessData));
+            const nowMs = Date.now();
+            setUserGrants(
+              (grantRows || []).filter((g) => !g.expires_at || Date.parse(g.expires_at) > nowMs)
+            );
           }
+        } else if (active) {
+          setHasFullPass(false);
+          setUserGrants([]);
         }
       } catch (e) {
         console.warn('Could not load full pass config in ExploreExams:', e);
@@ -86,6 +103,51 @@ export default function ExploreExams() {
     void loadFullPass();
     return () => { active = false; };
   }, [supabase, user?.id]);
+
+  // Determine which exams the user has purchased / unlocked
+  const myExamIds = useMemo(() => {
+    const publishedExams = exams.filter(isPublished);
+    if (hasFullPass) {
+      return new Set(publishedExams.map((e) => e.id));
+    }
+    const ids = new Set();
+    const folderById = new Map(folders.map((f) => [f.id, f]));
+    userGrants.forEach((g) => {
+      if (g.item_type === 'exam' && g.item_id) {
+        ids.add(g.item_id);
+      } else if (g.item_type === 'folder' && g.item_id) {
+        const f = folderById.get(g.item_id);
+        if (f?.exam_id) ids.add(f.exam_id);
+      } else if (g.item_type === 'chapter' && g.item_id) {
+        const ch = chapters.find((c) => c.id === g.item_id);
+        const f = ch ? folderById.get(ch.folder_id) : null;
+        if (f?.exam_id) ids.add(f.exam_id);
+      } else if (g.item_type === 'full_pass') {
+        publishedExams.forEach((e) => ids.add(e.id));
+      }
+    });
+    return ids;
+  }, [exams, folders, chapters, userGrants, hasFullPass]);
+
+  const hasPurchasedExams = myExamIds.size > 0;
+
+  useEffect(() => {
+    if (!tabInitialized && !loading) {
+      setActiveHubTab(hasPurchasedExams ? 'my' : 'explore');
+      setTabInitialized(true);
+    }
+  }, [tabInitialized, loading, hasPurchasedExams]);
+
+  const effectiveTab = hasPurchasedExams ? activeHubTab : 'explore';
+
+  const { swipeHandlers: examsTabSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    disabled: !hasPurchasedExams,
+    canSwipeLeft: effectiveTab === 'my',
+    canSwipeRight: effectiveTab === 'explore',
+    onSwipeLeft: () => setActiveHubTab('explore'),
+    onSwipeRight: () => setActiveHubTab('my')
+  });
 
   // Dynamically derive categories and counts using standard exam taxonomy
   const categories = useMemo(() => {
@@ -107,6 +169,7 @@ export default function ExploreExams() {
   const visibleExams = useMemo(() => {
     const filtered = exams.filter((exam) => {
       if (!isPublished(exam)) return false;
+      if (hasPurchasedExams && effectiveTab === 'my' && !myExamIds.has(exam.id)) return false;
       if (selectedCategory !== 'All') {
         const cat = getExamCategory(exam);
         if (cat.toLowerCase() !== selectedCategory.toLowerCase()) return false;
@@ -119,10 +182,13 @@ export default function ExploreExams() {
     });
 
     return sortContentItems(filtered);
-  }, [exams, selectedCategory, search]);
+  }, [exams, hasPurchasedExams, effectiveTab, myExamIds, selectedCategory, search]);
 
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
+    <div
+      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100"
+      {...examsTabSwipeHandlers}
+    >
       {/* Page Heading Banner */}
         <div className="rounded-3xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
@@ -149,6 +215,41 @@ export default function ExploreExams() {
             </span>
           </div>
         </div>
+
+        {/* Segmented Tabs: Only shown when user has at least 1 purchased/unlocked exam */}
+        {hasPurchasedExams && (
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setActiveHubTab('my')}
+              className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                effectiveTab === 'my'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <CheckCircle2 size={15} />
+              <span>{language === 'hi' ? 'मेरी परीक्षाएं' : 'My Exams'}</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                effectiveTab === 'my' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'
+              }`}>
+                {myExamIds.size}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveHubTab('explore')}
+              className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                effectiveTab === 'explore'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <GraduationCap size={15} />
+              <span>{language === 'hi' ? 'सभी परीक्षाएं' : 'Explore All'}</span>
+            </button>
+          </div>
+        )}
 
         {/* Minimalist Search Bar */}
         <div className="relative">
@@ -217,8 +318,8 @@ export default function ExploreExams() {
           </div>
         )}
 
-        {/* All-Access Platform Full Pass Banner */}
-        {fullPassConfig && fullPassConfig.is_active !== false && !search.trim() && (
+        {/* All-Access Platform Full Pass Banner (Shown in Explore view for non-Full-Pass users; compact badge when active) */}
+        {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && !search.trim() && !hasFullPass && (
           <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-indigo-500/10 border border-amber-400/30 dark:border-amber-400/20 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex items-center gap-2">

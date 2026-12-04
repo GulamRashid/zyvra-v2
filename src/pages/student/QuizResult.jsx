@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import QuestionFormatter, { formatQuestionPreview, getLocalizedText } from '../../components/common/QuestionFormatter';
 import ThemeToggle from '../../components/common/ThemeToggle';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 import ZyvraAiGuruModal from '../../components/toolbox/ai/ZyvraAiGuruModal';
 import LottiePlayer from '../../components/common/LottiePlayer';
 import { celebrationAnimationData } from '../../assets/animations/celebrationData';
@@ -111,8 +112,26 @@ export default function QuizResult() {
   // Active Tab: 'review' (Question Review) | 'solutions' (Detailed Solutions) | 'analysis' (Topic Analysis) | 'compare' (Compare)
   const [activeTab, setActiveTab] = useState('review');
   const [currentSolutionIndex, setCurrentSolutionIndex] = useState(0);
-  const solutionTouchStartRef = useRef(null);
-  const solutionSuppressClickUntilRef = useRef(0);
+  const solutionCardRef = useRef(null);
+  const { swipeHandlers: solutionSwipeHandlers } = useSwipeGesture({
+    targetRef: solutionCardRef,
+    enablePointer: true,
+    ignoreButtons: true,
+    canSwipeLeft: currentSolutionIndex < solutions.length - 1,
+    canSwipeRight: currentSolutionIndex > 0,
+    onSwipeLeft: () => setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1)),
+    onSwipeRight: () => setCurrentSolutionIndex((prev) => Math.max(0, prev - 1))
+  });
+  const resultTabs = ['review', 'solutions', 'analysis'];
+  const resultTabIdx = resultTabs.indexOf(activeTab);
+  const { swipeHandlers: resultTabSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    disabled: activeTab === 'solutions' || resultTabIdx < 0,
+    canSwipeLeft: resultTabIdx >= 0 && resultTabIdx < resultTabs.length - 1,
+    canSwipeRight: resultTabIdx > 0,
+    onSwipeLeft: () => setActiveTab(resultTabs[resultTabIdx + 1]),
+    onSwipeRight: () => setActiveTab(resultTabs[resultTabIdx - 1])
+  });
 
   // Review List Filter: 'all' | 'correct' | 'incorrect' | 'unattempted'
   const [reviewFilter, setReviewFilter] = useState('all');
@@ -1072,7 +1091,10 @@ export default function QuizResult() {
         </div>
       </header>
 
-      <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6">
+      <div
+        className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6"
+        {...resultTabSwipeHandlers}
+      >
         {/* Navigation Tabs (Review Questions | Solutions | Topic Analysis | Compare) */}
         <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto select-none shadow-sm">
           <button
@@ -1834,106 +1856,9 @@ export default function QuizResult() {
 
               return (
                 <div
+                  ref={solutionCardRef}
                   className="space-y-3.5"
-                  style={{ touchAction: 'pan-y' }}
-                  onClickCapture={(e) => {
-                    if (Date.now() < solutionSuppressClickUntilRef.current) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }
-                  }}
-                  onTouchStart={(e) => {
-                    if (e.touches?.length !== 1) return;
-                    if (e.target?.closest?.('.no-scrollbar, input, select, textarea, button')) return;
-                    solutionTouchStartRef.current = {
-                      x: e.touches[0].clientX,
-                      y: e.touches[0].clientY,
-                      t: Date.now(),
-                      pointer: false,
-                      swiping: false
-                    };
-                  }}
-                  onTouchMove={(e) => {
-                    const start = solutionTouchStartRef.current;
-                    if (!start || start.pointer || e.touches?.length !== 1) return;
-                    const dx = e.touches[0].clientX - start.x;
-                    const dy = e.touches[0].clientY - start.y;
-                    if (!start.swiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-                      start.swiping = true;
-                      window.getSelection?.()?.removeAllRanges?.();
-                    }
-                  }}
-                  onTouchCancel={() => {
-                    if (solutionTouchStartRef.current && !solutionTouchStartRef.current.pointer) {
-                      solutionTouchStartRef.current = null;
-                    }
-                  }}
-                  onTouchEnd={(e) => {
-                    const start = solutionTouchStartRef.current;
-                    solutionTouchStartRef.current = null;
-                    if (!start || start.pointer || !e.changedTouches?.length) return;
-                    const dx = e.changedTouches[0].clientX - start.x;
-                    const dy = e.changedTouches[0].clientY - start.y;
-                    const didSwipe = start.swiping || (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.15);
-                    if (didSwipe) {
-                      solutionSuppressClickUntilRef.current = Date.now() + 350;
-                      window.getSelection?.()?.removeAllRanges?.();
-                      if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-                        if (dx < 0) {
-                          setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1));
-                        } else if (dx > 0) {
-                          setCurrentSolutionIndex((prev) => Math.max(0, prev - 1));
-                        }
-                      }
-                    }
-                  }}
-                  onPointerDown={(e) => {
-                    if (e.pointerType === 'touch') return;
-                    if (e.target?.closest?.('.no-scrollbar, input, select, textarea, button')) return;
-                    solutionTouchStartRef.current = {
-                      x: e.clientX,
-                      y: e.clientY,
-                      t: Date.now(),
-                      pointer: true,
-                      swiping: false
-                    };
-                  }}
-                  onPointerMove={(e) => {
-                    const start = solutionTouchStartRef.current;
-                    if (!start || !start.pointer) return;
-                    const dx = e.clientX - start.x;
-                    const dy = e.clientY - start.y;
-                    if (!start.swiping && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25 && (Date.now() - start.t) < 600) {
-                      start.swiping = true;
-                      window.getSelection?.()?.removeAllRanges?.();
-                    }
-                  }}
-                  onPointerCancel={() => {
-                    if (solutionTouchStartRef.current?.pointer) {
-                      solutionTouchStartRef.current = null;
-                    }
-                  }}
-                  onPointerUp={(e) => {
-                    const start = solutionTouchStartRef.current;
-                    if (!start || !start.pointer) return;
-                    solutionTouchStartRef.current = null;
-                    const dx = e.clientX - start.x;
-                    const dy = e.clientY - start.y;
-                    const dt = Date.now() - (start.t || 0);
-                    const sel = typeof window !== 'undefined' ? window.getSelection?.()?.toString()?.trim() : '';
-                    const isClearHorizontalSwipe = Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25;
-                    if ((start.swiping || isClearHorizontalSwipe) && (!sel || dt < 600 || Math.abs(dx) >= 75)) {
-                      solutionSuppressClickUntilRef.current = Date.now() + 350;
-                      window.getSelection?.()?.removeAllRanges?.();
-                      if (isClearHorizontalSwipe) {
-                        if (dx < 0) {
-                          setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1));
-                        } else if (dx > 0) {
-                          setCurrentSolutionIndex((prev) => Math.max(0, prev - 1));
-                        }
-                      }
-                    }
-                  }}
+                  {...solutionSwipeHandlers}
                 >
                   <div className="dark:bg-[#1E293B]/85 bg-white shadow-sm backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-3xl p-4 sm:p-6 space-y-4">
                     {/* Meta tag */}

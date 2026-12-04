@@ -1,0 +1,173 @@
+import { useCallback, useRef } from 'react';
+
+function hasScrollableHorizontalAncestor(target, boundary) {
+  let node = target;
+  while (node && node !== boundary && node !== document.body) {
+    if (node.nodeType === 1) {
+      if (
+        node.matches?.('.no-scrollbar, input, textarea, select, [data-no-swipe="true"]')
+      ) {
+        return true;
+      }
+      if (node.classList?.contains('matching-table-card') && node.scrollWidth > node.clientWidth + 4) {
+        return true;
+      }
+      if (node.scrollWidth > node.clientWidth + 8) {
+        const style = window.getComputedStyle?.(node);
+        const ox = style?.overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Lightweight, zero-rerender horizontal swipe hook.
+ * Mutates targetRef.current.style.transform directly via rAF during drag
+ * so large components never re-render per frame.
+ */
+export default function useSwipeGesture({
+  targetRef = null,
+  onSwipeLeft,
+  onSwipeRight,
+  canSwipeLeft = true,
+  canSwipeRight = true,
+  enablePointer = false,
+  dragVisual = true,
+  maxDrag = 160,
+  minDistance = 44,
+  ignoreButtons = false,
+  disabled = false
+} = {}) {
+  const gestureRef = useRef(null);
+  const rafRef = useRef(0);
+  const suppressClickUntilRef = useRef(0);
+
+  const applyTransform = useCallback((x, immediate = false) => {
+    const el = targetRef?.current;
+    if (!el || !dragVisual) return;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      if (!targetRef?.current) return;
+      targetRef.current.style.transition = immediate
+        ? 'none'
+        : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+      targetRef.current.style.transform = x === 0 ? '' : `translate3d(${x}px, 0, 0)`;
+    });
+  }, [targetRef, dragVisual]);
+
+  const resetGesture = useCallback(() => {
+    gestureRef.current = null;
+    applyTransform(0, false);
+  }, [applyTransform]);
+
+  const startGesture = useCallback((x, y, pointer, target, currentTarget) => {
+    if (disabled) return;
+    if (ignoreButtons && target?.closest?.('button, a')) return;
+    if (hasScrollableHorizontalAncestor(target, currentTarget)) {
+      gestureRef.current = null;
+      return;
+    }
+    gestureRef.current = { x, y, t: Date.now(), pointer, swiping: false };
+  }, [disabled, ignoreButtons]);
+
+  const moveGesture = useCallback((x, y) => {
+    const g = gestureRef.current;
+    if (!g) return;
+    const dx = x - g.x;
+    const dy = y - g.y;
+    if (!g.swiping) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        g.swiping = true;
+        window.getSelection?.()?.removeAllRanges?.();
+      } else {
+        return;
+      }
+    }
+    const atEdge = (dx < 0 && !canSwipeLeft) || (dx > 0 && !canSwipeRight);
+    const clamped = atEdge
+      ? dx * 0.25
+      : Math.max(-maxDrag, Math.min(maxDrag, dx));
+    applyTransform(clamped, true);
+  }, [canSwipeLeft, canSwipeRight, maxDrag, applyTransform]);
+
+  const endGesture = useCallback((x, y) => {
+    const g = gestureRef.current;
+    gestureRef.current = null;
+    if (!g) return;
+    const dx = x - g.x;
+    const dy = y - g.y;
+    const dt = Math.max(1, Date.now() - g.t);
+    const velocity = Math.abs(dx) / dt;
+    const isClearHorizontal =
+      (Math.abs(dx) >= minDistance && Math.abs(dx) > Math.abs(dy) * 1.15) ||
+      (Math.abs(dx) >= 24 && dt < 220 && velocity >= 0.35 && Math.abs(dx) > Math.abs(dy) * 1.25);
+
+    if (g.swiping || isClearHorizontal) {
+      suppressClickUntilRef.current = Date.now() + 320;
+      window.getSelection?.()?.removeAllRanges?.();
+    }
+
+    if (isClearHorizontal) {
+      if (dx < 0 && canSwipeLeft && typeof onSwipeLeft === 'function') {
+        applyTransform(0, true);
+        onSwipeLeft(dx);
+        return;
+      }
+      if (dx > 0 && canSwipeRight && typeof onSwipeRight === 'function') {
+        applyTransform(0, true);
+        onSwipeRight(dx);
+        return;
+      }
+    }
+    applyTransform(0, false);
+  }, [minDistance, canSwipeLeft, canSwipeRight, onSwipeLeft, onSwipeRight, applyTransform]);
+
+  const swipeHandlers = {
+    style: { touchAction: 'pan-y' },
+    onClickCapture: (e) => {
+      if (Date.now() < suppressClickUntilRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    onTouchStart: (e) => {
+      if (e.touches?.length !== 1) return;
+      startGesture(e.touches[0].clientX, e.touches[0].clientY, false, e.target, e.currentTarget);
+    },
+    onTouchMove: (e) => {
+      if (!gestureRef.current || gestureRef.current.pointer || e.touches?.length !== 1) return;
+      moveGesture(e.touches[0].clientX, e.touches[0].clientY);
+    },
+    onTouchCancel: () => {
+      if (gestureRef.current && !gestureRef.current.pointer) resetGesture();
+    },
+    onTouchEnd: (e) => {
+      if (!gestureRef.current || gestureRef.current.pointer || !e.changedTouches?.length) return;
+      endGesture(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    },
+    ...(enablePointer
+      ? {
+          onPointerDown: (e) => {
+            if (e.pointerType === 'touch') return;
+            startGesture(e.clientX, e.clientY, true, e.target, e.currentTarget);
+          },
+          onPointerMove: (e) => {
+            if (!gestureRef.current?.pointer) return;
+            moveGesture(e.clientX, e.clientY);
+          },
+          onPointerCancel: () => {
+            if (gestureRef.current?.pointer) resetGesture();
+          },
+          onPointerUp: (e) => {
+            if (!gestureRef.current?.pointer) return;
+            endGesture(e.clientX, e.clientY);
+          }
+        }
+      : {})
+  };
+
+  return { swipeHandlers, suppressClickUntilRef };
+}

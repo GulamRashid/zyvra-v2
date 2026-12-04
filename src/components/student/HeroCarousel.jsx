@@ -6,6 +6,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 
 const DEFAULT_BANNER = {
   id: 'default-course-banner',
@@ -75,37 +76,14 @@ export default function HeroCarousel() {
     return () => clearInterval(timer);
   }, [isPaused, totalSlides]);
 
-  // Touch Swipe Handlers
-  const handleTouchStart = (e) => {
-    touchStartXRef.current = e.targetTouches[0].clientX;
-    touchEndXRef.current = e.targetTouches[0].clientX;
-    isSwipingRef.current = false;
-    setIsPaused(true);
-  };
-
-  const handleTouchMove = (e) => {
-    touchEndXRef.current = e.targetTouches[0].clientX;
-    if (Math.abs(touchStartXRef.current - touchEndXRef.current) > 10) {
-      isSwipingRef.current = true;
-    }
-  };
-
-  const handleTouchEnd = () => {
-    setIsPaused(false);
-    const delta = touchStartXRef.current - touchEndXRef.current;
-    if (delta > 45) {
-      setCurrentSlide((prev) => (prev + 1) % totalSlides);
-    } else if (delta < -45) {
-      setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-    }
-    setTimeout(() => {
-      isSwipingRef.current = false;
-    }, 50);
-  };
+  const { swipeHandlers: carouselSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    onSwipeLeft: () => setCurrentSlide((prev) => (prev + 1) % totalSlides),
+    onSwipeRight: () => setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides)
+  });
 
   // Full-Banner Click Redirect
   const handleBannerClick = (banner) => {
-    if (isSwipingRef.current) return;
     const link = banner?.cta_link || '/explore';
     if (link.startsWith('http://') || link.startsWith('https://')) {
       window.open(link, '_blank', 'noopener,noreferrer');
@@ -133,9 +111,15 @@ export default function HeroCarousel() {
       }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      {...carouselSwipeHandlers}
+      onTouchStart={(e) => {
+        setIsPaused(true);
+        carouselSwipeHandlers.onTouchStart(e);
+      }}
+      onTouchEnd={(e) => {
+        setIsPaused(false);
+        carouselSwipeHandlers.onTouchEnd(e);
+      }}
       className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[165px] sm:h-[185px] md:h-[220px] lg:h-[235px] cursor-pointer select-none transition-colors duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
     >
       {/* 1. FULL-BLEED BACKGROUND IMAGE (SVG, PNG, WebP) */}

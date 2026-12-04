@@ -998,6 +998,27 @@ export default function StudentProfile() {
               </div>
             </Link>
 
+            {/* My Orders & Receipts */}
+            <Link
+              to="/purchases?tab=orders"
+              className="flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                  <Crown size={18} />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
+                    {isHindi ? 'मेरे ऑर्डर व पेमेंट रसीदें' : 'My Orders & Receipts'}
+                  </span>
+                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
+                    {isHindi ? 'खरीदे गए कोर्स, पास और पेमेंट इतिहास देखें' : 'View purchased courses, passes & payment history'}
+                  </span>
+                </div>
+              </div>
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
+            </Link>
+
             {/* Goal Setting & Target Exams */}
             <button
               type="button"

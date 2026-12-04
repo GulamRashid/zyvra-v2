@@ -35,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import MathRenderer from '../../components/common/MathRenderer';
 import QuestionFormatter from '../../components/common/QuestionFormatter';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 import {
   TEST_PATTERNS,
   applyQuizDocumentTheme,
@@ -668,12 +669,9 @@ export default function LiveQuiz() {
 
   const submitLock = useRef(false);
   const autoSubmitTriggeredRef = useRef(false);
-  const touchStartRef = useRef(null);
+  const slideStageRef = useRef(null);
   const questionStripRef = useRef(null);
-  const suppressClickUntilRef = useRef(0);
   const slideTimerRef = useRef(null);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isSwipingCard, setIsSwipingCard] = useState(false);
   const [slidePhase, setSlidePhase] = useState('idle');
   const [expiredAttemptInfo, setExpiredAttemptInfo] = useState(null);
   const lastViolationAt = useRef(0);
@@ -2533,8 +2531,7 @@ export default function LiveQuiz() {
   const animateToQuestion = useCallback((targetIndex, direction) => {
     const clamped = Math.max(0, Math.min((questions?.length || 1) - 1, targetIndex));
     if (clamped === currentIndex) {
-      setDragOffset(0);
-      setIsSwipingCard(false);
+      if (slideStageRef.current) slideStageRef.current.style.transform = '';
       setSlidePhase('idle');
       return;
     }
@@ -2543,8 +2540,6 @@ export default function LiveQuiz() {
       slideTimerRef.current = null;
     }
     const dir = direction || (clamped > currentIndex ? 'left' : 'right');
-    setDragOffset(0);
-    setIsSwipingCard(false);
     setSlidePhase(dir === 'left' ? 'out-left' : 'out-right');
 
     slideTimerRef.current = setTimeout(() => {
@@ -2552,11 +2547,27 @@ export default function LiveQuiz() {
       setSlidePhase(dir === 'left' ? 'in-from-right' : 'in-from-left');
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (slideStageRef.current) slideStageRef.current.style.transform = '';
           setSlidePhase('idle');
         });
       });
     }, 110);
   }, [currentIndex, questions?.length, goTo]);
+
+  const { swipeHandlers: questionSwipeHandlers } = useSwipeGesture({
+    targetRef: slideStageRef,
+    enablePointer: true,
+    canSwipeLeft: currentIndex < (questions?.length || 1) - 1,
+    canSwipeRight: currentIndex > 0,
+    onSwipeLeft: () => animateToQuestion(currentIndex + 1, 'left'),
+    onSwipeRight: () => animateToQuestion(currentIndex - 1, 'right')
+  });
+
+  const { swipeHandlers: paletteSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    disabled: !paletteOpen,
+    onSwipeRight: () => setPaletteOpen(false)
+  });
 
   useEffect(() => () => {
     if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
@@ -3446,153 +3457,29 @@ export default function LiveQuiz() {
 
       {/* CBT Body */}
       <div className="quiz-body">
-        {/* Active Question Panel (supports touch AND mouse/pointer swipe) */}
+        {/* Active Question Panel (zero-rerender touch & pointer swipe) */}
         <section
           className={`quiz-question-panel ${focusWidth ? 'max-w-2xl mx-auto w-full' : ''}`}
-          style={{ touchAction: 'pan-y' }}
-          onClickCapture={(e) => {
-            if (Date.now() < suppressClickUntilRef.current) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }}
-          onTouchStart={(e) => {
-            if (e.touches?.length !== 1) return;
-            if (e.target?.closest?.('.no-scrollbar, input, select, textarea')) return;
-            touchStartRef.current = {
-              x: e.touches[0].clientX,
-              y: e.touches[0].clientY,
-              t: Date.now(),
-              pointer: false,
-              swiping: false
-            };
-          }}
-          onTouchMove={(e) => {
-            const start = touchStartRef.current;
-            if (!start || start.pointer || e.touches?.length !== 1) return;
-            const dx = e.touches[0].clientX - start.x;
-            const dy = e.touches[0].clientY - start.y;
-            if (!start.swiping) {
-              if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-                start.swiping = true;
-                setIsSwipingCard(true);
-                window.getSelection?.()?.removeAllRanges?.();
-              } else {
-                return;
-              }
-            }
-            const atEdge = (dx > 0 && currentIndex === 0) || (dx < 0 && currentIndex >= questions.length - 1);
-            const dampened = atEdge ? dx * 0.25 : Math.max(-180, Math.min(180, dx));
-            setDragOffset(dampened);
-          }}
-          onTouchCancel={() => {
-            if (touchStartRef.current && !touchStartRef.current.pointer) {
-              touchStartRef.current = null;
-              setIsSwipingCard(false);
-              setDragOffset(0);
-            }
-          }}
-          onTouchEnd={(e) => {
-            const start = touchStartRef.current;
-            touchStartRef.current = null;
-            if (!start || start.pointer || !e.changedTouches?.length) return;
-            const dx = e.changedTouches[0].clientX - start.x;
-            const dy = e.changedTouches[0].clientY - start.y;
-            const didSwipe = start.swiping || (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.15);
-            setIsSwipingCard(false);
-            if (didSwipe) {
-              suppressClickUntilRef.current = Date.now() + 350;
-              window.getSelection?.()?.removeAllRanges?.();
-              if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-                if (dx < 0 && currentIndex < questions.length - 1) {
-                  animateToQuestion(currentIndex + 1, 'left');
-                  return;
-                }
-                if (dx > 0 && currentIndex > 0) {
-                  animateToQuestion(currentIndex - 1, 'right');
-                  return;
-                }
-              }
-            }
-            setDragOffset(0);
-          }}
-          onPointerDown={(e) => {
-            if (e.pointerType === 'touch') return;
-            if (e.target?.closest?.('.no-scrollbar, input, select, textarea')) return;
-            touchStartRef.current = {
-              x: e.clientX,
-              y: e.clientY,
-              t: Date.now(),
-              pointer: true,
-              swiping: false
-            };
-          }}
-          onPointerMove={(e) => {
-            const start = touchStartRef.current;
-            if (!start || !start.pointer) return;
-            const dx = e.clientX - start.x;
-            const dy = e.clientY - start.y;
-            if (!start.swiping) {
-              if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25 && (Date.now() - start.t) < 600) {
-                start.swiping = true;
-                setIsSwipingCard(true);
-                window.getSelection?.()?.removeAllRanges?.();
-              } else {
-                return;
-              }
-            }
-            const atEdge = (dx > 0 && currentIndex === 0) || (dx < 0 && currentIndex >= questions.length - 1);
-            const dampened = atEdge ? dx * 0.25 : Math.max(-180, Math.min(180, dx));
-            setDragOffset(dampened);
-          }}
-          onPointerCancel={() => {
-            if (touchStartRef.current?.pointer) {
-              touchStartRef.current = null;
-              setIsSwipingCard(false);
-              setDragOffset(0);
-            }
-          }}
-          onPointerUp={(e) => {
-            const start = touchStartRef.current;
-            if (!start || !start.pointer) return;
-            touchStartRef.current = null;
-            const dx = e.clientX - start.x;
-            const dy = e.clientY - start.y;
-            const dt = Date.now() - (start.t || 0);
-            const sel = typeof window !== 'undefined' ? window.getSelection?.()?.toString()?.trim() : '';
-            const isClearHorizontalSwipe = Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.25;
-            setIsSwipingCard(false);
-            if ((start.swiping || isClearHorizontalSwipe) && (!sel || dt < 600 || Math.abs(dx) >= 75)) {
-              suppressClickUntilRef.current = Date.now() + 350;
-              window.getSelection?.()?.removeAllRanges?.();
-              if (isClearHorizontalSwipe) {
-                if (dx < 0 && currentIndex < questions.length - 1) {
-                  animateToQuestion(currentIndex + 1, 'left');
-                  return;
-                }
-                if (dx > 0 && currentIndex > 0) {
-                  animateToQuestion(currentIndex - 1, 'right');
-                  return;
-                }
-              }
-            }
-            setDragOffset(0);
-          }}
+          {...questionSwipeHandlers}
         >
           <div
+            ref={slideStageRef}
             className="quiz-question-slide-stage"
             style={{
-              transform: slidePhase === 'out-left'
-                ? 'translate3d(-36px, 0, 0)'
-                : slidePhase === 'out-right'
-                ? 'translate3d(36px, 0, 0)'
-                : slidePhase === 'in-from-right'
-                ? 'translate3d(36px, 0, 0)'
-                : slidePhase === 'in-from-left'
-                ? 'translate3d(-36px, 0, 0)'
-                : `translate3d(${dragOffset}px, 0, 0)`,
+              ...(slidePhase !== 'idle'
+                ? {
+                    transform:
+                      slidePhase === 'out-left'
+                        ? 'translate3d(-110px, 0, 0)'
+                        : slidePhase === 'out-right'
+                        ? 'translate3d(110px, 0, 0)'
+                        : slidePhase === 'in-from-right'
+                        ? 'translate3d(36px, 0, 0)'
+                        : 'translate3d(-36px, 0, 0)'
+                  }
+                : {}),
               opacity: (slidePhase === 'out-left' || slidePhase === 'out-right') ? 0.15 : 1,
-              transition: (isSwipingCard || slidePhase === 'in-from-right' || slidePhase === 'in-from-left')
+              transition: (slidePhase === 'in-from-right' || slidePhase === 'in-from-left')
                 ? 'none'
                 : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease-out',
               willChange: 'transform, opacity'
@@ -4003,7 +3890,7 @@ export default function LiveQuiz() {
         </section>
 
         {/* Question Palette Sidebar */}
-        <aside className={`quiz-palette ${paletteOpen ? 'palette-open' : ''}`}>
+        <aside className={`quiz-palette ${paletteOpen ? 'palette-open' : ''}`} {...paletteSwipeHandlers}>
           <div className="palette-heading">
             <div>
               <div className="eyebrow">YOUR PROGRESS</div>

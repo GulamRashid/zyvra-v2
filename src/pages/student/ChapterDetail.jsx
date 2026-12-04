@@ -25,6 +25,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { supabase } from '../../lib/supabase';
 import { sanitizeLiveQuestion } from '../../lib/tests';
 import { prefetchLiveQuiz } from '../../lib/prefetchLiveQuiz';
+import useSwipeGesture from '../../hooks/useSwipeGesture';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { formatMinutes, formatQuestions } from '../../lib/formatters';
 import { recordStudyActivity } from '../../lib/streak';
@@ -188,6 +189,16 @@ export default function ChapterDetail() {
       setActiveTab(tabsList[0].id);
     }
   }, [tabsList, activeTab]);
+
+  const chapterTabIdx = tabsList.findIndex((t) => t.id === activeTab);
+  const { swipeHandlers: chapterTabSwipeHandlers } = useSwipeGesture({
+    dragVisual: false,
+    disabled: tabsList.length <= 1 || practiceActive,
+    canSwipeLeft: chapterTabIdx >= 0 && chapterTabIdx < tabsList.length - 1,
+    canSwipeRight: chapterTabIdx > 0,
+    onSwipeLeft: () => setActiveTab(tabsList[chapterTabIdx + 1].id),
+    onSwipeRight: () => setActiveTab(tabsList[chapterTabIdx - 1].id)
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -473,7 +484,10 @@ export default function ChapterDetail() {
   }, [chapter?.id, hasTests, user?.id]);
 
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
+    <div
+      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100"
+      {...chapterTabSwipeHandlers}
+    >
       {/* Breadcrumb Navigation */}
         <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 overflow-x-auto no-scrollbar py-1">
           <Link
