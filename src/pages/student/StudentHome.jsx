@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
@@ -21,8 +21,10 @@ import OnboardingModal from './OnboardingModal';
 import HeroCarousel from '../../components/student/HeroCarousel';
 import ShareAndEarnCard from '../../components/common/ShareAndEarnCard';
 import ContentIcon from '../../components/common/ContentIcon';
-import DailyStreakModal from '../../components/student/DailyStreakModal';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
+
+const DailyStreakModal = lazyWithRetry(() => import('../../components/student/DailyStreakModal'));
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -754,7 +756,7 @@ export default function StudentHome() {
           </h3>
           <Link
             to="/tests"
-            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5"
+            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
           >
             <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
             <ChevronRight size={13} />
@@ -782,7 +784,7 @@ export default function StudentHome() {
               </div>
               <Link
                 to={recommendation.path}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2 text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-95 transition-colors"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-95 transition-colors"
               >
                 <span>
                   {recommendation.kind === 'resume'
@@ -820,7 +822,7 @@ export default function StudentHome() {
 
               <Link
                 to={continueItem.path}
-                className="w-10 h-10 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-xs"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-xs"
                 aria-label="Continue learning"
               >
                 <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
@@ -841,7 +843,7 @@ export default function StudentHome() {
             </h3>
             <Link
               to="/explore"
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5"
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
             >
               <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
               <ChevronRight size={13} />
@@ -913,11 +915,15 @@ export default function StudentHome() {
       )}
 
       {/* Daily Study Streak Detail Modal */}
-      <DailyStreakModal
-        isOpen={streakModalOpen}
-        onClose={() => setStreakModalOpen(false)}
-        streakData={streakData}
-      />
+      {streakModalOpen && (
+        <Suspense fallback={null}>
+          <DailyStreakModal
+            isOpen={streakModalOpen}
+            onClose={() => setStreakModalOpen(false)}
+            streakData={streakData}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

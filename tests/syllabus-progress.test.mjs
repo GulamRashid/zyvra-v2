@@ -155,9 +155,9 @@ test('No query selects non-existent tests.price column, loading gates Coming Soo
     }
   }
 
-  // Loading gate check: useSyllabusProgress gates on testsLoaded and SyllabusTracker gates on loading/error
+  // Loading gate check: useSyllabusProgress gates on testsLoading and SyllabusTracker gates on loading/error
   const hookSrc = fs.readFileSync(new URL('../src/hooks/useSyllabusProgress.js', import.meta.url), 'utf8');
-  assert.equal(/testsLoaded/.test(hookSrc), true);
+  assert.equal(/testsLoading/.test(hookSrc), true);
   const trackerSrc = fs.readFileSync(new URL('../src/pages/student/SyllabusTracker.jsx', import.meta.url), 'utf8');
   assert.equal(/loading\s*\?\s*\(\s*<LoadingSkeleton/.test(trackerSrc), true);
   assert.equal(/error\s*\?\s*null/.test(trackerSrc), true);
@@ -230,7 +230,7 @@ test('Negative score clamps bestScore to 0% as Weak, Dashboard renders %, and Ne
 
   const homeSrc = fs.readFileSync(new URL('../src/pages/student/StudentHome.jsx', import.meta.url), 'utf8');
   assert.equal(/primarySyllabusExam\.progressPercent\s*\?\?\s*0\}%/.test(homeSrc), true);
-  assert.equal(/chapters with tests done/.test(homeSrc), true);
+  assert.equal(/Active Chapters done/.test(homeSrc), true);
 
   const liveQuizSrc = fs.readFileSync(new URL('../src/pages/student/LiveQuiz.jsx', import.meta.url), 'utf8');
   assert.equal(/get\(['"]reattempt['"]\)\s*===\s*['"]1['"]/.test(liveQuizSrc), true);

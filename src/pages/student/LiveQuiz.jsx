@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -508,6 +508,77 @@ function SubmitConfirmationModal({
   );
 }
 
+const LiveQuizCountdownTimer = memo(function LiveQuizCountdownTimer({
+  deadline,
+  fallbackRemaining,
+  testPhase,
+  submitting,
+  pausing,
+  timeExpired,
+  onTickRemaining,
+  onWarning5Min,
+  onWarning1Min,
+  onTimeExpired
+}) {
+  const [displayRemaining, setDisplayRemaining] = useState(() =>
+    testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : fallbackRemaining
+  );
+
+  useEffect(() => {
+    if (testPhase !== 'active' || !deadline || submitting || pausing || timeExpired) {
+      setDisplayRemaining(fallbackRemaining);
+      return undefined;
+    }
+
+    const checkTimer = () => {
+      const next = getRemainingSeconds(deadline);
+      setDisplayRemaining(next);
+      onTickRemaining?.(next);
+
+      if (next <= 300 && next > 280) {
+        onWarning5Min?.();
+      }
+      if (next <= 60 && next > 45) {
+        onWarning1Min?.();
+      }
+      if (next === 0) {
+        onTimeExpired?.();
+      }
+    };
+
+    checkTimer();
+    const interval = window.setInterval(checkTimer, 1000);
+
+    const handleVisibilitySync = () => {
+      if (document.visibilityState === 'visible') {
+        checkTimer();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilitySync);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilitySync);
+    };
+  }, [testPhase, deadline, fallbackRemaining, submitting, pausing, timeExpired, onTickRemaining, onWarning5Min, onWarning1Min, onTimeExpired]);
+
+  return (
+    <div
+      className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-colors ${
+        displayRemaining < 60
+          ? 'timer-danger bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500 ring-1 ring-rose-500/35'
+          : displayRemaining <= 300
+          ? 'timer-warning bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
+      }`}
+      aria-live="polite"
+    >
+      <Clock3 size={16} className="timer-icon shrink-0" />
+      <span className="timer-digits">{formatRemainingTime(displayRemaining)}</span>
+    </div>
+  );
+});
+
 export default function LiveQuiz() {
   const { testId } = useParams();
   const { user, supabase, refreshAccount } = useAuth();
@@ -526,7 +597,11 @@ export default function LiveQuiz() {
   const [visitedQuestions, setVisitedQuestions] = useState(new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [deadline, setDeadline] = useState(0);
+  const deadlineRef = useRef(0);
+  deadlineRef.current = deadline;
   const [remaining, setRemaining] = useState(0);
+  const remainingRef = useRef(0);
+  remainingRef.current = remaining;
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
@@ -852,7 +927,7 @@ export default function LiveQuiz() {
       currentIndex,
       responses,
       visitedQuestions,
-      remaining,
+      remaining: remainingRef.current,
       language,
       testPhase,
       violationCount,
@@ -873,7 +948,10 @@ export default function LiveQuiz() {
 
     const resp = overrides.responses ?? cur.responses;
     const currIdx = overrides.currentIndex ?? cur.currentIndex;
-    const remSecs = normalizeRemainingSeconds(overrides.remaining ?? cur.remaining);
+    const liveRemaining = cur.testPhase === 'active' && deadlineRef.current
+      ? getRemainingSeconds(deadlineRef.current)
+      : cur.remaining;
+    const remSecs = normalizeRemainingSeconds(overrides.remaining ?? liveRemaining);
     const status = overrides.status || (cur.testPhase === 'active' ? 'in_progress' : 'paused');
     const lang = overrides.language ?? cur.language;
     const dropoffEvents = overrides.dropoffEvents ?? cur.dropoffEvents ?? dropoffEventsRef.current;
@@ -2097,49 +2175,32 @@ export default function LiveQuiz() {
   }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language, timeExpired, challengerInfo, guessedQuestions, responses]);
   submitRef.current = submit;
 
-  // Countdown timer effect
-  useEffect(() => {
-    if (testPhase !== 'active' || !deadline || submitting || pausing || timeExpired) return undefined;
+  // Isolated timer callbacks so 1s ticks never re-render LiveQuiz
+  const handleTickRemaining = useCallback((next) => {
+    remainingRef.current = next;
+    stateRef.current.remaining = next;
+  }, []);
 
-    const checkTimer = () => {
-      const next = getRemainingSeconds(deadline);
-      setRemaining(next);
+  const handleWarning5Min = useCallback(() => {
+    if (!hasWarned5MinRef.current) {
+      hasWarned5MinRef.current = true;
+      setToast(language === 'hi' ? '⏳ 5 मिनट शेष हैं! कृपया अपने उत्तरों की समीक्षा करें।' : '⏳ 5 minutes remaining! Please review your answers.');
+    }
+  }, [language]);
 
-      // 5-Minute Warning Toast
-      if (next <= 300 && next > 280 && !hasWarned5MinRef.current) {
-        hasWarned5MinRef.current = true;
-        setToast(language === 'hi' ? '⏳ 5 मिनट शेष हैं! कृपया अपने उत्तरों की समीक्षा करें।' : '⏳ 5 minutes remaining! Please review your answers.');
-      }
+  const handleWarning1Min = useCallback(() => {
+    if (!hasWarned1MinRef.current) {
+      hasWarned1MinRef.current = true;
+      setToast(language === 'hi' ? '⚠️ अंतिम 1 मिनट शेष! टेस्ट जल्द ही स्वतः जमा हो जाएगा।' : '⚠️ Final 1 minute remaining! Test will be auto-submitted shortly.');
+    }
+  }, [language]);
 
-      // 1-Minute Warning Toast
-      if (next <= 60 && next > 45 && !hasWarned1MinRef.current) {
-        hasWarned1MinRef.current = true;
-        setToast(language === 'hi' ? '⚠️ अंतिम 1 मिनट शेष! टेस्ट जल्द ही स्वतः जमा हो जाएगा।' : '⚠️ Final 1 minute remaining! Test will be auto-submitted shortly.');
-      }
-
-      if (next === 0) {
-        if (!autoSubmitTriggeredRef.current) {
-          autoSubmitTriggeredRef.current = true;
-          submit(true);
-        }
-      }
-    };
-
-    checkTimer();
-    const interval = window.setInterval(checkTimer, 1000);
-
-    const handleVisibilitySync = () => {
-      if (document.visibilityState === 'visible') {
-        checkTimer();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilitySync);
-
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilitySync);
-    };
-  }, [testPhase, deadline, submitting, pausing, timeExpired, language, submit]);
+  const handleTimeExpired = useCallback(() => {
+    if (!autoSubmitTriggeredRef.current) {
+      autoSubmitTriggeredRef.current = true;
+      submitRef.current?.(true);
+    }
+  }, []);
 
   const questionId = String(question?.id || question?.question_id || currentIndex);
   const questionTranslations = translatedData[questionId] || {};
@@ -2605,8 +2666,12 @@ export default function LiveQuiz() {
   }, [currentIndex, questions.length, testPhase]);
 
   const confirm = () => {
-    if (remaining === 0) submit(true);
-    else setConfirmSubmit(true);
+    const liveRemaining = testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : remainingRef.current;
+    if (liveRemaining === 0) submit(true);
+    else {
+      setRemaining(liveRemaining);
+      setConfirmSubmit(true);
+    }
   };
 
   // CBT Examination Keyboard Shortcuts (A-E, 1-5, Arrows, N/P, Review, Clear)
@@ -3347,19 +3412,18 @@ export default function LiveQuiz() {
           </div>
 
           <div className="quiz-header-sub-right">
-            <div
-              className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-colors ${
-                remaining < 60
-                  ? 'timer-danger bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500 ring-1 ring-rose-500/35'
-                  : remaining <= 300
-                  ? 'timer-warning bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
-              }`}
-              aria-live="polite"
-            >
-              <Clock3 size={16} className="timer-icon shrink-0" />
-              <span className="timer-digits">{formatRemainingTime(remaining)}</span>
-            </div>
+            <LiveQuizCountdownTimer
+              deadline={deadline}
+              fallbackRemaining={remaining}
+              testPhase={testPhase}
+              submitting={submitting}
+              pausing={pausing}
+              timeExpired={timeExpired}
+              onTickRemaining={handleTickRemaining}
+              onWarning5Min={handleWarning5Min}
+              onWarning1Min={handleWarning1Min}
+              onTimeExpired={handleTimeExpired}
+            />
           </div>
         </div>
 
@@ -4098,8 +4162,8 @@ export default function LiveQuiz() {
             <h2 id="pause-modal-title">{language === 'hi' ? 'टेस्ट रोकें या बाहर निकलें?' : 'Pause or Exit Test?'}</h2>
             <p>
               {language === 'hi'
-                ? `आपके वर्तमान उत्तर, देखे गए प्रश्न और शेष समय (${formatRemainingTime(remaining)}) सहेजे जा सकते हैं ताकि आप बाद में फिर शुरू कर सकें।`
-                : `Your current responses, visited questions, and remaining time (${formatRemainingTime(remaining)}) can be saved so you can resume later.`}
+                ? `आपके वर्तमान उत्तर, देखे गए प्रश्न और शेष समय (${formatRemainingTime(testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : remaining)}) सहेजे जा सकते हैं ताकि आप बाद में फिर शुरू कर सकें।`
+                : `Your current responses, visited questions, and remaining time (${formatRemainingTime(testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : remaining)}) can be saved so you can resume later.`}
             </p>
 
             <div className="pause-summary-grid">
@@ -4203,7 +4267,7 @@ export default function LiveQuiz() {
         onClose={() => setConfirmSubmit(false)}
         onConfirm={() => submit(false)}
         stats={stats}
-        remaining={remaining}
+        remaining={testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : remaining}
         error={error}
         language={language}
       />

@@ -799,8 +799,8 @@ export default function AdminEngagement() {
                       onClick={() => setSelectedQuestion(q)}
                       className={`w-full text-left p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
                         selectedQuestion?.id === q.id
-                          ? 'dark:bg-indigo-600/25 border-indigo-500 text-white font-bold'
-                          : 'dark:bg-slate-900/80 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:border-indigo-400 text-slate-300'
+                          ? 'bg-indigo-50 dark:bg-indigo-600/25 border-indigo-500 text-indigo-950 dark:text-white font-bold'
+                          : 'dark:bg-slate-900/80 bg-slate-50 dark:border-slate-700/60 border-slate-200 hover:border-indigo-400 text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <span className="flex items-center justify-between text-[10px] text-indigo-400 font-bold mb-1">
@@ -1148,7 +1148,7 @@ export default function AdminEngagement() {
                       key={p.path}
                       type="button"
                       onClick={() => setBannerForm({ ...bannerForm, cta_link: p.path })}
-                      className="px-2 py-0.5 rounded-lg text-[10px] font-bold dark:bg-slate-800 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-300 transition-colors"
+                      className="px-2 py-0.5 rounded-lg text-[10px] font-bold dark:bg-slate-800 bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-300 transition-colors"
                     >
                       {p.label}
                     </button>

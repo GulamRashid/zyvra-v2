@@ -230,7 +230,7 @@ export default function SupportChatWidget() {
             <button
               type="button"
               onClick={() => setChatLang('en')}
-              className={`min-h-[36px] px-2.5 rounded-lg transition-colors ${
+              className={`min-h-[44px] min-w-[44px] px-3 rounded-lg transition-colors ${
                 !isHindi
                   ? 'bg-white text-slate-950 font-bold shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -242,7 +242,7 @@ export default function SupportChatWidget() {
             <button
               type="button"
               onClick={() => setChatLang('hi')}
-              className={`min-h-[36px] px-2.5 rounded-lg transition-colors ${
+              className={`min-h-[44px] min-w-[44px] px-3 rounded-lg transition-colors ${
                 isHindi
                   ? 'bg-amber-400 text-slate-950 font-bold shadow-xs'
                   : 'text-slate-300 hover:text-white'

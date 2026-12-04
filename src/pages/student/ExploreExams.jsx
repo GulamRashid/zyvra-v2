@@ -291,7 +291,7 @@ export default function ExploreExams() {
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="min-h-8 px-2 text-xs font-bold text-indigo-500 hover:text-indigo-400"
+                className="min-h-[44px] min-w-[44px] px-3 text-xs font-bold text-indigo-500 hover:text-indigo-400 flex items-center justify-center"
               >
                 Clear
               </button>
@@ -308,7 +308,7 @@ export default function ExploreExams() {
                 <button
                   key={item.name}
                   onClick={() => setSelectedCategory(item.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[38px] ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[44px] ${
                     isSelected
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'

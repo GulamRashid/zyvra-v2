@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell, ChartNoAxesColumn, ChevronRight, ClipboardList,
@@ -13,8 +13,10 @@ import CoinBadge from '../common/CoinBadge';
 import LanguageToggle from '../common/LanguageToggle';
 import ThemeToggle from '../common/ThemeToggle';
 import StudentBottomNav from '../navigation/StudentBottomNav';
-import DailyStreakModal from '../student/DailyStreakModal';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
+
+const DailyStreakModal = lazyWithRetry(() => import('../student/DailyStreakModal'));
 import useSwipeGesture from '../../hooks/useSwipeGesture';
 
 const sections = [
@@ -364,11 +366,15 @@ export default function StudentLayout() {
       </div>
 
       {/* Daily Study Streak Detail Modal */}
-      <DailyStreakModal
-        isOpen={streakModalOpen}
-        onClose={() => setStreakModalOpen(false)}
-        streakData={streakData}
-      />
+      {streakModalOpen && (
+        <Suspense fallback={null}>
+          <DailyStreakModal
+            isOpen={streakModalOpen}
+            onClose={() => setStreakModalOpen(false)}
+            streakData={streakData}
+          />
+        </Suspense>
+      )}
 
       {/* Android Double-Back Exit Toast */}
       {exitToastVisible && (

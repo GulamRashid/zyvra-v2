@@ -92,27 +92,39 @@ test('pickBestVoice: selects Google or Natural Hindi voice when available', () =
   assert.equal(bestEn.name, 'Microsoft Ravi');
 });
 
-test('api/tts: validates input and returns method not allowed on non-GET/POST', async () => {
+test('api/tts: enforces method check and requires Bearer authentication', async () => {
   const { default: ttsHandler } = await import('../api/tts.js');
-  
-  // Test invalid method
-  const reqInvalid = { method: 'DELETE' };
+
   let statusCode = null;
-  let statusMsg = '';
+  let bodyPayload = '';
   const res = {
+    setHeader: () => {},
     status: (code) => {
       statusCode = code;
-      return {
-        send: (msg) => { statusMsg = msg; }
-      };
-    }
+      return res;
+    },
+    send: (msg) => { bodyPayload = msg; },
+    json: (obj) => { bodyPayload = obj; }
   };
+
+  // Test invalid method
+  const reqInvalid = { method: 'DELETE' };
   await ttsHandler(reqInvalid, res);
   assert.equal(statusCode, 405);
 
-  // Test missing text
-  const reqEmpty = { method: 'GET', url: '/api/tts' };
-  await ttsHandler(reqEmpty, res);
-  assert.equal(statusCode, 400);
+  // Test unauthenticated request is rejected with 401
+  const reqUnauth = { method: 'GET', url: '/api/tts?text=hello', headers: {} };
+  await ttsHandler(reqUnauth, res);
+  assert.equal(statusCode, 401);
+  assert.ok(bodyPayload?.error);
+
+  // Test Web Standard Request runtime (405 + 401)
+  const webDeleteRes = await ttsHandler(new Request('https://zyvra.me/api/tts', { method: 'DELETE' }));
+  assert.equal(webDeleteRes.status, 405);
+
+  const webUnauthRes = await ttsHandler(new Request('https://zyvra.me/api/tts?text=hello', { method: 'GET' }));
+  assert.equal(webUnauthRes.status, 401);
+  const webUnauthJson = await webUnauthRes.json();
+  assert.ok(webUnauthJson?.error);
 });
 

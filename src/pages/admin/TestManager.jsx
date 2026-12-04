@@ -236,10 +236,10 @@ export default function TestManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
     const [loadedTests, loadedQuestions, loadedTq] = await Promise.all([
       fetchAllSupabaseRows((start, end) =>
-        supabase.from('tests').select('*').order('created_at', { ascending: false }).range(start, end)
+        supabase.from('tests').select('id, chapter_id, title, slug, instructions, pattern, duration_minutes, attempt_limit, positive_marks, negative_marks, mandatory_option_e_penalty, coin_reward_enabled, solution_mode, is_free, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
       ),
       fetchAllSupabaseRows((start, end) =>
-        supabase.from('questions').select('*').order('created_at', { ascending: false }).range(start, end)
+        supabase.from('questions').select('id, chapter_id, question_type, question_text, question_text_hi, options, correct_answer, explanation, explanation_hi, distractor_notes, subject, topic, difficulty, tags, usage_scope, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
       ),
       fetchAllSupabaseRows((start, end) =>
         supabase.from('test_questions').select('id, test_id, question_id, display_order').range(start, end)
@@ -353,13 +353,13 @@ export default function TestManager() {
   const chapterTitle = useCallback((chapterId) => chapters.find((chapter) => chapter.id === chapterId)?.title || 'Unmapped chapter', [chapters]);
   const loadTestQuestions = async (testId) => {
     if (!testId || !supabase) { setTestQuestions([]); return; }
-    const { data, error: loadError } = await supabase.from('test_questions').select('*').eq('test_id', testId).order('display_order', { ascending: true });
+    const { data, error: loadError } = await supabase.from('test_questions').select('id, test_id, question_id, display_order, created_at, updated_at').eq('test_id', testId).order('display_order', { ascending: true });
     if (loadError) throw loadError;
     const links = data || [];
     const loadedIds = new Set(questions.map((q) => q.id));
     const missingIds = [...new Set(links.map((l) => l.question_id).filter((id) => id && !loadedIds.has(id)))];
     if (missingIds.length > 0) {
-      const { data: missingQuestions } = await supabase.from('questions').select('*').in('id', missingIds);
+      const { data: missingQuestions } = await supabase.from('questions').select('id, chapter_id, question_type, question_text, question_text_hi, options, correct_answer, explanation, explanation_hi, distractor_notes, subject, topic, difficulty, tags, usage_scope, status, created_at, updated_at').in('id', missingIds);
       if (Array.isArray(missingQuestions) && missingQuestions.length > 0) {
         setQuestions((prev) => {
           const existing = new Set(prev.map((q) => q.id));

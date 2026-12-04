@@ -1,6 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 20;
 
 export async function handleUpdateProfile(req, res) {
   const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
@@ -50,11 +54,16 @@ export async function handleUpdateProfile(req, res) {
     }
 
     const user = userData.user;
+    const adminClient = getPaymentAdminClient();
+
+    if (await isRateLimited({ scope: 'update_profile', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
+      return respond(429, { error: 'Too many profile update requests. Please wait a moment.' });
+    }
+
     const body = await parseRequestBody(req);
 
     // If request is purely to ensure or fetch a referral code
     if (body.ensure_referral_code) {
-      const adminClient = getPaymentAdminClient();
       const { data: prof } = await adminClient
         .from('profiles')
         .select('referral_code')
@@ -138,8 +147,6 @@ export async function handleUpdateProfile(req, res) {
     updates.updated_at = new Date().toISOString();
 
     // Use service role admin client to bypass column level privilege restrictions
-    const adminClient = getPaymentAdminClient();
-
     const { data: updatedProfile, error: updateError } = await adminClient
       .from('profiles')
       .update(updates)

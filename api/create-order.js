@@ -7,6 +7,10 @@ import {
   sanitizeErrorMessage,
   sendJson
 } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 15;
 
 const SUPPORTED_ITEM_TYPES = new Set(['folder', 'chapter', 'exam', 'tool', 'toolbox_combo', 'full_pass']);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,6 +77,11 @@ export default async function handler(req, res) {
     // 2. Authentication Verification: Validates Bearer token & active user session
     const { accessToken, supabase, razorpay, keyId } = getPaymentServices(req);
     const user = await requireUser(supabase, accessToken);
+    const supabaseAdminClient = getPaymentAdminClient();
+
+    if (await isRateLimited({ scope: 'create_order', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient: supabaseAdminClient })) {
+      return respond(429, { error: 'Too many checkout requests. Please wait a moment.' });
+    }
 
     // 3. Handle Order Cancellation Action
     if (body.action === 'cancel') {
@@ -124,7 +133,6 @@ export default async function handler(req, res) {
     }
 
     const expectedPaise = Math.round(requestedAmount * 100);
-    const supabaseAdminClient = getPaymentAdminClient();
 
     if (itemType === 'full_pass') {
       const { data: passRow, error: passError } = await supabaseAdminClient

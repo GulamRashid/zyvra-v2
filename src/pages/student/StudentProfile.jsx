@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, BarChart3, Bell, Bookmark, Check, CheckCircle2, ChevronRight,
   Clock, Coins, Copy, Crown, Edit3, FileText, Flame, Gift,
@@ -9,8 +9,10 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import MountainSunsetAura from '../../components/common/MountainSunsetAura';
 import UploadGuide from '../../components/common/UploadGuide';
-import DailyStreakModal from '../../components/student/DailyStreakModal';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
+
+const DailyStreakModal = lazyWithRetry(() => import('../../components/student/DailyStreakModal'));
 import { uploadAsset } from '../../lib/storage';
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
@@ -1967,11 +1969,15 @@ export default function StudentProfile() {
       )}
 
       {/* Daily Study Streak Detail Modal */}
-      <DailyStreakModal
-        isOpen={streakModalOpen}
-        onClose={() => setStreakModalOpen(false)}
-        streakData={streakData}
-      />
+      {streakModalOpen && (
+        <Suspense fallback={null}>
+          <DailyStreakModal
+            isOpen={streakModalOpen}
+            onClose={() => setStreakModalOpen(false)}
+            streakData={streakData}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

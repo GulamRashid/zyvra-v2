@@ -37,8 +37,8 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
     const loadUserDetails = async () => {
       try {
         const [accessResult, ordersResult, attemptsResult] = await Promise.all([
-          supabase.from('user_access').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }),
-          supabase.from('payment_orders').select('*').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(50),
+          supabase.from('user_access').select('id, user_id, item_type, item_id, status, is_active, starts_at, expires_at, reason, created_at, updated_at').eq('user_id', profile.id).order('created_at', { ascending: false }),
+          supabase.from('payment_orders').select('id, user_id, item_type, item_id, item_title, amount, final_amount, amount_paise, currency, status, razorpay_order_id, gateway_order_id, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(50),
           supabase.from('test_attempts').select('id, test_id, score, status, time_spent_seconds, created_at').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(20)
         ]);
         if (!active) return;
@@ -242,7 +242,7 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
         // Reload access list
         const { data: updatedAccess } = await supabase
           .from('user_access')
-          .select('*')
+          .select('id, user_id, item_type, item_id, status, is_active, starts_at, expires_at, reason, created_at, updated_at')
           .eq('user_id', profile.id)
           .order('created_at', { ascending: false });
         if (updatedAccess) {
@@ -416,7 +416,7 @@ export default function UserManager() {
     setMerging(true);
     setMergeFeedback('');
     try {
-      const { data: secAccess } = await supabase.from('user_access').select('*').eq('user_id', secondaryId);
+      const { data: secAccess } = await supabase.from('user_access').select('id, user_id, item_type, item_id, status, is_active, starts_at, expires_at, reason, created_at, updated_at').eq('user_id', secondaryId);
       for (const grant of secAccess || []) {
         await supabase.from('user_access').upsert({
           user_id: primaryId,

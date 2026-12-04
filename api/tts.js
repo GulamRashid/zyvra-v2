@@ -7,8 +7,13 @@
  * and immutable CDN caching.
  */
 
+import { createClient } from '@supabase/supabase-js';
 import { pcm16ToWav, prepareSpeechText, splitIntoSentences } from '../src/lib/speechVoice.js';
-import { sanitizeErrorMessage } from './_payment.js';
+import { getBearerToken, getPaymentAdminClient, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 30;
 
 /**
  * High-fidelity Gemini Neural TTS generator
@@ -163,27 +168,21 @@ function chunkForTTS(text, maxChars = 175) {
 
 export default async function handler(req, res) {
   const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
+  const respondJson = (status, payload, extraHeaders = {}) => {
+    if (isWebStandard) {
+      return new Response(JSON.stringify(payload), {
+        status,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders }
+      });
+    }
+    for (const [k, v] of Object.entries(extraHeaders)) {
+      if (typeof res?.setHeader === 'function') res.setHeader(k, v);
+    }
+    return sendJson(res, status, payload);
+  };
 
   // Support GET and POST
-  let text = '';
-  let lang = 'hi';
-
-  if (req.method === 'GET') {
-    const url = new URL(req.url, 'http://localhost');
-    text = url.searchParams.get('text') || '';
-    lang = url.searchParams.get('lang') || 'hi';
-  } else if (req.method === 'POST') {
-    let body = req.body;
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch {
-        body = {};
-      }
-    }
-    text = body?.text || '';
-    lang = body?.lang || 'hi';
-  } else {
+  if (req?.method !== 'GET' && req?.method !== 'POST') {
     if (isWebStandard) {
       return new Response('Method Not Allowed', {
         status: 405,
@@ -195,20 +194,77 @@ export default async function handler(req, res) {
     return;
   }
 
-  const cleaned = prepareSpeechText(String(text || '').slice(0, 3000));
-  if (!cleaned) {
-    if (isWebStandard) {
-      return new Response('Missing text parameter', { status: 400 });
-    }
-    res.status(400).send('Missing text parameter');
-    return;
-  }
-
-  // Normalize language: 'hi' or 'en'
-  const isHindi = lang.toLowerCase().startsWith('hi');
-  const targetLang = isHindi ? 'hi' : 'en-IN';
-
   try {
+    // Require valid authenticated user to protect GEMINI_API_KEY quota
+    const accessToken = getBearerToken(req);
+    if (!accessToken) {
+      return respondJson(401, { error: 'Please sign in to use voice narration.' });
+    }
+
+    const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+    const supabaseAnonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return respondJson(500, { error: 'Server authentication configuration is missing.' });
+    }
+
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: `Bearer ${accessToken}` } }
+    });
+    const { data: userData, error: userError } = await authClient.auth.getUser(accessToken);
+    if (userError || !userData?.user) {
+      return respondJson(401, { error: 'Session expired. Please sign in again.' });
+    }
+
+    let adminClient = null;
+    try {
+      adminClient = getPaymentAdminClient();
+    } catch { /* optional in local env */ }
+
+    if (await isRateLimited({ scope: 'tts', key: userData.user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
+      return respondJson(429, { error: 'Too many voice requests. Please wait a moment.' });
+    }
+
+    let text = '';
+    let lang = 'hi';
+
+    if (req.method === 'GET') {
+      const url = new URL(req.url, 'http://localhost');
+      text = url.searchParams.get('text') || '';
+      lang = url.searchParams.get('lang') || 'hi';
+    } else if (req.method === 'POST') {
+      let body = req.body;
+      if (typeof body === 'string') {
+        try {
+          body = JSON.parse(body);
+        } catch {
+          body = {};
+        }
+      } else if (typeof req.text === 'function') {
+        try {
+          const raw = await req.text();
+          body = raw ? JSON.parse(raw) : {};
+        } catch {
+          body = {};
+        }
+      }
+      text = body?.text || '';
+      lang = body?.lang || 'hi';
+    }
+
+    const cleaned = prepareSpeechText(String(text || '').slice(0, 3000));
+    if (!cleaned) {
+      if (isWebStandard) {
+        return new Response('Missing text parameter', { status: 400 });
+      }
+      res.status(400).send('Missing text parameter');
+      return;
+    }
+
+    // Normalize language: 'hi' or 'en'
+    const isHindi = lang.toLowerCase().startsWith('hi');
+    const targetLang = isHindi ? 'hi' : 'en-IN';
+
     // 1. Primary: Studio-quality Gemini Neural TTS
     const geminiAudio = await generateGeminiSpeech(cleaned, targetLang);
     if (geminiAudio && geminiAudio.buffer && geminiAudio.buffer.length > 0) {

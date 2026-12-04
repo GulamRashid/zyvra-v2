@@ -1,5 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 30;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_CHAT_MESSAGES = 200;
@@ -168,6 +172,10 @@ export async function handleSupportChat(req, res) {
 
     const user = userData.user;
     const adminClient = getPaymentAdminClient();
+
+    if (await isRateLimited({ scope: 'support_chat', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
+      return respond(429, { error: 'Too many support chat requests. Please wait a moment.' });
+    }
 
     // Check if caller is admin
     const { data: profile } = await adminClient

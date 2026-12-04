@@ -7,16 +7,18 @@ if (fs.existsSync('.env.test')) {
 
 const studentEmail = process.env.TEST_STUDENT_EMAIL || '';
 const studentPassword = process.env.TEST_STUDENT_PASSWORD || '';
-const hasCredentials = Boolean(studentEmail && studentPassword);
+const runLiveE2E = process.env.RUN_LIVE_E2E === '1';
+const hasCredentials = runLiveE2E && Boolean(studentEmail && studentPassword);
 
 async function loginAsStudent(page) {
   await page.goto('/auth');
-  await page.waitForSelector('.auth-tabs button', { timeout: 25000 });
-  await page.locator('.auth-tabs button').nth(1).click();
-  await page.locator('input[type="password"]').waitFor({ state: 'visible', timeout: 15000 });
+  const signInTab = page.getByRole('tab', { name: /Sign In/i });
+  await signInTab.waitFor({ state: 'visible', timeout: 25000 });
+  await signInTab.click();
+  await page.locator('input[type="password"]').first().waitFor({ state: 'visible', timeout: 15000 });
 
   await page.locator('input[type="email"]').fill(studentEmail);
-  await page.locator('input[type="password"]').fill(studentPassword);
+  await page.locator('input[type="password"]').first().fill(studentPassword);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.includes('/auth'), { timeout: 30000 });
   await page.waitForTimeout(2000);

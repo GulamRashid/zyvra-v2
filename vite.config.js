@@ -59,7 +59,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globIgnores: ['logo.png'],
+        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globIgnores: ['logo.png', '**/*.ttf', '**/*.woff'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle, ArrowLeft, ArrowRight, BarChart3, Bookmark, BookOpen,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
@@ -10,8 +10,10 @@ import QuestionFormatter, { formatQuestionPreview, getLocalizedText } from '../.
 import ThemeToggle from '../../components/common/ThemeToggle';
 import useSwipeGesture from '../../hooks/useSwipeGesture';
 import ZyvraAiGuruModal from '../../components/toolbox/ai/ZyvraAiGuruModal';
-import LottiePlayer from '../../components/common/LottiePlayer';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { celebrationAnimationData } from '../../assets/animations/celebrationData';
+
+const LottiePlayer = lazyWithRetry(() => import('../../components/common/LottiePlayer'));
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -1197,11 +1199,13 @@ export default function QuizResult() {
               {/* Lottie Confetti Burst for Good Scores Only */}
               {percentage >= 60 && (
                 <div className="absolute -top-4 -right-4 sm:right-10 pointer-events-none z-0 opacity-80">
-                  <LottiePlayer
-                    animationData={celebrationAnimationData}
-                    className="w-36 h-36 sm:w-44 sm:h-44"
-                    loop={false}
-                  />
+                  <Suspense fallback={null}>
+                    <LottiePlayer
+                      animationData={celebrationAnimationData}
+                      className="w-36 h-36 sm:w-44 sm:h-44"
+                      loop={false}
+                    />
+                  </Suspense>
                 </div>
               )}
 
@@ -1767,7 +1771,8 @@ export default function QuizResult() {
                   type="button"
                   onClick={() => setCurrentSolutionIndex((prev) => Math.max(0, prev - 1))}
                   disabled={currentSolutionIndex === 0}
-                  className="w-8 h-8 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
+                  aria-label="Previous question"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -1805,7 +1810,8 @@ export default function QuizResult() {
                   type="button"
                   onClick={() => setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1))}
                   disabled={currentSolutionIndex === solutions.length - 1}
-                  className="w-8 h-8 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
+                  aria-label="Next question"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 disabled:opacity-30 disabled:pointer-events-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -1816,7 +1822,7 @@ export default function QuizResult() {
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-2.5 py-1 rounded text-[11px] font-bold flex items-center justify-center transition-colors ${
                     language === 'en'
                       ? '!bg-indigo-600 !text-white'
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
@@ -1827,7 +1833,7 @@ export default function QuizResult() {
                 <button
                   type="button"
                   onClick={() => setLanguage('hi')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-2.5 py-1 rounded text-[11px] font-bold flex items-center justify-center transition-colors ${
                     language === 'hi'
                       ? '!bg-indigo-600 !text-white'
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70'
@@ -2432,7 +2438,7 @@ export default function QuizResult() {
                 speakCurrentMistake(prev);
               }}
               disabled={walkmanIndex === 0}
-              className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
               aria-label="Previous mistake"
             >
               <ChevronLeft size={16} />
@@ -2441,7 +2447,7 @@ export default function QuizResult() {
             <button
               type="button"
               onClick={toggleWalkmanPlay}
-              className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95"
               aria-label={walkmanPlaying ? 'Pause' : 'Play'}
             >
               {walkmanPlaying ? <Pause size={18} /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
@@ -2455,7 +2461,7 @@ export default function QuizResult() {
                 speakCurrentMistake(next);
               }}
               disabled={walkmanIndex >= mistakeSolutions.length - 1}
-              className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-30 cursor-pointer"
               aria-label="Next mistake"
             >
               <ChevronRight size={16} />
@@ -2464,7 +2470,7 @@ export default function QuizResult() {
             <button
               type="button"
               onClick={closeWalkman}
-              className="w-8 h-8 rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer ml-1"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white cursor-pointer ml-1"
               aria-label="Close Walkman"
             >
               <X size={15} />

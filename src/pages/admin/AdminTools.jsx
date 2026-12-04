@@ -230,9 +230,9 @@ export default function AdminTools() {
     setLoading(true);
     try {
       const [{ data: toolsRows, error: toolsError }, { data: pricingRows, error: pricingError }, { data: passRows }, { data: examsData, error: examsError }] = await Promise.all([
-        supabase.from('platform_settings').select('*').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
-        supabase.from('platform_settings').select('*').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
+        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.study_toolbox_config,key.eq.study_toolbox_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
+        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
+        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.full_pass_config,key.eq.full_pass_config').order('updated_at', { ascending: false, nullsFirst: false }).limit(1),
         supabase.from('exams').select('id,title,status,access_mode,pricing_mode,price').order('display_order', { ascending: true })
       ]);
       const data = toolsRows?.[0] || null;
@@ -765,7 +765,7 @@ export default function AdminTools() {
         <button
           type="button"
           onClick={() => setActiveTab('tools')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-black transition-colors ${
             activeTab === 'tools'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -773,13 +773,21 @@ export default function AdminTools() {
         >
           <Wrench size={14} />
           <span>Individual Tools & Pricing</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white font-bold">{tools.length}</span>
+          <span
+            className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+              activeTab === 'tools'
+                ? 'bg-white/20 text-white'
+                : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {tools.length}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('bundle_pass')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-black transition-colors ${
             activeTab === 'bundle_pass'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -792,7 +800,7 @@ export default function AdminTools() {
         <button
           type="button"
           onClick={() => setActiveTab('ai_guru')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl text-xs font-black transition-colors ${
             activeTab === 'ai_guru'
               ? 'bg-indigo-600 text-white shadow-md'
               : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60'
@@ -939,16 +947,22 @@ export default function AdminTools() {
                             e.stopPropagation();
                             toggleToolActive(tool.id);
                           }}
-                          className={`w-7 h-4 rounded-full transition-colors relative ${
-                            tool.active ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-neutral-800'
-                          }`}
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg"
+                          aria-label={tool.active ? `Disable ${tool.name} for students` : `Enable ${tool.name} for students`}
+                          aria-pressed={Boolean(tool.active)}
                           title={tool.active ? 'Disable Tool for students' : 'Enable Tool for students'}
                         >
                           <span
-                            className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
-                              tool.active ? 'left-3.5' : 'left-0.5'
+                            className={`w-7 h-4 rounded-full transition-colors relative block ${
+                              tool.active ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-neutral-800'
                             }`}
-                          />
+                          >
+                            <span
+                              className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
+                                tool.active ? 'left-3.5' : 'left-0.5'
+                              }`}
+                            />
+                          </span>
                         </button>
                       </div>
                     </div>

@@ -1,5 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 20;
 
 const ADMIN_ROLES = new Set(['admin', 'super_admin']);
 
@@ -101,6 +105,10 @@ export async function handleSaveToolboxSettings(req, res) {
 
     const userId = userData.user.id;
     const adminClient = getPaymentAdminClient();
+
+    if (await isRateLimited({ scope: 'save_toolbox_settings', key: userId, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
+      return respond(429, { error: 'Too many settings updates. Please wait a moment.' });
+    }
 
     const { data: profile, error: profError } = await adminClient
       .from('profiles')

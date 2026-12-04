@@ -11,7 +11,7 @@ import {
   TROPIC_MERIDIAN_DATA, MAP_QUIZ_QUESTIONS
 } from '../../../data/geographyData';
 import {
-  MAP_VIEWBOX, INDIA_STATES, SRI_LANKA_PATH, RIVERS_SVG_PATHS, PHYSICAL_REGIONS_PATHS
+  INDIA_STATES, SRI_LANKA_PATH, RIVERS_SVG_PATHS, PHYSICAL_REGIONS_PATHS
 } from '../../../data/indiaMapPaths';
 import { useThemeLanguage } from '../../../context/ThemeLanguageContext';
 

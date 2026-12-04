@@ -101,25 +101,27 @@ export async function ensureReferralCode(supabase, userId, existingCode = null) 
     }
 
     // 2. Try API fallback via /api/update-profile
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (token) {
-        const res = await fetch('/api/update-profile', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ ensure_referral_code: true })
-        });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.referral_code) {
-          return String(data.referral_code).trim().toUpperCase();
+    if (typeof supabase?.auth?.getSession === 'function') {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (token) {
+          const res = await fetch('/api/update-profile', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ ensure_referral_code: true })
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data?.referral_code) {
+            return String(data.referral_code).trim().toUpperCase();
+          }
         }
+      } catch (apiErr) {
+        console.warn('API ensure_referral_code fallback failed:', apiErr);
       }
-    } catch (apiErr) {
-      console.warn('API ensure_referral_code fallback failed:', apiErr);
     }
 
     return null;
@@ -159,30 +161,32 @@ export async function processReferralAward(supabase, newUserId, refCode) {
     }
 
     // 2. Try server-side API endpoint fallback
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData?.session?.access_token;
-      if (token) {
-        const res = await fetch('/api/claim-referral', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ referral_code: cleanCode })
-        });
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.success) {
-          if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
-            window.dispatchEvent(new window.CustomEvent('zyvra:coins-updated'));
+    if (typeof supabase?.auth?.getSession === 'function') {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (token) {
+          const res = await fetch('/api/claim-referral', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ referral_code: cleanCode })
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data?.success) {
+            if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+              window.dispatchEvent(new window.CustomEvent('zyvra:coins-updated'));
+            }
+            return { ...data, retryable: false };
+          } else if (data?.already_referred || data?.error === 'You cannot refer yourself.') {
+            return { ...data, retryable: false };
           }
-          return { ...data, retryable: false };
-        } else if (data?.already_referred || data?.error === 'You cannot refer yourself.') {
-          return { ...data, retryable: false };
         }
+      } catch (apiErr) {
+        console.warn('API claim-referral fallback error:', apiErr);
       }
-    } catch (apiErr) {
-      console.warn('API claim-referral fallback error:', apiErr);
     }
 
     return response?.data || { success: false, retryable: true };

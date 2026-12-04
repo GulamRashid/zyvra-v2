@@ -244,22 +244,23 @@ export default function StudentToolbox() {
       setAccessError('');
       setSettingsUnavailable(false);
       if (!supabase) {
-          setError(t('tbNoSupabase'));
-          setAccessError(t('tbPricingUnavailable'));
+          setError(tRef.current('tbNoSupabase'));
+          setAccessError(tRef.current('tbPricingUnavailable'));
           setSettingsUnavailable(true);
           setToolboxLoaded(true);
           setLoading(false);
           return;
       }
+      const userId = user?.id;
       const [bookmarkResult, settingsResult, examsResult] = await Promise.all([
-          user ? supabase.from('student_bookmarks').select('*').eq('user_id', user.id) : Promise.resolve({ data: [], error: null }),
+          userId ? supabase.from('student_bookmarks').select('*').eq('user_id', userId) : Promise.resolve({ data: [], error: null }),
           supabase.from('platform_settings').select('*'),
           supabase.from('exams').select('id,title')
       ]);
       if (settingsResult.error) throw settingsResult.error;
       if (!active) return;
       if (bookmarkResult.error) {
-          setError(getFriendlyErrorMessage(bookmarkResult.error, t('tbBookmarksLoadError')));
+          setError(getFriendlyErrorMessage(bookmarkResult.error, tRef.current('tbBookmarksLoadError')));
       } else {
           setBookmarks(bookmarkResult.data || []);
       }

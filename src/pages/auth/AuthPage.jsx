@@ -22,7 +22,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import BrandLogo from '../../components/common/BrandLogo';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import ThemeToggle from '../../components/common/ThemeToggle';
-import { ensureReferralCode, processReferralAward } from '../../lib/referrals';
+import { ensureReferralCode } from '../../lib/referrals';
 
 const RESEND_SECONDS = 45;
 
@@ -337,9 +337,19 @@ export default function AuthPage() {
         }
         const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (mfaData?.nextLevel === 'aal2' && mfaData?.currentLevel !== 'aal2') {
-          setMfaPending(true);
-          setStep('mfa');
-          return;
+          const { data: factors } = await supabase.auth.mfa.listFactors();
+          const totp = factors?.totp?.find((f) => f.status === 'verified')
+            || factors?.all?.find((f) => f.status === 'verified')
+            || factors?.totp?.[0];
+          if (totp) {
+            setMfaFactorId(totp.id);
+            setStep('mfa');
+            setOtp(Array(6).fill(''));
+            setMessage(language === 'hi'
+              ? 'Google Authenticator ऐप में दिख रहा 6-अंकों का कोड दर्ज करें।'
+              : 'Enter the 6-digit code from your Google Authenticator app.');
+            return;
+          }
         }
         navigate(destination, { replace: true });
       }
@@ -348,7 +358,7 @@ export default function AuthPage() {
     } finally {
       setBusy(false);
     }
-  }, [supabase, configurationError, otp, mode, password, passwordConfirm, email, language, refCode, destination, navigate]);
+  }, [supabase, configurationError, otp, mode, password, passwordConfirm, email, language, destination, navigate]);
 
   // 2FA TOTP verification
   const handleVerifyMfa = useCallback(async (event) => {

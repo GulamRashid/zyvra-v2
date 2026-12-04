@@ -1,15 +1,16 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import StudentLayout from './components/layouts/StudentLayout';
-import AdminLayout from './components/layouts/AdminLayout';
 import ProtectedRoute from './components/layouts/ProtectedRoute';
 import LoadingSkeleton from './components/common/LoadingSkeleton';
 import QuizErrorBoundary from './components/common/QuizErrorBoundary';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
-import PwaInstallBanner from './components/common/PwaInstallBanner';
-import PwaUpdatePrompt from './components/common/PwaUpdatePrompt';
 import { useAuth } from './context/AuthContext';
 import { lazyWithRetry } from './lib/lazyWithRetry';
+
+const StudentLayout = lazyWithRetry(() => import('./components/layouts/StudentLayout'));
+const AdminLayout = lazyWithRetry(() => import('./components/layouts/AdminLayout'));
+const PwaInstallBanner = lazyWithRetry(() => import('./components/common/PwaInstallBanner'));
+const PwaUpdatePrompt = lazyWithRetry(() => import('./components/common/PwaUpdatePrompt'));
 
 const LandingPage = lazyWithRetry(() => import('./pages/landing/LandingPage'));
 const AuthPage = lazyWithRetry(() => import('./pages/auth/AuthPage'));
@@ -198,9 +199,9 @@ export default function App() {
       <AppRoutes />
       <Suspense fallback={null}>
         <SupportChatWidget />
+        <PwaUpdatePrompt />
+        <PwaInstallBanner />
       </Suspense>
-      <PwaUpdatePrompt />
-      <PwaInstallBanner />
     </AppErrorBoundary>
   );
 }

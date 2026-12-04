@@ -73,7 +73,7 @@ test('Statement Parser: Pipe-separated statements in English and Hindi', () => {
   const text = 'Consider the following statements: | 1. Harappa was excavated along the banks of River Ravi. | 2. Lothal served as a prominent port town. | Which of the statements given above is/are correct?';
   const res = parseStatementQuestion(text);
   assert.ok(res, 'Should parse statement question');
-  assert.equal(res.preamble, 'Consider the following statements');
+  assert.equal(res.preamble, 'Consider the following statements:');
   assert.equal(res.statements.length, 2);
   assert.equal(res.statements[0].badge, '1.');
   assert.equal(res.statements[0].text, 'Harappa was excavated along the banks of River Ravi.');

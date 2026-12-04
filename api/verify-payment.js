@@ -8,6 +8,10 @@ import {
   sanitizeErrorMessage,
   sendJson
 } from './_payment.js';
+import { isRateLimited } from './_rateLimit.js';
+
+const RATE_WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_USER = 20;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RZP_ORDER_REGEX = /^order_[A-Za-z0-9_-]+$/;
@@ -138,6 +142,9 @@ export default async function handler(req, res) {
     const { accessToken, supabase, razorpay, keySecret } = getPaymentServices(req);
     const user = await requireUser(supabase, accessToken);
     const adminClient = getPaymentAdminClient();
+    if (await isRateLimited({ scope: 'verify_payment', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
+      return respond(429, { success: false, error: 'Too many payment verification requests. Please wait a moment.' });
+    }
     const secret = (process.env.RAZORPAY_KEY_SECRET || keySecret || '').trim();
 
     if (!secret) {

@@ -160,7 +160,7 @@ export function computeStudentStats({
   }
 
   // Unified streak calculation
-  const streakData = syncAttemptsWithStreak(userId || 'guest', safeAttempts, profile);
+  const streakData = syncAttemptsWithStreak(userId || 'guest', safeAttempts, profile, referenceDate);
 
   return {
     allAttempts: safeAttempts,

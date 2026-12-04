@@ -76,9 +76,21 @@ async function fetchNeuralSpeechBlob(cleaned, lang) {
     const controller = new globalThis.AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 25000);
 
+    const headers = { Accept: 'audio/wav, audio/mpeg, */*' };
+    try {
+      const { supabase } = await import('./supabase.js');
+      const sessionResult = await (supabase?.auth?.getSession?.() || Promise.resolve({ data: null }));
+      const token = sessionResult?.data?.session?.access_token;
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    } catch {
+      // Ignore if supabase is unavailable in test/non-browser environments
+    }
+
     const res = await fetch(`/api/tts?lang=${targetLang}&text=${encodeURIComponent(cleaned)}`, {
       method: 'GET',
-      headers: { Accept: 'audio/wav, audio/mpeg, */*' },
+      headers,
       signal: controller.signal
     });
     clearTimeout(timeoutId);

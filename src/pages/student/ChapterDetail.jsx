@@ -492,7 +492,7 @@ export default function ChapterDetail() {
         <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 overflow-x-auto no-scrollbar py-1">
           <Link
             to={folder ? `/folder/${folder.id}` : '/explore'}
-            className="w-7 h-7 rounded-lg dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 mr-1 transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 mr-1 transition-colors"
             aria-label="Back to folder"
           >
             <ArrowLeft size={14} />
@@ -1078,9 +1078,10 @@ export default function ChapterDetail() {
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            className="w-9 h-9 rounded-xl dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 hover:text-amber-500 transition-colors"
+                            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 flex items-center justify-center text-slate-500 hover:text-amber-500 transition-colors"
                             disabled={bookmarkBusy === resource.id}
                             onClick={() => toggleBookmark(resource)}
+                            aria-label={bookmarked ? `Remove bookmark for ${resource.title}` : `Bookmark ${resource.title}`}
                           >
                             {bookmarked ? <BookmarkCheck size={16} className="text-amber-500" /> : <Bookmark size={16} />}
                           </button>

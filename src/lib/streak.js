@@ -233,7 +233,7 @@ export function saveStoredActivityDates(userId = 'guest', dates = []) {
 /**
  * Synchronize database test attempts, profile data, and local storage dates
  */
-export function syncAttemptsWithStreak(userId = 'guest', attempts = [], profile = null) {
+export function syncAttemptsWithStreak(userId = 'guest', attempts = [], profile = null, referenceDate = new Date()) {
   const safeUserId = typeof userId === 'string' && userId.trim() ? userId : 'guest';
   const stored = getStoredActivityDates(safeUserId);
   const dateSet = new Set(stored.map((d) => toISTDateString(d)).filter(Boolean));
@@ -256,15 +256,18 @@ export function syncAttemptsWithStreak(userId = 'guest', attempts = [], profile 
   const mergedDates = Array.from(dateSet);
   saveStoredActivityDates(safeUserId, mergedDates);
 
-  const todayISTKey = toISTDateString(new Date());
-  const refDate = todayISTKey ? new Date(`${todayISTKey}T12:00:00`) : new Date();
+  const refObj = referenceDate instanceof Date && !Number.isNaN(referenceDate.getTime())
+    ? referenceDate
+    : new Date();
+  const todayISTKey = toISTDateString(refObj);
+  const refDate = todayISTKey ? new Date(`${todayISTKey}T12:00:00`) : refObj;
   const streakData = calculateStreakData(mergedDates, refDate);
 
   // If profile has a higher streak recorded and last_active_date is today or yesterday, preserve it
   const profileStreak = Number(profile?.current_streak || 0);
   if (profileStreak > streakData.currentStreak) {
     const lastActiveKey = profile?.last_active_date ? toISTDateString(profile.last_active_date) : null;
-    const yesterdayISTKey = toISTDateString(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    const yesterdayISTKey = toISTDateString(new Date(refObj.getTime() - 24 * 60 * 60 * 1000));
     if (!lastActiveKey || lastActiveKey === todayISTKey || lastActiveKey === yesterdayISTKey) {
       streakData.currentStreak = profileStreak;
       if (streakData.currentStreak > streakData.longestStreak) {

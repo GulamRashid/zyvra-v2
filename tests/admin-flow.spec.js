@@ -7,16 +7,18 @@ if (fs.existsSync('.env.test')) {
 
 const adminEmail = process.env.TEST_ADMIN_EMAIL || '';
 const adminPassword = process.env.TEST_ADMIN_PASSWORD || '';
-const hasAdminCredentials = Boolean(adminEmail && adminPassword);
+const runLiveE2E = process.env.RUN_LIVE_E2E === '1';
+const hasAdminCredentials = runLiveE2E && Boolean(adminEmail && adminPassword);
 
 async function loginAsAdmin(page) {
   await page.goto('/auth');
-  await page.waitForSelector('.auth-tabs button', { timeout: 25000 });
-  await page.locator('.auth-tabs button').nth(1).click();
-  await page.locator('input[type="password"]').waitFor({ state: 'visible', timeout: 15000 });
+  const signInTab = page.getByRole('tab', { name: /Sign In/i });
+  await signInTab.waitFor({ state: 'visible', timeout: 25000 });
+  await signInTab.click();
+  await page.locator('input[type="password"]').first().waitFor({ state: 'visible', timeout: 15000 });
 
   await page.locator('input[type="email"]').fill(adminEmail);
-  await page.locator('input[type="password"]').fill(adminPassword);
+  await page.locator('input[type="password"]').first().fill(adminPassword);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL((url) => !url.pathname.includes('/auth'), { timeout: 30000 });
   // Allow AuthContext loadAccount to complete profile hydration
