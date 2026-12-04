@@ -110,6 +110,7 @@ export default function ExploreExams() {
       }
     };
     setAccessLoaded(false);
+    setTabInitialized(false);
     void loadFullPass();
     return () => { active = false; };
   }, [supabase, user?.id]);
@@ -500,6 +501,7 @@ export default function ExploreExams() {
             onClose={() => setCheckout(null)}
             onCompleted={() => {
               setHasFullPass(true);
+              setTabInitialized(false);
               setCheckout(null);
             }}
           />

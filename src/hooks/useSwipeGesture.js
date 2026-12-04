@@ -70,15 +70,19 @@ export default function useSwipeGesture({
       gestureRef.current = null;
       return;
     }
-    gestureRef.current = { x, y, t: Date.now(), pointer, swiping: false };
+    gestureRef.current = { x, y, t: Date.now(), pointer, swiping: false, lockedVertical: false };
   }, [disabled, ignoreButtons]);
 
   const moveGesture = useCallback((x, y) => {
     const g = gestureRef.current;
-    if (!g) return;
+    if (!g || g.lockedVertical) return;
     const dx = x - g.x;
     const dy = y - g.y;
     if (!g.swiping) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+        g.lockedVertical = true;
+        return;
+      }
       if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
         g.swiping = true;
         window.getSelection?.()?.removeAllRanges?.();
@@ -96,7 +100,7 @@ export default function useSwipeGesture({
   const endGesture = useCallback((x, y) => {
     const g = gestureRef.current;
     gestureRef.current = null;
-    if (!g) return;
+    if (!g || g.lockedVertical) return;
     const dx = x - g.x;
     const dy = y - g.y;
     const dt = Math.max(1, Date.now() - g.t);
