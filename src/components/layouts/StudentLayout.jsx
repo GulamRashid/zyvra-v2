@@ -10,6 +10,8 @@ import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import BrandLogo from '../common/BrandLogo';
 import CoinBadge from '../common/CoinBadge';
+import AnimatedLottieIcon from '../common/AnimatedLottieIcon';
+import fireAnimationData from '../../assets/lottie/fire.json';
 import LanguageToggle from '../common/LanguageToggle';
 import ThemeToggle from '../common/ThemeToggle';
 import StudentBottomNav from '../navigation/StudentBottomNav';
@@ -358,7 +360,15 @@ export default function StudentLayout() {
               title={language === 'hi' ? `${streak} दिन की अध्ययन स्ट्रीक (विस्तार देखें)` : `${streak} day study streak (click for details)`}
               aria-label="View daily study streak"
             >
-              <Flame size={16} className={streak > 0 ? 'fill-orange-500 text-orange-500 shrink-0' : 'text-slate-400 shrink-0'} />
+              {streak > 0 ? (
+                <AnimatedLottieIcon
+                  animationData={fireAnimationData}
+                  size={20}
+                  fallback={<Flame size={16} className="fill-orange-500 text-orange-500 shrink-0" />}
+                />
+              ) : (
+                <Flame size={16} className="text-slate-400 shrink-0" />
+              )}
               {statsLoading ? (
                 <span className="inline-block h-3.5 w-4 rounded bg-slate-400/30 animate-pulse" aria-hidden="true" />
               ) : (

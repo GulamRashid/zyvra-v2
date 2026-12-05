@@ -9,6 +9,7 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import QuestionFormatter, { formatQuestionPreview, getLocalizedText } from '../../components/common/QuestionFormatter';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import useSwipeGesture from '../../hooks/useSwipeGesture';
+import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import ZyvraAiGuruModal from '../../components/toolbox/ai/ZyvraAiGuruModal';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import { celebrationAnimationData } from '../../assets/animations/celebrationData';
@@ -126,14 +127,11 @@ export default function QuizResult() {
     onSwipeRight: () => setCurrentSolutionIndex((prev) => Math.max(0, prev - 1))
   });
   const resultTabs = ['review', 'solutions', 'analysis'];
-  const resultTabIdx = resultTabs.indexOf(activeTab);
-  const { swipeHandlers: resultTabSwipeHandlers } = useSwipeGesture({
-    dragVisual: false,
-    disabled: activeTab === 'solutions' || resultTabIdx < 0,
-    canSwipeLeft: resultTabIdx >= 0 && resultTabIdx < resultTabs.length - 1,
-    canSwipeRight: resultTabIdx > 0,
-    onSwipeLeft: () => setActiveTab(resultTabs[resultTabIdx + 1]),
-    onSwipeRight: () => setActiveTab(resultTabs[resultTabIdx - 1])
+  const { containerRef: resultTabSwipeRef, swipeHandlers: resultTabSwipeHandlers } = useSmoothSwipe({
+    tabs: resultTabs,
+    activeTab,
+    onTabChange: setActiveTab,
+    disabled: activeTab === 'solutions',
   });
 
   // Review List Filter: 'all' | 'correct' | 'incorrect' | 'unattempted'
@@ -1095,7 +1093,8 @@ export default function QuizResult() {
       </header>
 
       <div
-        className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6"
+        ref={resultTabSwipeRef}
+        className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 overflow-x-hidden"
         {...resultTabSwipeHandlers}
       >
         {/* Navigation Tabs (Review Questions | Solutions | Topic Analysis | Compare) */}

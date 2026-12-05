@@ -5,6 +5,8 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ShareAndEarnCard from '../../components/common/ShareAndEarnCard';
+import AnimatedLottieIcon from '../../components/common/AnimatedLottieIcon';
+import coinAnimationData from '../../assets/lottie/coin.json';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { getFriendlyErrorMessage } from '../../lib/errors';
@@ -238,7 +240,11 @@ export default function StudentWallet() {
       <section className="wallet-hero relative overflow-hidden rounded-3xl border border-amber-500/30 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-white">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-xs shrink-0">
-            <Coins size={24} />
+            <AnimatedLottieIcon
+              animationData={coinAnimationData}
+              size={32}
+              fallback={<Coins size={24} />}
+            />
           </div>
           <div>
             <div className="text-[10px] uppercase font-bold text-amber-300 tracking-wider">

@@ -5,7 +5,7 @@ import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import ContentIcon from '../../components/common/ContentIcon';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import useContentCatalog from '../../hooks/useContentCatalog';
-import useSwipeGesture from '../../hooks/useSwipeGesture';
+import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { normalizeAccessResult } from '../../lib/commerce';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
 import { useAuth } from '../../context/AuthContext';
@@ -159,13 +159,11 @@ export default function ExploreExams() {
 
   const effectiveTab = hasPurchasedExams ? activeHubTab : 'explore';
 
-  const { swipeHandlers: examsTabSwipeHandlers } = useSwipeGesture({
-    dragVisual: false,
+  const { containerRef: examsTabSwipeRef, swipeHandlers: examsTabSwipeHandlers } = useSmoothSwipe({
+    tabs: ['my', 'explore'],
+    activeTab: effectiveTab,
+    onTabChange: switchHubTab,
     disabled: !hasPurchasedExams,
-    canSwipeLeft: effectiveTab === 'my',
-    canSwipeRight: effectiveTab === 'explore',
-    onSwipeLeft: () => switchHubTab('explore'),
-    onSwipeRight: () => switchHubTab('my')
   });
 
   // Dynamically derive categories and counts for the active tab
@@ -208,7 +206,8 @@ export default function ExploreExams() {
 
   return (
     <div
-      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100"
+      ref={examsTabSwipeRef}
+      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100 overflow-x-hidden"
       {...examsTabSwipeHandlers}
     >
       {/* Page Heading Banner */}

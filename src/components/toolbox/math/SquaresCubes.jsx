@@ -219,19 +219,19 @@ export default function SquaresCubes() {
             </div>
 
             {/* Live Vedic Step Breakdown Box */}
-            <div className="p-3.5 rounded-xl bg-neutral-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div>
-                <div className="text-[11px] font-bold text-amber-400">
+                <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                   {isHi ? `चरण 1: ${vedicPrefix} × (${vedicPrefix} + 1) = ${vedicPrefixMult}` : `Step 1: ${vedicPrefix} × (${vedicPrefix} + 1) = ${vedicPrefixMult}`}
                 </div>
-                <div className="text-[11px] font-bold text-amber-300 mt-0.5">
+                <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300 mt-0.5">
                   {isHi ? 'चरण 2: अंत में 25 जोड़ें ➔ ' : 'Step 2: Append 25 ➔ '}
-                  <span className="font-mono text-white text-xs">{vedicPrefixMult}25</span>
+                  <span className="font-mono text-slate-900 dark:text-white text-xs">{vedicPrefixMult}25</span>
                 </div>
               </div>
-              <div className="text-right sm:border-l border-neutral-700 sm:pl-4">
-                <span className="text-[10px] uppercase font-bold text-neutral-400 block">{vedic5Num}² Result</span>
-                <span className="text-xl font-mono font-black text-amber-400">{vedicResult}</span>
+              <div className="text-right sm:border-l border-slate-200 dark:border-slate-700 sm:pl-4">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">{vedic5Num}² Result</span>
+                <span className="text-xl font-mono font-black text-amber-600 dark:text-amber-400">{vedicResult}</span>
               </div>
             </div>
           </div>

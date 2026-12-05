@@ -311,36 +311,36 @@ export default function ClockMirrorTool() {
           </div>
 
           {/* Step-by-Step Formula Solution Card */}
-          <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2.5 shadow-md">
+          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
                 <Sparkles size={14} />
                 {isHi ? 'दर्पण समय का 1-सेकंड सूत्र (Mirror Formula)' : 'Mirror Image 1-Second Formula'}
               </span>
-              <span className="text-[10px] font-bold bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/30">
+              <span className="text-[10px] font-bold bg-purple-500/15 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/30">
                 Subtract from 11:60
               </span>
             </div>
 
-            <p className="text-xs text-neutral-300">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               {isHi
                 ? `नियम: 11:60 में से वास्तविक समय (${pad(hours)}:${pad(minutes)}) घटाएँ:`
                 : `Formula: Subtract the actual time (${pad(hours)}:${pad(minutes)}) from 11:60:`}
             </p>
 
-            <div className="p-2.5 rounded-lg bg-neutral-800/80 font-mono text-xs text-neutral-200 space-y-1">
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1">
               <div>&nbsp;&nbsp;11 : 60</div>
               <div>- {pad(hours)} : {pad(minutes)}</div>
-              <div className="border-t border-neutral-700 pt-1 font-bold text-purple-400">
+              <div className="border-t border-slate-200 dark:border-slate-700 pt-1 font-bold text-purple-600 dark:text-purple-400">
                 =&nbsp;{pad(mirrorTime.hours)} : {pad(mirrorTime.minutes)}
               </div>
             </div>
 
-            <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-              <span className="text-xs font-bold text-neutral-400">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {isHi ? 'दर्पण में उत्तर:' : 'Mirror Reflection Time:'}
               </span>
-              <span className="text-xl font-mono font-black text-purple-400">
+              <span className="text-xl font-mono font-black text-purple-600 dark:text-purple-400">
                 {pad(mirrorTime.hours)}:{pad(mirrorTime.minutes)}
               </span>
             </div>
@@ -370,18 +370,18 @@ export default function ClockMirrorTool() {
           </div>
 
           {/* Water Formula Solution Card */}
-          <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2.5 shadow-md">
+          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                 <Droplets size={14} />
                 {isHi ? 'जल प्रतिबिम्ब सूत्र (Water Image Formula)' : 'Water Image Formula'}
               </span>
-              <span className="text-[10px] font-bold bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-md border border-blue-500/30">
+              <span className="text-[10px] font-bold bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md border border-blue-500/30">
                 {minutes <= 30 ? 'Subtract from 18:30' : 'Subtract from 17:90'}
               </span>
             </div>
 
-            <p className="text-xs text-neutral-300">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               {isHi
                 ? minutes <= 30
                   ? `मिनट 30 या कम है, इसलिए 18:30 में से घटाएँ:`
@@ -391,16 +391,16 @@ export default function ClockMirrorTool() {
                   : 'Since minutes > 30, subtract from 17:90:'}
             </p>
 
-            <div className="p-2.5 rounded-lg bg-neutral-800/80 font-mono text-xs text-neutral-200 space-y-1">
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 font-mono text-xs text-slate-800 dark:text-slate-200 space-y-1">
               <div>&nbsp;&nbsp;{minutes <= 30 ? '18 : 30' : '17 : 90'}</div>
               <div>- {pad(hours)} : {pad(minutes)}</div>
-              <div className="border-t border-neutral-700 pt-1 font-bold text-blue-400">
+              <div className="border-t border-slate-200 dark:border-slate-700 pt-1 font-bold text-blue-600 dark:text-blue-400">
                 =&nbsp;{pad(waterTime.hours)} : {pad(waterTime.minutes)}
               </div>
             </div>
 
-            <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-              <span className="text-xs font-bold text-neutral-400">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 {isHi ? 'जल प्रतिबिम्ब उत्तर:' : 'Water Reflection Time:'}
               </span>
               <span className="text-xl font-mono font-black text-blue-400">

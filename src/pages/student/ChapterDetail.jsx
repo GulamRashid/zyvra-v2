@@ -25,7 +25,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { supabase } from '../../lib/supabase';
 import { sanitizeLiveQuestion } from '../../lib/tests';
 import { prefetchLiveQuiz } from '../../lib/prefetchLiveQuiz';
-import useSwipeGesture from '../../hooks/useSwipeGesture';
+import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { formatMinutes, formatQuestions } from '../../lib/formatters';
 import { recordStudyActivity } from '../../lib/streak';
@@ -190,14 +190,12 @@ export default function ChapterDetail() {
     }
   }, [tabsList, activeTab]);
 
-  const chapterTabIdx = tabsList.findIndex((t) => t.id === activeTab);
-  const { swipeHandlers: chapterTabSwipeHandlers } = useSwipeGesture({
-    dragVisual: false,
+  const chapterTabIds = useMemo(() => tabsList.map((t) => t.id), [tabsList]);
+  const { containerRef: chapterTabSwipeRef, swipeHandlers: chapterTabSwipeHandlers } = useSmoothSwipe({
+    tabs: chapterTabIds,
+    activeTab,
+    onTabChange: setActiveTab,
     disabled: tabsList.length <= 1 || practiceActive,
-    canSwipeLeft: chapterTabIdx >= 0 && chapterTabIdx < tabsList.length - 1,
-    canSwipeRight: chapterTabIdx > 0,
-    onSwipeLeft: () => setActiveTab(tabsList[chapterTabIdx + 1].id),
-    onSwipeRight: () => setActiveTab(tabsList[chapterTabIdx - 1].id)
   });
 
   useEffect(() => {
@@ -513,7 +511,8 @@ export default function ChapterDetail() {
 
   return (
     <div
-      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100"
+      ref={chapterTabSwipeRef}
+      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100 overflow-x-hidden"
       {...chapterTabSwipeHandlers}
     >
       {/* Breadcrumb Navigation */}

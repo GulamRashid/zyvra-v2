@@ -262,41 +262,41 @@ export default function CalendarDayTool() {
           </div>
 
           {/* Step-by-Step Educational Breakdown */}
-          <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2.5 shadow-md">
-            <h5 className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2.5 shadow-xs">
+            <h5 className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
               <CheckCircle2 size={14} />
               {isHi ? 'स्टेप-बाय-स्टेप गणना (Odd Days & Code Method)' : 'Step-by-Step Mathematical Calculation'}
             </h5>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono">
-              <div className="p-2 rounded-lg bg-neutral-800">
-                <span className="text-neutral-400 text-[10px] block">{isHi ? 'दिनांक (Date)' : 'Date'}</span>
-                <span className="text-white font-bold">{dayResult.breakdown.date}</span>
+              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'दिनांक (Date)' : 'Date'}</span>
+                <span className="text-slate-900 dark:text-white font-bold">{dayResult.breakdown.date}</span>
               </div>
-              <div className="p-2 rounded-lg bg-neutral-800">
-                <span className="text-neutral-400 text-[10px] block">{isHi ? 'माह कोड (Month)' : 'Month Code'}</span>
-                <span className="text-indigo-400 font-bold">{dayResult.breakdown.monthCode}</span>
+              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'माह कोड (Month)' : 'Month Code'}</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold">{dayResult.breakdown.monthCode}</span>
               </div>
-              <div className="p-2 rounded-lg bg-neutral-800">
-                <span className="text-neutral-400 text-[10px] block">{isHi ? 'शताब्दी कोड (Cent.)' : 'Century Code'}</span>
-                <span className="text-indigo-400 font-bold">{dayResult.breakdown.centuryCode}</span>
+              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'शताब्दी कोड (Cent.)' : 'Century Code'}</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-bold">{dayResult.breakdown.centuryCode}</span>
               </div>
-              <div className="p-2 rounded-lg bg-neutral-800">
-                <span className="text-neutral-400 text-[10px] block">{isHi ? 'वर्ष के 2 अंक' : 'Last 2 Digits'}</span>
-                <span className="text-white font-bold">{dayResult.breakdown.yearLastTwo}</span>
+              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'वर्ष के 2 अंक' : 'Last 2 Digits'}</span>
+                <span className="text-slate-900 dark:text-white font-bold">{dayResult.breakdown.yearLastTwo}</span>
               </div>
-              <div className="p-2 rounded-lg bg-neutral-800">
-                <span className="text-neutral-400 text-[10px] block">{isHi ? 'भागफल (Y ÷ 4)' : 'Leap in Y'}</span>
-                <span className="text-emerald-400 font-bold">{dayResult.breakdown.leapYearsInTwo}</span>
+              <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
+                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'भागफल (Y ÷ 4)' : 'Leap in Y'}</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{dayResult.breakdown.leapYearsInTwo}</span>
               </div>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-neutral-800/80 font-mono text-xs space-y-1">
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 font-mono text-xs space-y-1">
               <div>
                 कुल योग = {dayResult.breakdown.date} + {dayResult.breakdown.monthCode} + {dayResult.breakdown.centuryCode} + {dayResult.breakdown.yearLastTwo} + {dayResult.breakdown.leapYearsInTwo} = <strong>{dayResult.breakdown.totalSum}</strong>
               </div>
-              <div className="text-indigo-300">
-                7 से भाग देने पर शेषफल = {dayResult.breakdown.totalSum} % 7 = <strong className="text-amber-400">{dayResult.breakdown.remainder}</strong> ➔ {isHi ? dayResult.nameHi : dayResult.nameEn}
+              <div className="text-indigo-600 dark:text-indigo-300">
+                7 से भाग देने पर शेषफल = {dayResult.breakdown.totalSum} % 7 = <strong className="text-amber-600 dark:text-amber-400">{dayResult.breakdown.remainder}</strong> ➔ {isHi ? dayResult.nameHi : dayResult.nameEn}
               </div>
             </div>
           </div>

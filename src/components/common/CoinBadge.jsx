@@ -1,6 +1,8 @@
 import { Coins } from 'lucide-react';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { Link } from 'react-router-dom';
+import AnimatedLottieIcon from './AnimatedLottieIcon';
+import coinAnimationData from '../../assets/lottie/coin.json';
 
 export default function CoinBadge({ balance = 0, loading = false }) {
   const { t, language } = useThemeLanguage();
@@ -13,7 +15,11 @@ export default function CoinBadge({ balance = 0, loading = false }) {
       title={t('coins')}
       aria-label={loading ? (isHindi ? 'कॉइन वॉलेट लोड हो रहा है' : 'Loading coin wallet') : `${safeBalance.toLocaleString()} ${isHindi ? 'कॉइन्स' : 'coins'}`}
     >
-      <Coins size={16} className="text-amber-500 dark:text-amber-400 shrink-0" />
+      <AnimatedLottieIcon
+        animationData={coinAnimationData}
+        size={20}
+        fallback={<Coins size={16} className="text-amber-500 dark:text-amber-400 shrink-0" />}
+      />
       {loading ? (
         <span className="inline-block h-3.5 w-7 rounded bg-amber-400/30 opacity-60" aria-hidden="true" />
       ) : (

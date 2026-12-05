@@ -203,31 +203,31 @@ export default function SpeedMathTricks() {
 
             {/* Live Step Visualizer */}
             {b11 && b11.type === '2digit' && (
-              <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2">
-                <div className="text-xs text-amber-400 font-bold">
+              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2 shadow-xs">
+                <div className="text-xs text-amber-600 dark:text-amber-400 font-bold">
                   {isHi ? `चरण 1: पहले और अंतिम अंक को फैलाएं ➔ ${b11.d1} _ ${b11.d2}` : `Step 1: Spread digits ➔ ${b11.d1} _ ${b11.d2}`}
                 </div>
-                <div className="text-xs text-amber-300 font-bold">
+                <div className="text-xs text-amber-700 dark:text-amber-300 font-bold">
                   {isHi
                     ? `चरण 2: बीच में (${b11.d1} + ${b11.d2} = ${b11.sum}) रखें`
                     : `Step 2: Place sum in middle ➔ ${b11.d1} + ${b11.d2} = ${b11.sum}`}
                   {b11.carry === 1 && (
-                    <span className="text-rose-400 ml-1">
+                    <span className="text-rose-600 dark:text-rose-400 ml-1">
                       ({isHi ? '1 हासिल अगले अंक में जुड़ेगा' : 'Carry 1 over to left digit'})
                     </span>
                   )}
                 </div>
-                <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-                  <span className="text-xs font-bold text-neutral-400">{num11} × 11 =</span>
-                  <span className="text-2xl font-mono font-black text-amber-400">{b11.result}</span>
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{num11} × 11 =</span>
+                  <span className="text-2xl font-mono font-black text-amber-600 dark:text-amber-400">{b11.result}</span>
                 </div>
               </div>
             )}
 
             {b11 && b11.type === 'multidigit' && (
-              <div className="p-4 rounded-xl bg-neutral-900 text-white flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-300">{num11} × 11 =</span>
-                <span className="text-2xl font-mono font-black text-amber-400">{b11.result}</span>
+              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white flex items-center justify-between shadow-xs">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{num11} × 11 =</span>
+                <span className="text-2xl font-mono font-black text-amber-600 dark:text-amber-400">{b11.result}</span>
               </div>
             )}
           </div>
@@ -285,19 +285,19 @@ export default function SpeedMathTricks() {
             </div>
 
             {/* Steps Output Box */}
-            <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2">
-              <div className="text-xs text-emerald-400 font-bold">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2 shadow-xs">
+              <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                 {isHi ? 'वैदिक फॉर्मूला: ' : 'Vedic Formula: '}
-                <span className="font-mono text-white">{pSteps.formula}</span>
+                <span className="font-mono text-slate-900 dark:text-white">{pSteps.formula}</span>
               </div>
-              <div className="text-xs text-neutral-300">
-                {np} ÷ {pSteps.divisor} = <span className="font-mono font-bold text-emerald-300">{pSteps.half}</span>
+              <div className="text-xs text-slate-600 dark:text-slate-300">
+                {np} ÷ {pSteps.divisor} = <span className="font-mono font-bold text-emerald-600 dark:text-emerald-300">{pSteps.half}</span>
                 {' ➔ '}
                 {pSteps.half} × {pSteps.factor}
               </div>
-              <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-400">{np} × {multiplier} =</span>
-                <span className="text-2xl font-mono font-black text-emerald-400">{pSteps.result}</span>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{np} × {multiplier} =</span>
+                <span className="text-2xl font-mono font-black text-emerald-600 dark:text-emerald-400">{pSteps.result}</span>
               </div>
             </div>
           </div>
@@ -332,22 +332,22 @@ export default function SpeedMathTricks() {
             </div>
 
             {/* Digital Sum Steps */}
-            <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2">
-              <div className="text-xs text-indigo-400 font-bold mb-1">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2 shadow-xs">
+              <div className="text-xs text-indigo-600 dark:text-indigo-400 font-bold mb-1">
                 {isHi ? 'अंकों का योग (Digit Addition Steps):' : 'Digit Addition Steps:'}
               </div>
               {dsResult.steps.map((st, idx) => (
-                <div key={idx} className="text-xs font-mono text-neutral-300 flex items-center gap-2">
-                  <ArrowRight size={12} className="text-neutral-500" />
+                <div key={idx} className="text-xs font-mono text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                  <ArrowRight size={12} className="text-slate-400 dark:text-slate-500" />
                   <span>{st.text} = </span>
-                  <span className="font-bold text-white">{st.total}</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{st.total}</span>
                 </div>
               ))}
-              <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-400">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {isHi ? 'अंतिम डिजिटल सम (बीजांक):' : 'Final Digital Root:'}
                 </span>
-                <span className="text-2xl font-mono font-black text-indigo-400">
+                <span className="text-2xl font-mono font-black text-indigo-600 dark:text-indigo-400">
                   {dsResult.sum} {dsResult.sum === 9 && '(or 0)'}
                 </span>
               </div>
@@ -406,24 +406,24 @@ export default function SpeedMathTricks() {
             </div>
 
             {/* Step Breakdown */}
-            <div className="p-4 rounded-xl bg-neutral-900 text-white space-y-2">
-              <div className="text-xs text-purple-400 font-bold">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2 shadow-xs">
+              <div className="text-xs text-purple-600 dark:text-purple-400 font-bold">
                 {isHi ? '100 से विचलन (Deviations from 100):' : 'Deviations from 100:'}
               </div>
-              <div className="text-xs font-mono text-neutral-300">
+              <div className="text-xs font-mono text-slate-600 dark:text-slate-300">
                 {bA} ➔ {diffA >= 0 ? `+${diffA}` : diffA} | {bB} ➔ {diffB >= 0 ? `+${diffB}` : diffB}
               </div>
-              <div className="text-xs text-purple-300 font-bold pt-1">
+              <div className="text-xs text-purple-700 dark:text-purple-300 font-bold pt-1">
                 {isHi ? `बायां भाग: ${bA} + (${diffB}) = ${leftPart}` : `Left Part: ${bA} + (${diffB}) = ${leftPart}`}
               </div>
-              <div className="text-xs text-purple-300 font-bold">
+              <div className="text-xs text-purple-700 dark:text-purple-300 font-bold">
                 {isHi
                   ? `दायां भाग: (${diffA}) × (${diffB}) = ${String(rightPart).padStart(2, '0')}`
                   : `Right Part: (${diffA}) × (${diffB}) = ${String(rightPart).padStart(2, '0')}`}
               </div>
-              <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-400">{bA} × {bB} =</span>
-                <span className="text-2xl font-mono font-black text-purple-400">{baseResult}</span>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{bA} × {bB} =</span>
+                <span className="text-2xl font-mono font-black text-purple-600 dark:text-purple-400">{baseResult}</span>
               </div>
             </div>
           </div>

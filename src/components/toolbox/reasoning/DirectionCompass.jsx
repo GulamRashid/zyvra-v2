@@ -328,21 +328,21 @@ export default function DirectionCompass() {
             </div>
 
             {/* Live Shadow Output */}
-            <div className="p-4 rounded-xl bg-neutral-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div>
-                <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                   {isHi ? 'छाया की स्थिति (Shadow Falls):' : 'Shadow Falls:'}
                 </div>
-                <div className="text-xl font-black text-white mt-0.5">
+                <div className="text-xl font-black text-slate-900 dark:text-white mt-0.5">
                   {isHi ? shadowInfo.resultHi : shadowInfo.resultEn}
                 </div>
-                <div className="text-xs text-neutral-400 mt-1">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {isHi ? 'छाया की वास्तविक भौगोलिक दिशा:' : 'Geographic Shadow Direction:'}{' '}
-                  <span className="font-bold text-amber-300">{shadowInfo.shadowDir}</span>
+                  <span className="font-bold text-amber-700 dark:text-amber-300">{shadowInfo.shadowDir}</span>
                 </div>
               </div>
-              <div className="sm:border-l border-neutral-700 sm:pl-4 text-xs text-neutral-300">
-                <span className="font-bold text-amber-400 block mb-0.5">{isHi ? 'सूर्य की स्थिति:' : 'Sun Position:'}</span>
+              <div className="sm:border-l border-slate-200 dark:border-slate-700 sm:pl-4 text-xs text-slate-600 dark:text-slate-300">
+                <span className="font-bold text-amber-600 dark:text-amber-400 block mb-0.5">{isHi ? 'सूर्य की स्थिति:' : 'Sun Position:'}</span>
                 {timeOfDay === 'morning' ? (isHi ? 'पूर्व (East)' : 'East') : (isHi ? 'पश्चिम (West)' : 'West')}
               </div>
             </div>

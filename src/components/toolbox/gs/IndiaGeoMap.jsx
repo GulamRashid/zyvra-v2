@@ -1086,15 +1086,15 @@ export default function IndiaGeoMap() {
 
           {/* Explanation Banner */}
           {quizAnswered && (
-            <div className="p-3.5 rounded-xl bg-neutral-900 text-white space-y-2 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-400">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white space-y-2 text-xs shadow-xs">
+              <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 size={14} />
                 {isHi ? 'व्याख्या (Explanation):' : 'Explanation:'}
               </div>
-              <p className="text-neutral-300 leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 {isHi ? currentQ.explanationHi : currentQ.explanationEn}
               </p>
-              <div className="pt-2 border-t border-neutral-800 text-right">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-right">
                 <button
                   type="button"
                   onClick={handleNextQuiz}

@@ -21,6 +21,8 @@ import OnboardingModal from './OnboardingModal';
 import HeroCarousel from '../../components/student/HeroCarousel';
 import ShareAndEarnCard from '../../components/common/ShareAndEarnCard';
 import ContentIcon from '../../components/common/ContentIcon';
+import AnimatedLottieIcon from '../../components/common/AnimatedLottieIcon';
+import fireAnimationData from '../../assets/lottie/fire.json';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
 
@@ -335,7 +337,15 @@ export default function StudentHome() {
             aria-label="View study streak"
           >
             <div className="w-7 h-7 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center shrink-0">
-              <Flame size={15} className={`text-orange-500 ${streak > 0 ? 'fill-orange-500' : ''}`} />
+              {streak > 0 ? (
+                <AnimatedLottieIcon
+                  animationData={fireAnimationData}
+                  size={20}
+                  fallback={<Flame size={15} className="text-orange-500 fill-orange-500" />}
+                />
+              ) : (
+                <Flame size={15} className="text-orange-500" />
+              )}
             </div>
             <div>
               {statsLoading ? (
@@ -393,7 +403,11 @@ export default function StudentHome() {
         <div className="flex items-center justify-between gap-3 p-3.5 sm:px-4 rounded-2xl bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/30 text-xs shadow-xs animate-in fade-in duration-200">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/40 text-orange-500 flex items-center justify-center shrink-0">
-              <Flame size={16} className="fill-orange-500 text-orange-500" />
+              <AnimatedLottieIcon
+                animationData={fireAnimationData}
+                size={22}
+                fallback={<Flame size={16} className="fill-orange-500 text-orange-500" />}
+              />
             </div>
             <div className="min-w-0">
               <strong className="block text-orange-600 dark:text-orange-400 font-black truncate">

@@ -12,7 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { prefetchLiveQuiz } from '../../lib/prefetchLiveQuiz';
-import useSwipeGesture from '../../hooks/useSwipeGesture';
+import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { getAnsweredQuestionCount } from '../../lib/tests';
 import { getPracticeSetChunkCount, normalizeCurriculumTitle } from '../../lib/content';
 import { isPyqFolderOrTitle } from '../../lib/syllabusProgress';
@@ -520,18 +520,14 @@ export default function TestHub() {
   }, [tests, getTestHierarchy, selectedExamId, selectedClassId, searchQuery, testFilter]);
 
   const testHubTabs = ['subjects', 'chapters', 'tests'];
-  const testHubTabIdx = testHubTabs.indexOf(activeTab);
-  const { swipeHandlers: testHubSwipeHandlers } = useSwipeGesture({
-    dragVisual: false,
-    disabled: testHubTabIdx < 0,
-    canSwipeLeft: testHubTabIdx >= 0 && testHubTabIdx < testHubTabs.length - 1,
-    canSwipeRight: testHubTabIdx > 0,
-    onSwipeLeft: () => navigate(`/tests?tab=${testHubTabs[testHubTabIdx + 1]}`, { replace: true }),
-    onSwipeRight: () => navigate(`/tests?tab=${testHubTabs[testHubTabIdx - 1]}`, { replace: true })
+  const { containerRef: testHubSwipeRef, swipeHandlers: testHubSwipeHandlers } = useSmoothSwipe({
+    tabs: testHubTabs,
+    activeTab,
+    onTabChange: (tab) => navigate(`/tests?tab=${tab}`, { replace: true }),
   });
 
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-800 dark:text-slate-100 relative" {...testHubSwipeHandlers}>
+    <div ref={testHubSwipeRef} className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-800 dark:text-slate-100 relative overflow-x-hidden" {...testHubSwipeHandlers}>
       {/* Practice Hub Header */}
       <div className="pt-2 pb-1 relative z-10">
         <div className="flex items-center justify-between">
