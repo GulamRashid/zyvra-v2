@@ -39,6 +39,7 @@ const ClockMirrorTool = lazyWithRetry(() => import('../../components/toolbox/rea
 const CalendarDayTool = lazyWithRetry(() => import('../../components/toolbox/reasoning/CalendarDayTool'));
 const ConstitutionArticles = lazyWithRetry(() => import('../../components/toolbox/gs/ConstitutionArticles'));
 const IndiaGeoMap = lazyWithRetry(() => import('../../components/toolbox/gs/IndiaGeoMap'));
+const GeneralStudiesVault = lazyWithRetry(() => import('../../components/toolbox/gs/GeneralStudiesVault'));
 const NegativeMarkingSimulator = lazyWithRetry(() => import('../../components/toolbox/productivity/NegativeMarkingSimulator'));
 const StickyNotes = lazyWithRetry(() => import('../../components/toolbox/productivity/StickyNotes'));
 const PomodoroTimer = lazyWithRetry(() => import('../../components/toolbox/productivity/PomodoroTimer'));
@@ -46,6 +47,7 @@ const DailyTargets = lazyWithRetry(() => import('../../components/toolbox/produc
 const ExamCountdown = lazyWithRetry(() => import('../../components/toolbox/productivity/ExamCountdown'));
 const Flashcards = lazyWithRetry(() => import('../../components/toolbox/productivity/Flashcards'));
 const MistakeNotebook = lazyWithRetry(() => import('../../components/toolbox/productivity/MistakeNotebook'));
+const RevisionStudio = lazyWithRetry(() => import('../../components/toolbox/productivity/RevisionStudio'));
 const ToolUnlockModal = lazyWithRetry(() => import('../../components/toolbox/ToolUnlockModal'));
 const ZyvraAiGuruModal = lazyWithRetry(() => import('../../components/toolbox/ai/ZyvraAiGuruModal'));
 
@@ -81,10 +83,12 @@ const CATEGORY_TOOLS = {
     { id: 'exam-countdown', titleKey: 'tbExamCountdown', subtitleKey: 'tbExamCountdownDesc', Icon: CalendarDays, accessKey: null, isFree: true }
   ],
   'general-studies': [
+    { id: 'gs-vault', titleKey: 'tbGsVault', subtitleKey: 'tbGsVaultDesc', Icon: BookOpen, accessKey: null, isFree: true },
     { id: 'geo-map-explorer', titleKey: 'tbGeoMap', subtitleKey: 'tbGeoMapDesc', Icon: MapPin, accessKey: 'polity-articles' },
     { id: 'constitution-articles', titleKey: 'tbConstitution', subtitleKey: 'tbConstitutionDesc', Icon: Landmark, accessKey: 'polity-articles' }
   ],
   revision: [
+    { id: 'revision-studio', titleKey: 'tbRevisionStudio', subtitleKey: 'tbRevisionStudioDesc', Icon: Brain, accessKey: null, isFree: true },
     { id: 'flashcards', titleKey: 'tbFlashcards', subtitleKey: 'tbFlashcardsDesc', Icon: BookOpen, accessKey: 'flashcards', isFreemium: true },
     { id: 'mistake-notebook', titleKey: 'tbMistakeNotebook', subtitleKey: 'tbMistakeNotebookDesc', Icon: ListChecks, accessKey: 'mistake-notebook', isFreemium: true }
   ]
@@ -578,12 +582,14 @@ export default function StudentToolbox() {
       />
     );
     if (activeTool === 'risk-simulator') return <NegativeMarkingSimulator />;
+    if (activeTool === 'gs-vault') return <GeneralStudiesVault />;
     if (activeTool === 'geo-map-explorer') return <IndiaGeoMap />;
     if (activeTool === 'constitution-articles') return <ConstitutionArticles />;
     if (activeTool === 'unit-converter') return <UnitConverter />;
     if (activeTool === 'sticky-notes') return <StickyNotes />;
     if (activeTool === 'daily-targets') return <DailyTargets />;
     if (activeTool === 'exam-countdown') return <ExamCountdown />;
+    if (activeTool === 'revision-studio') return <RevisionStudio />;
     if (activeTool === 'flashcards') return <Flashcards isPremium={!isToolLocked(currentTool)} onUnlock={() => setUnlockTool(currentTool)} />;
     if (activeTool === 'mistake-notebook') return <MistakeNotebook isPremium={!isToolLocked(currentTool)} onUnlock={() => setUnlockTool(currentTool)} />;
     if (activeTool === 'reasoning-formulas') return renderReasoningHub();
@@ -843,7 +849,7 @@ export default function StudentToolbox() {
                           toggleFavorite(tool.id);
                         }}
                         aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
-                        className="w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center -mr-1 -my-1 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 transition-colors"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-1.5 -my-1.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 transition-all active:scale-[0.98]"
                       >
                         <Heart
                           size={16}

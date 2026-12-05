@@ -351,7 +351,7 @@ export default function IndiaGeoMap() {
             }`}
           >
             {/* Top Bar Status: Hovered / Selected State Notification */}
-            <div className="absolute top-3 left-3 z-20 max-w-[260px] sm:max-w-[340px] pointer-events-none">
+            <div className="absolute top-3 left-3 z-20 max-w-[calc(100%-24px)] sm:max-w-[340px] pointer-events-none">
               {(hoveredState || selectedState) ? (
                 <div
                   className={`backdrop-blur-md px-3 py-1.5 rounded-xl border text-xs shadow-lg animate-fadeIn ${

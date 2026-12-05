@@ -80,7 +80,7 @@ export default function DiceRules() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors text-center min-h-[42px] ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all active:scale-[0.98] text-center min-h-[44px] flex items-center justify-center min-w-0 ${
                 isSelected
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
@@ -102,7 +102,7 @@ export default function DiceRules() {
                 key={idx}
                 type="button"
                 onClick={() => setSelectedPresetIdx(idx)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] shrink-0 ${
                   selectedPresetIdx === idx
                     ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
                     : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700'
@@ -114,13 +114,13 @@ export default function DiceRules() {
           </div>
 
           {/* Visual 2-Dice Comparison */}
-          <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
             {/* Dice Position 1 */}
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-2 min-w-0">
               <span className="text-[10px] font-black uppercase text-indigo-500 tracking-wider">
                 {isHindi ? 'स्थिति 1 (Dice 1)' : 'Position 1'}
               </span>
-              <div className="w-24 h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
                 <div className="flex justify-between items-center text-xs font-bold text-slate-500">
                   <span className="text-[10px]">Top</span>
                   <strong className="text-base font-black text-amber-500 px-1 rounded bg-amber-500/15">
@@ -145,11 +145,11 @@ export default function DiceRules() {
             </div>
 
             {/* Dice Position 2 */}
-            <div className="text-center space-y-2">
+            <div className="text-center space-y-2 min-w-0">
               <span className="text-[10px] font-black uppercase text-indigo-500 tracking-wider">
                 {isHindi ? 'स्थिति 2 (Dice 2)' : 'Position 2'}
               </span>
-              <div className="w-24 h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
                 <div className="flex justify-between items-center text-xs font-bold text-slate-500">
                   <span className="text-[10px]">Top</span>
                   <strong className="text-base font-black text-amber-500 px-1 rounded bg-amber-500/15">
@@ -205,7 +205,7 @@ export default function DiceRules() {
             <span className="text-xs font-black dark:text-white text-slate-900 block">
               {isHindi ? '🎯 परिणाम: आमने-सामने के फलक (Opposite Faces):' : '🎯 Results: Opposite Face Pairs:'}
             </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {preset.opposites.map((pair, idx) => (
                 <div
                   key={idx}
@@ -270,7 +270,7 @@ export default function DiceRules() {
           </div>
 
           {/* Opposite Pairs Breakdown */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-center">
               <span className="text-[10px] uppercase font-bold text-indigo-500 block">1-Skip Column</span>
               <strong className="text-base font-black text-indigo-600 dark:text-indigo-400">1 ↔ 3</strong>
@@ -339,7 +339,7 @@ export default function DiceRules() {
                         return copy;
                       });
                     }}
-                    className="w-full py-2 px-3 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-slate-900 bg-white font-black text-sm text-center outline-none"
+                    className="w-full min-h-[44px] py-2 px-3 rounded-xl border dark:border-slate-700 border-slate-300 dark:bg-slate-900 bg-white font-black text-sm text-center outline-none"
                   >
                     {[1, 2, 3, 4, 5, 6].map((num) => (
                       <option key={num} value={num}>{num}</option>

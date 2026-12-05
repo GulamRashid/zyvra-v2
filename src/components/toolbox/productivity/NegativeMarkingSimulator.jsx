@@ -27,6 +27,7 @@ export default function NegativeMarkingSimulator() {
   const isHindi = language === 'hi';
 
   const [selectedPresetId, setSelectedPresetId] = useState('bpsc');
+  const [totalQuestions, setTotalQuestions] = useState(150);
   const [marksPerQ, setMarksPerQ] = useState(1);
   const [penaltyPerQ, setPenaltyPerQ] = useState(0.333);
   const [targetCutoff, setTargetCutoff] = useState(91);
@@ -39,12 +40,30 @@ export default function NegativeMarkingSimulator() {
 
   const applyPreset = (preset) => {
     setSelectedPresetId(preset.id);
+    setTotalQuestions(preset.total);
     setMarksPerQ(preset.marks);
     setPenaltyPerQ(preset.penalty);
     setTargetCutoff(preset.defaultCutoff);
   };
 
   const totalAttempted = sureCount + fiftyFiftyCount + oneEliminatedCount + blindGuessCount;
+  const unattemptedCount = Math.max(0, totalQuestions - totalAttempted);
+  const isOverAttempted = totalAttempted > totalQuestions;
+
+  const clampAttemptsToTotal = () => {
+    let remaining = totalQuestions;
+    const nextSure = Math.min(sureCount, remaining);
+    remaining -= nextSure;
+    const nextFifty = Math.min(fiftyFiftyCount, remaining);
+    remaining -= nextFifty;
+    const nextOne = Math.min(oneEliminatedCount, remaining);
+    remaining -= nextOne;
+    const nextBlind = Math.min(blindGuessCount, remaining);
+    setSureCount(nextSure);
+    setFiftyFiftyCount(nextFifty);
+    setOneEliminatedCount(nextOne);
+    setBlindGuessCount(nextBlind);
+  };
 
   const results = useMemo(() => {
     const sureScore = sureCount * marksPerQ;
@@ -72,6 +91,9 @@ export default function NegativeMarkingSimulator() {
     const worstCase = Math.max(0, expectedScore - 1.28 * stdDev); // ~20th percentile
 
     const marginToCutoff = expectedScore - targetCutoff;
+    const accuracyRequired = totalAttempted > 0 && (marksPerQ + penaltyPerQ) > 0
+      ? Math.max(0, Math.min(100, ((targetCutoff + totalAttempted * penaltyPerQ) / (totalAttempted * (marksPerQ + penaltyPerQ))) * 100))
+      : 0;
 
     return {
       sureScore,
@@ -82,9 +104,10 @@ export default function NegativeMarkingSimulator() {
       bestCase: Number(bestCase.toFixed(2)),
       worstCase: Number(worstCase.toFixed(2)),
       marginToCutoff: Number(marginToCutoff.toFixed(2)),
+      accuracyRequired: Number(accuracyRequired.toFixed(1)),
       isAboveCutoff: expectedScore >= targetCutoff
     };
-  }, [sureCount, fiftyFiftyCount, oneEliminatedCount, blindGuessCount, marksPerQ, penaltyPerQ, targetCutoff]);
+  }, [sureCount, fiftyFiftyCount, oneEliminatedCount, blindGuessCount, marksPerQ, penaltyPerQ, targetCutoff, totalAttempted]);
 
   const resetValues = () => {
     setSureCount(65);
@@ -114,17 +137,17 @@ export default function NegativeMarkingSimulator() {
         <button
           type="button"
           onClick={resetValues}
-          className="p-1.5 sm:p-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center gap-1 border dark:border-slate-700 border-slate-200 shrink-0 min-h-[36px]"
+          className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 border dark:border-slate-700 border-slate-200 shrink-0 min-h-[44px] active:scale-[0.98] transition-all"
         >
           <RotateCcw size={13} />
           <span>{isHindi ? 'रीसेट' : 'Reset'}</span>
         </button>
       </div>
 
-      {/* Exam Presets */}
+      {/* Quick-Fill Exam Presets (Optional) */}
       <div className="space-y-1.5 min-w-0">
         <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
-          {isHindi ? 'परीक्षा का चयन करें (Exam Pattern):' : 'Select Exam Pattern:'}
+          {isHindi ? 'त्वरित प्रीसेट (या नीचे स्वयं मान दर्ज करें):' : 'Quick-Fill Presets (or edit any value below):'}
         </label>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
           {PRESETS.map((preset) => {
@@ -134,10 +157,10 @@ export default function NegativeMarkingSimulator() {
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset)}
-                className={`px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-colors min-h-[40px] flex items-center justify-center shrink-0 ${
+                className={`px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] min-h-[44px] flex items-center justify-center shrink-0 ${
                   isSelected
                     ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
-                    : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200'
+                    : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {preset.name}
@@ -147,32 +170,87 @@ export default function NegativeMarkingSimulator() {
         </div>
       </div>
 
-      {/* Target Cutoff & Scheme Configuration Bar */}
-      <div className="grid grid-cols-3 gap-1 sm:gap-2 p-2 sm:p-2.5 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 text-center items-center">
-        <div className="min-w-0">
-          <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 block uppercase truncate">
-            {isHindi ? 'सही अंक' : 'Marks/Right'}
+      {/* Custom Editable Scheme Inputs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 sm:p-3 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200">
+        <label className="min-w-0 space-y-1 text-center">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+            {isHindi ? 'कुल प्रश्न' : 'Total Qs'}
           </span>
-          <span className="text-xs sm:text-sm font-black text-emerald-500">+{marksPerQ}</span>
-        </div>
-        <div className="min-w-0">
-          <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 block uppercase truncate">
-            {isHindi ? 'कटौती/गलत' : 'Penalty/Wrong'}
+          <input
+            type="number"
+            min="1"
+            max="500"
+            value={totalQuestions}
+            onChange={(e) => {
+              setSelectedPresetId('custom');
+              setTotalQuestions(Math.max(1, Math.min(500, Number(e.target.value) || 1)));
+            }}
+            className="w-full min-h-[44px] text-center font-black text-xs sm:text-sm rounded-xl border dark:border-slate-700 border-slate-300 bg-white dark:bg-slate-900 outline-none text-indigo-600 dark:text-indigo-400 tabular-nums"
+          />
+        </label>
+        <label className="min-w-0 space-y-1 text-center">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+            {isHindi ? 'सही अंक (+)' : 'Marks / Right (+)'}
           </span>
-          <span className="text-xs sm:text-sm font-black text-rose-500">-{penaltyPerQ.toFixed(2)}</span>
-        </div>
-        <div className="min-w-0">
-          <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 block uppercase truncate">
+          <input
+            type="number"
+            min="0.25"
+            step="0.25"
+            value={marksPerQ}
+            onChange={(e) => {
+              setSelectedPresetId('custom');
+              setMarksPerQ(Math.max(0, Number(e.target.value) || 0));
+            }}
+            className="w-full min-h-[44px] text-center font-black text-xs sm:text-sm rounded-xl border dark:border-slate-700 border-slate-300 bg-white dark:bg-slate-900 outline-none text-emerald-600 dark:text-emerald-400 tabular-nums"
+          />
+        </label>
+        <label className="min-w-0 space-y-1 text-center">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+            {isHindi ? 'कटौती (-)' : 'Penalty / Wrong (-)'}
+          </span>
+          <input
+            type="number"
+            min="0"
+            step="0.05"
+            value={penaltyPerQ}
+            onChange={(e) => {
+              setSelectedPresetId('custom');
+              setPenaltyPerQ(Math.max(0, Number(e.target.value) || 0));
+            }}
+            className="w-full min-h-[44px] text-center font-black text-xs sm:text-sm rounded-xl border dark:border-slate-700 border-slate-300 bg-white dark:bg-slate-900 outline-none text-rose-600 dark:text-rose-400 tabular-nums"
+          />
+        </label>
+        <label className="min-w-0 space-y-1 text-center">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
             {isHindi ? 'लक्ष्य कटऑफ' : 'Target Cutoff'}
           </span>
           <input
             type="number"
+            min="0"
+            step="0.5"
             value={targetCutoff}
             onChange={(e) => setTargetCutoff(Math.max(0, Number(e.target.value) || 0))}
-            className="w-12 sm:w-16 h-7 sm:h-8 mx-auto text-center font-black text-xs sm:text-sm rounded-lg border dark:border-slate-700 border-slate-300 bg-white dark:bg-slate-900 outline-none text-amber-500"
+            className="w-full min-h-[44px] text-center font-black text-xs sm:text-sm rounded-xl border dark:border-slate-700 border-slate-300 bg-white dark:bg-slate-900 outline-none text-amber-600 dark:text-amber-400 tabular-nums"
           />
-        </div>
+        </label>
       </div>
+
+      {isOverAttempted && (
+        <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-300">
+          <span className="font-bold">
+            {isHindi
+              ? `चेतावनी: हल किए गए प्रश्न (${totalAttempted}) कुल प्रश्नों (${totalQuestions}) से अधिक हैं।`
+              : `Warning: Attempted questions (${totalAttempted}) exceed Total Questions (${totalQuestions}).`}
+          </span>
+          <button
+            type="button"
+            onClick={clampAttemptsToTotal}
+            className="px-3 py-2 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0 active:scale-[0.98] transition-all"
+          >
+            {isHindi ? `${totalQuestions} तक सीमित करें` : `Clamp to ${totalQuestions}`}
+          </button>
+        </div>
+      )}
 
       {/* Question Attempt Categories Inputs */}
       <div className="space-y-2.5 pt-1 min-w-0">
@@ -302,9 +380,29 @@ export default function NegativeMarkingSimulator() {
             <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">
               {results.expectedScore}
             </div>
-            <span className="text-[10px] font-bold text-slate-500">
-              {isHindi ? 'हल किए:' : 'Attempted:'} {totalAttempted} Qs
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+              {isHindi ? 'हल:' : 'Attempted:'} {totalAttempted}/{totalQuestions} · {isHindi ? 'छोड़े:' : 'Unattempted:'} {unattemptedCount}
             </span>
+          </div>
+        </div>
+
+        {/* Unattempted & Accuracy Required Row */}
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
+              {isHindi ? 'छोड़े गए प्रश्न (Unattempted)' : 'Unattempted Questions'}
+            </span>
+            <strong className="text-sm font-black text-slate-800 dark:text-slate-200 tabular-nums">
+              {unattemptedCount} Qs
+            </strong>
+          </div>
+          <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
+              {isHindi ? 'कटऑफ हेतु आवश्यक सटीकता' : 'Accuracy Required for Cutoff'}
+            </span>
+            <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+              {totalAttempted > 0 ? `${results.accuracyRequired}%` : '—'}
+            </strong>
           </div>
         </div>
 

@@ -158,7 +158,7 @@ export default function AlphabetPositions() {
                   E-J-O-T-Y
                 </span>
               </div>
-              <div className="grid grid-cols-5 gap-1.5 text-center">
+              <div className="grid grid-cols-5 gap-1 sm:gap-1.5 text-center">
                 {EJOTY.map((item) => (
                   <button
                     key={item.letter}
@@ -167,7 +167,7 @@ export default function AlphabetPositions() {
                       setSelectedLetter(item.letter);
                       setActiveTab('grid');
                     }}
-                    className="p-2 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-indigo-200 shadow-xs hover:border-indigo-500 transition-colors"
+                    className="p-1.5 sm:p-2 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-indigo-200 shadow-xs hover:border-indigo-500 transition-all active:scale-[0.98]"
                   >
                     <strong className="block text-base font-black text-indigo-600 dark:text-indigo-400">
                       {item.letter}
@@ -279,7 +279,7 @@ export default function AlphabetPositions() {
           </div>
 
           {/* Letter Grid */}
-          <div className="grid grid-cols-6 sm:grid-cols-9 gap-1.5">
+          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-9 gap-1.5">
             {ALPHABET.map((char, index) => {
               const pos = index + 1;
               const isSelected = selectedLetter === char;
@@ -290,7 +290,7 @@ export default function AlphabetPositions() {
                   key={char}
                   type="button"
                   onClick={() => setSelectedLetter(char)}
-                  className={`p-2 rounded-xl text-center border transition-colors flex flex-col items-center justify-center ${
+                  className={`p-2 min-h-[44px] rounded-xl text-center border transition-all active:scale-[0.98] flex flex-col items-center justify-center ${
                     isSelected
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-glowIndigo scale-105 z-10'
                       : isEjoty
