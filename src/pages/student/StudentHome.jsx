@@ -398,47 +398,21 @@ export default function StudentHome() {
         </div>
       </section>
 
-      {/* Dynamic Streak & Loss-Aversion Engagement Banner */}
-      {streakData?.streakAtRisk && !streakData?.isActiveToday && streak > 0 ? (
-        <div className="flex items-center justify-between gap-3 p-3.5 sm:px-4 rounded-2xl bg-orange-500/10 dark:bg-orange-500/15 border border-orange-500/30 text-xs shadow-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/40 text-orange-500 flex items-center justify-center shrink-0">
-              <AnimatedLottieIcon
-                animationData={fireAnimationData}
-                size={22}
-                fallback={<Flame size={16} className="fill-orange-500 text-orange-500" />}
-              />
-            </div>
-            <div className="min-w-0">
-              <strong className="block text-orange-600 dark:text-orange-400 font-black truncate">
-                {language === 'hi' ? `आपकी ${streak} दिन की स्ट्रीक दांव पर है!` : `Your ${streak}-day streak is at risk!`}
-              </strong>
-              <span className="text-slate-600 dark:text-slate-400 text-[11px] truncate block">
-                {language === 'hi' ? 'आज 1 टेस्ट या अभ्यास पूरा करें और स्ट्रीक को सुरक्षित रखें।' : 'Complete 1 quick test or practice to save your streak.'}
-              </span>
-            </div>
-          </div>
-          <Link
-            to="/tests"
-            className="px-3.5 py-2 min-h-[44px] rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-semibold text-xs shrink-0 shadow-xs transition-colors active:scale-95"
-          >
-            {language === 'hi' ? 'स्ट्रीक बचाएं' : 'Save Streak'}
-          </Link>
-        </div>
-      ) : goalPercent >= 100 ? (
-        <div className="flex items-center justify-between gap-2.5 p-3 sm:px-4 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-200 font-bold shadow-xs animate-in fade-in duration-200">
+      {/* Calm Momentum & Milestone Strip (Non-alarmist) */}
+      {goalPercent >= 100 ? (
+        <div className="flex items-center justify-between gap-2.5 p-3 sm:px-4 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-200 font-bold shadow-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 font-bold text-xs">
               ✓
             </div>
             <span className="truncate">
               {language === 'hi'
-                ? `अद्भुत निरंतरता! आज का लक्ष्य पूर्ण हुआ (${todayQuestionsSolved}/${dailyTarget} सवाल)।`
-                : `Goal Achieved! (${todayQuestionsSolved}/${dailyTarget} questions solved today).`}
+                ? `आज का लक्ष्य पूर्ण हुआ (${todayQuestionsSolved}/${dailyTarget} सवाल)।`
+                : `Today's target achieved (${todayQuestionsSolved}/${dailyTarget} questions).`}
             </span>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
-            {language === 'hi' ? 'सुरक्षित' : 'Secured'}
+            {language === 'hi' ? 'पूर्ण' : 'Done'}
           </span>
         </div>
       ) : streakData?.nextMilestone && streak > 0 ? (
@@ -450,8 +424,12 @@ export default function StudentHome() {
           <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 min-w-0">
             <span className="text-sm shrink-0">{streakData.nextMilestone.icon}</span>
             <span className="text-[11px] truncate">
-              {language === 'hi' ? 'अगला माइलस्टोन:' : 'Next Milestone:'}{' '}
-              <strong className="text-amber-500 group-hover:underline">
+              {streakData?.streakAtRisk && !streakData?.isActiveToday
+                ? (language === 'hi'
+                  ? `${streak} दिन की लय बनाए रखें · अगला: `
+                  : `Keep your ${streak}-day momentum going · Next: `)
+                : (language === 'hi' ? 'अगला माइलस्टोन: ' : 'Next Milestone: ')}
+              <strong className="text-amber-600 dark:text-amber-400 group-hover:underline">
                 {language === 'hi' ? streakData.nextMilestone.labelHi : streakData.nextMilestone.labelEn}
               </strong>{' '}
               {(() => {
@@ -592,6 +570,13 @@ export default function StudentHome() {
         )}
       </section>
 
+      {/* ======================================================== */}
+      {/* 2. FEATURED SERIES / PASS BANNER (RIGHT BELOW TARGET)    */}
+      {/* ======================================================== */}
+      <section aria-label="Featured Announcements">
+        <HeroCarousel />
+      </section>
+
       {dashboardError && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
           <span>{dashboardError}</span>
@@ -715,13 +700,6 @@ export default function StudentHome() {
             </Link>
           );
         })}
-      </section>
-
-      {/* ======================================================== */}
-      {/* 4.25 PROMOTIONAL BANNER CAROUSEL (BELOW CORE TOOLS)      */}
-      {/* ======================================================== */}
-      <section aria-label="Featured Announcements">
-        <HeroCarousel />
       </section>
 
       {/* ======================================================== */}
