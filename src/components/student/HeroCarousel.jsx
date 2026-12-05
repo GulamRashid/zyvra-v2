@@ -6,9 +6,10 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useSwipeGesture from '../../hooks/useSwipeGesture';
 
-const DEFAULT_BANNER = {
+const DEFAULT_BANNER_EN = {
   id: 'default-course-banner',
   badge_text: 'ALL EXAMS SYLLABUS',
   title: 'Target Your Exam With Structured Study Modules',
@@ -18,7 +19,19 @@ const DEFAULT_BANNER = {
   show_text_overlay: true
 };
 
+const DEFAULT_BANNER_HI = {
+  id: 'default-course-banner',
+  badge_text: 'सभी परीक्षा पाठ्यक्रम',
+  title: 'संरचित अध्ययन मॉड्यूल के साथ अपनी परीक्षा को लक्ष्य बनाएं',
+  subtitle: 'टॉपर्स के लिए तैयार अध्याय नोट्स, उच्च-उपयोगी अभ्यास प्रश्न और टाइम्ड मॉक टेस्ट।',
+  cta_text: 'परीक्षाएं देखें',
+  cta_link: '/explore',
+  show_text_overlay: true
+};
+
 export default function HeroCarousel() {
+  const { language } = useThemeLanguage();
+  const isHindi = language === 'hi';
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [banners, setBanners] = useState([]);
@@ -56,8 +69,9 @@ export default function HeroCarousel() {
     fetchBanners();
   }, [fetchBanners]);
 
-  // Slides array: active banners from DB or fallback default banner
-  const slides = banners.length > 0 ? banners : [DEFAULT_BANNER];
+  // Slides array: active banners from DB or fallback localized default banner
+  const defaultBanner = isHindi ? DEFAULT_BANNER_HI : DEFAULT_BANNER_EN;
+  const slides = banners.length > 0 ? banners : [defaultBanner];
   const totalSlides = slides.length;
 
   // Auto-advance timer (5 seconds)
@@ -116,7 +130,7 @@ export default function HeroCarousel() {
         setIsPaused(false);
         carouselSwipeHandlers.onTouchEnd(e);
       }}
-      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[165px] sm:h-[185px] md:h-[220px] lg:h-[235px] cursor-pointer select-none transition-colors duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[144px] sm:h-[168px] md:h-[196px] lg:h-[210px] cursor-pointer select-none transition-colors duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
     >
       {/* 1. FULL-BLEED BACKGROUND IMAGE (SVG, PNG, WebP) */}
       {hasCustomImage ? (
@@ -184,7 +198,18 @@ export default function HeroCarousel() {
             {/* CTA Action Pill */}
             <div className="pt-2">
               <span className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-indigo-600 group-hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition-colors shadow-sm">
-                <span>{activeBanner.cta_text || 'Explore Now'}</span>
+                <span>
+                  {(() => {
+                    const raw = String(activeBanner.cta_text || '').trim();
+                    if (!raw) return isHindi ? 'अभी देखें' : 'Explore Now';
+                    // Keep fallback CTA aligned with active UI language if DB banner uses generic English/Hindi label
+                    const hasHindi = /[\u0900-\u097F]/.test(raw);
+                    const hasLatin = /[A-Za-z]/.test(raw);
+                    if (isHindi && hasLatin && !hasHindi && raw.toLowerCase() === 'explore exams') return 'परीक्षाएं देखें';
+                    if (!isHindi && hasHindi && !hasLatin) return 'Explore Now';
+                    return raw;
+                  })()}
+                </span>
                 <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
               </span>
             </div>

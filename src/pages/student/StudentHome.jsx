@@ -1,11 +1,10 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
   BookOpen,
   ChevronRight,
   Compass,
-  Flame,
   GraduationCap,
   Play,
   Sparkles,
@@ -21,12 +20,7 @@ import OnboardingModal from './OnboardingModal';
 import HeroCarousel from '../../components/student/HeroCarousel';
 import ShareAndEarnCard from '../../components/common/ShareAndEarnCard';
 import ContentIcon from '../../components/common/ContentIcon';
-import AnimatedLottieIcon from '../../components/common/AnimatedLottieIcon';
-import fireAnimationData from '../../assets/lottie/fire.json';
-import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
-
-const DailyStreakModal = lazyWithRetry(() => import('../../components/student/DailyStreakModal'));
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -36,7 +30,6 @@ import { SYLLABUS_STATUS } from '../../lib/syllabusProgress';
 import { resolveBoosterTrack } from '../../lib/boosterTrack';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
 import { getRecommendedPractice } from '../../lib/recommendations';
-import { getISTGreeting } from '../../lib/studentStats';
 
 function loadSavedChapter(userId) {
   if (!userId) return null;
@@ -89,13 +82,11 @@ const quickActionTiles = [
 ];
 
 export default function StudentHome() {
-  const { profile, profileError, guest, user, supabase, refreshAccount } = useAuth();
+  const { profile, guest, user, supabase, refreshAccount } = useAuth();
   const {
     allAttempts,
     completedAttempts: attempts,
     todayQuestionsSolved,
-    streakData,
-    currentStreak: streak,
     loading: statsLoading,
     refreshStats
   } = useStudentStats();
@@ -121,13 +112,6 @@ export default function StudentHome() {
   const [overviewRetry, setOverviewRetry] = useState(0);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   useModalBack(inviteModalOpen, () => setInviteModalOpen(false), 'referral-invite');
-
-  // User Greeting Info
-  const fullName = profile?.full_name || profile?.name || user?.user_metadata?.full_name || '';
-  const firstName = fullName ? fullName.split(' ')[0] : 'Learner';
-
-  // IST Time-based greeting (Asia/Kolkata)
-  const greetingPhrase = useMemo(() => getISTGreeting(language), [language]);
 
   // Saved chapter from local storage
   const [savedChapter, setSavedChapter] = useState(() => loadSavedChapter(user?.id));
@@ -196,13 +180,6 @@ export default function StudentHome() {
   // Compute Daily Questions Target Progress
   const dailyTarget = Number(profile?.daily_goal_target || 20);
   const goalPercent = Math.min(100, Math.round((todayQuestionsSolved / Math.max(1, dailyTarget)) * 100));
-
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
-
-  // Circular progress ring calculation
-  const ringRadius = 12;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference - (goalPercent / 100) * ringCircumference;
 
   // Real Continue learning item resolution
   const continueItem = useMemo(() => {
@@ -313,136 +290,11 @@ export default function StudentHome() {
       {shouldShowOnboarding && <OnboardingModal />}
 
       {/* ======================================================== */}
-      {/* 1. MINIMALIST GREETING & INTEGRATED STREAK/GOAL BAR     */}
+      {/* 1. FEATURED SERIES / PASS BANNER (COMPACT AT TOP)        */}
       {/* ======================================================== */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight dark:text-white text-slate-900">
-            {greetingPhrase}, {firstName}
-          </h1>
-          <p className="text-xs sm:text-sm font-medium dark:text-slate-400 text-slate-500 mt-0.5">
-            {language === 'hi'
-              ? 'अपनी तैयारी जारी रखें और दैनिक लक्ष्य के करीब पहुँचें।'
-              : 'Keep the streak, stay ahead in your preparation.'}
-          </p>
-        </div>
-
-        {/* Integrated Floating Streak & Target Bar */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {/* Study Streak Pill */}
-          <button
-            type="button"
-            onClick={() => setStreakModalOpen(true)}
-            className="px-3 py-1.5 min-h-[44px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs flex items-center gap-2 text-left active:scale-95 transition-colors cursor-pointer"
-            aria-label="View study streak"
-          >
-            <div className="w-7 h-7 rounded-xl bg-orange-500/10 border border-orange-500/25 flex items-center justify-center shrink-0">
-              {streak > 0 ? (
-                <AnimatedLottieIcon
-                  animationData={fireAnimationData}
-                  size={20}
-                  fallback={<Flame size={15} className="text-orange-500 fill-orange-500" />}
-                />
-              ) : (
-                <Flame size={15} className="text-orange-500" />
-              )}
-            </div>
-            <div>
-              {statsLoading ? (
-                <div className="h-3.5 w-12 rounded bg-orange-500/20 opacity-60" aria-hidden="true" />
-              ) : (
-                <div className="text-xs font-black tabular-nums dark:text-orange-400 text-orange-600 leading-none">
-                  {profileError && !streak ? '—' : streak}{' '}{language === 'hi' ? 'दिन' : (streak === 1 ? 'Day' : 'Days')}
-                </div>
-              )}
-              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
-                {streakData?.isActiveToday
-                  ? (language === 'hi' ? 'आज पूर्ण' : 'active')
-                  : (language === 'hi' ? 'अध्ययन स्ट्रीक' : 'Streak')}
-              </div>
-            </div>
-          </button>
-
-          {/* Today's Daily Target Pill */}
-          <div className="px-3 py-1.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs flex items-center gap-2">
-            <div className="relative w-7 h-7 flex items-center justify-center shrink-0">
-              <svg className="w-7 h-7 -rotate-90 transform" viewBox="0 0 32 32">
-                <circle cx="16" cy="16" r={ringRadius} className="dark:stroke-slate-800 stroke-slate-200" strokeWidth="2.8" fill="none" />
-                <circle
-                  cx="16" cy="16" r={ringRadius}
-                  className="stroke-amber-500 transition-colors duration-700 ease-out"
-                  strokeWidth="2.8"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={statsLoading ? ringCircumference : ringOffset}
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-xs font-black tabular-nums dark:text-amber-400 text-amber-600">
-                {statsLoading ? '·' : profileError ? '0' : `${goalPercent}%`}
-              </span>
-            </div>
-            <div>
-              {statsLoading ? (
-                <div className="h-3.5 w-12 rounded bg-slate-300 dark:bg-slate-700 opacity-60" aria-hidden="true" />
-              ) : (
-                <div className="text-xs font-black tabular-nums dark:text-white text-slate-900 leading-none">
-                  {profileError ? '—' : todayQuestionsSolved} / {dailyTarget}
-                </div>
-              )}
-              <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mt-0.5">
-                {language === 'hi' ? 'आज का लक्ष्य' : 'Daily Goal'}
-              </div>
-            </div>
-          </div>
-        </div>
+      <section aria-label="Featured Announcements" className="pt-1">
+        <HeroCarousel />
       </section>
-
-      {/* Calm Momentum & Milestone Strip (Non-alarmist) */}
-      {goalPercent >= 100 ? (
-        <div className="flex items-center justify-between gap-2.5 p-3 sm:px-4 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-200 font-bold shadow-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 font-bold text-xs">
-              ✓
-            </div>
-            <span className="truncate">
-              {language === 'hi'
-                ? `आज का लक्ष्य पूर्ण हुआ (${todayQuestionsSolved}/${dailyTarget} सवाल)।`
-                : `Today's target achieved (${todayQuestionsSolved}/${dailyTarget} questions).`}
-            </span>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
-            {language === 'hi' ? 'पूर्ण' : 'Done'}
-          </span>
-        </div>
-      ) : streakData?.nextMilestone && streak > 0 ? (
-        <button
-          type="button"
-          onClick={() => setStreakModalOpen(true)}
-          className="w-full text-left flex items-center justify-between gap-2 p-2.5 sm:px-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 text-xs shadow-xs hover:border-amber-500/40 transition-colors cursor-pointer group"
-        >
-          <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 min-w-0">
-            <span className="text-sm shrink-0">{streakData.nextMilestone.icon}</span>
-            <span className="text-[11px] truncate">
-              {streakData?.streakAtRisk && !streakData?.isActiveToday
-                ? (language === 'hi'
-                  ? `${streak} दिन की लय बनाए रखें · अगला: `
-                  : `Keep your ${streak}-day momentum going · Next: `)
-                : (language === 'hi' ? 'अगला माइलस्टोन: ' : 'Next Milestone: ')}
-              <strong className="text-amber-600 dark:text-amber-400 group-hover:underline">
-                {language === 'hi' ? streakData.nextMilestone.labelHi : streakData.nextMilestone.labelEn}
-              </strong>{' '}
-              {(() => {
-                const daysLeft = Math.max(0, streakData.nextMilestone.days - streak);
-                return `(${daysLeft} ${language === 'hi' ? 'दिन बाकी' : daysLeft === 1 ? 'day left' : 'days left'})`;
-              })()}
-            </span>
-          </div>
-          <span className="text-xs font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20 shrink-0">
-            +{streakData.nextMilestone.bonusCoins}{' '}{language === 'hi' ? 'कॉइन्स' : 'coins'}
-          </span>
-        </button>
-      ) : null}
 
       {/* ======================================================== */}
       {/* 1.5 PRIMARY ACTION: CONTINUE / TODAY'S TARGET (ENDOWED) */}
@@ -568,13 +420,6 @@ export default function StudentHome() {
             </div>
           </div>
         )}
-      </section>
-
-      {/* ======================================================== */}
-      {/* 2. FEATURED SERIES / PASS BANNER (RIGHT BELOW TARGET)    */}
-      {/* ======================================================== */}
-      <section aria-label="Featured Announcements">
-        <HeroCarousel />
       </section>
 
       {dashboardError && (
@@ -935,17 +780,6 @@ export default function StudentHome() {
             <ShareAndEarnCard />
           </div>
         </div>
-      )}
-
-      {/* Daily Study Streak Detail Modal */}
-      {streakModalOpen && (
-        <Suspense fallback={null}>
-          <DailyStreakModal
-            isOpen={streakModalOpen}
-            onClose={() => setStreakModalOpen(false)}
-            streakData={streakData}
-          />
-        </Suspense>
       )}
     </div>
   );

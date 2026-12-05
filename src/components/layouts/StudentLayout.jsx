@@ -9,7 +9,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import BrandLogo from '../common/BrandLogo';
-import CoinBadge from '../common/CoinBadge';
 import AnimatedLottieIcon from '../common/AnimatedLottieIcon';
 import fireAnimationData from '../../assets/lottie/fire.json';
 import LanguageToggle from '../common/LanguageToggle';
@@ -39,7 +38,7 @@ export default function StudentLayout() {
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [recoveredAttemptToast, setRecoveredAttemptToast] = useState(false);
-  const { user, profile, profileError, coinBalance, walletLoaded, isAdmin, guest, signOut, supabase } = useAuth();
+  const { user, profile, profileError, isAdmin, guest, signOut, supabase } = useAuth();
   const { streakData, currentStreak: streak, loading: statsLoading } = useStudentStats();
   const { t, language, theme } = useThemeLanguage();
   const location = useLocation();
@@ -323,12 +322,12 @@ export default function StudentLayout() {
       </aside>
 
       <div className="main-column">
-        <header className="topbar student-topbar bg-white/95 dark:bg-slate-950/95 backdrop-blur-md z-30">
-          <div className="topbar-left flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <header className="topbar student-topbar bg-white/95 dark:bg-slate-950/95 backdrop-blur-md z-30 !px-2 sm:!px-4">
+          <div className="topbar-left flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               ref={menuButtonRef}
               type="button"
-              className="icon-button mobile-menu shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
+              className="icon-button mobile-menu shrink-0 -ml-1 min-w-[44px] min-h-[44px] flex items-center justify-center"
               onClick={openSidebar}
               aria-controls="student-sidebar"
               aria-expanded={drawerOpen || !sidebarCollapsed}
@@ -342,13 +341,10 @@ export default function StudentLayout() {
             </div>
           </div>
 
-          <div className="topbar-actions flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Mobile preferences stay in the drawer to keep the header uncluttered. */}
+          <div className="topbar-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span className="student-header-preference"><LanguageToggle /></span>
 
-            <span className="student-header-preference"><ThemeToggle /></span>
-
-            {/* Study Streak Badge - Uniform 44px height */}
+            {/* Study Streak Badge - "<streak> day" without stray dots */}
             <button
               type="button"
               onClick={() => setStreakModalOpen(true)}
@@ -370,17 +366,17 @@ export default function StudentLayout() {
                 <Flame size={16} className="text-slate-400 shrink-0" />
               )}
               {statsLoading ? (
-                <span className="inline-block h-3.5 w-4 rounded bg-slate-400/30 animate-pulse" aria-hidden="true" />
+                <span className="inline-block h-3.5 w-8 rounded bg-slate-400/30 animate-pulse" aria-hidden="true" />
               ) : (
-                <span className="font-extrabold tabular-nums">{profileError && !streak ? '—' : streak}</span>
-              )}
-              {!statsLoading && streakData?.streakAtRisk && (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" title="Study today to keep streak" />
+                <span className="font-extrabold tabular-nums whitespace-nowrap">
+                  {profileError && !streak ? '—' : `${streak} ${language === 'hi' ? 'दिन' : 'day'}`}
+                </span>
               )}
             </button>
 
-            {/* Coin Badge */}
-            <CoinBadge balance={coinBalance} loading={!walletLoaded} />
+            <span className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">
+              <ThemeToggle />
+            </span>
 
             <NavLink
               className="notification-button relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:dark:bg-slate-700 hover:bg-slate-200 border dark:border-slate-700/60 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-200 transition-colors shrink-0"
