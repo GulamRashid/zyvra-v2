@@ -341,8 +341,10 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
             </div>
 
             {loading ? (
-              <div className="p-6 text-center text-xs dark:text-slate-300 text-slate-600 font-bold flex items-center justify-center gap-2">
-                <LoaderCircle className="animate-spin" size={16} /> <span>{t('preparingCheckout')}</span>
+              <div className="space-y-3 min-h-[260px]" aria-busy="true" aria-label={t('preparingCheckout')}>
+                <div className="p-3 rounded-2xl dark:bg-[#1E293B]/80 bg-slate-50 border dark:border-slate-700/60 border-slate-200 h-[76px] animate-pulse" />
+                <div className="p-3.5 rounded-2xl dark:bg-[#1E293B]/60 bg-slate-50 border dark:border-slate-700/60 border-slate-200 h-[124px] animate-pulse" />
+                <div className="h-11 rounded-2xl bg-indigo-500/20 animate-pulse" />
               </div>
             ) : (
               <div className="space-y-3">
@@ -374,7 +376,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       <button
                         type="button"
                         onClick={handleRemoveCoupon}
-                        className="min-h-[36px] text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-bold px-2.5 py-1 transition-colors shrink-0"
+                        className="min-h-[44px] min-w-[44px] text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 font-bold px-3 py-2 transition-colors active:scale-[0.98] shrink-0"
                       >
                         Remove
                       </button>
@@ -488,7 +490,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
 
                 <button
                   type="button"
-                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 min-h-[44px] transition-colors active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none"
+                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 min-h-[44px] transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
                   onClick={checkout}
                   disabled={busy || !user || !purchasesEnabled}
                 >

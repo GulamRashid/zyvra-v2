@@ -328,7 +328,11 @@ export default function FolderView() {
                     return (
                       <article
                         key={child.id}
-                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 transition-colors flex flex-col justify-between space-y-2 group"
+                        className={`p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border transition-all active:scale-[0.98] flex flex-col justify-between space-y-2 group ${
+                          isChildUnlocked
+                            ? 'dark:border-emerald-500/25 border-emerald-200/80 hover:border-emerald-500/50'
+                            : 'dark:border-slate-800 border-slate-200/80 hover:border-amber-500/40'
+                        }`}
                       >
                         <Link to={`/folder/${child.id}`} className="flex items-start justify-between gap-2.5">
                           <div className="flex items-start gap-2.5 min-w-0">
@@ -369,7 +373,7 @@ export default function FolderView() {
                           <div className="pt-2 border-t dark:border-slate-800/80 border-slate-100 flex justify-end">
                             <button
                               type="button"
-                              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[44px] transition-colors"
+                              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[44px] transition-all active:scale-[0.98]"
                               onClick={() => setCheckoutItem({ itemType: 'folder', itemId: child.id, itemTitle: child.title, tier: 'Folder Bundle', basePrice: childPricing.amount })}
                             >
                               <span>Buy bundle · ₹{childPricing.amount.toLocaleString('en-IN')}</span>
@@ -429,7 +433,7 @@ export default function FolderView() {
                             });
                           }
                         }}
-                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-98 text-white text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-sm border border-indigo-400/20 min-h-[40px]"
+                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-sm border border-indigo-400/20 min-h-[44px] transition-all"
                       >
                         <span>{language === 'hi' ? 'मॉक टेस्ट दें' : 'Take Mock'}</span>
                         <ArrowRight size={13} />
@@ -458,7 +462,11 @@ export default function FolderView() {
                     return (
                       <article
                         key={chapter.id}
-                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-colors space-y-2 group"
+                        className={`p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border transition-all active:scale-[0.98] space-y-2 group ${
+                          isChapterUnlocked
+                            ? 'dark:border-emerald-500/25 border-emerald-200/80 hover:border-emerald-500/50'
+                            : 'dark:border-slate-800 border-slate-200/80 hover:border-amber-500/40'
+                        }`}
                       >
                         <Link to={`/chapter/${chapter.id}`} className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
@@ -488,7 +496,7 @@ export default function FolderView() {
                           <div className="pt-2 border-t dark:border-slate-800/80 border-slate-100 flex justify-end">
                             <button
                               type="button"
-                              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[44px] transition-colors"
+                              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[44px] transition-all active:scale-[0.98]"
                               onClick={() => setCheckoutItem({ itemType: 'chapter', itemId: chapter.id, itemTitle: chapter.title, tier: 'Chapter', basePrice: access.amount })}
                             >
                               <span>{language === 'hi' ? 'अध्याय खरीदें' : 'Buy chapter'} · ₹{access.amount.toLocaleString('en-IN')}</span>

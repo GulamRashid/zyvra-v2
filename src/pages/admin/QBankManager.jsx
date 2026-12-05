@@ -194,7 +194,16 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
     } finally { setSaving(false); }
   };
 
-  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog qbank-dialog" role="dialog" aria-modal="true" aria-labelledby="question-dialog-title" onSubmit={save} onClick={(e) => e.stopPropagation()} noValidate>
+  const handleFormKeyDown = (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (!saving) save(e);
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  };
+
+  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog qbank-dialog" role="dialog" aria-modal="true" aria-labelledby="question-dialog-title" onSubmit={save} onKeyDown={handleFormKeyDown} onClick={(e) => e.stopPropagation()} noValidate>
     <button className="modal-close" type="button" aria-label="Close dialog" onClick={onClose}><X size={18} /></button>
     <div className="eyebrow">{question ? 'QUESTION AUTHORING' : 'ADD TO QUESTION BANK'}</div><h2 id="question-dialog-title">{question ? 'Edit question' : 'Author a question'}</h2>
     <div className="qbank-form-grid"><label className="field-label">Question (English)<textarea className="text-input content-textarea" rows="2" value={values.question_text} onChange={(event) => setField('question_text', event.target.value)} placeholder="Question text in English..." /></label><label className="field-label">Question (Hindi)<textarea className="text-input content-textarea" rows="2" value={values.question_text_hi} onChange={(event) => setField('question_text_hi', event.target.value)} placeholder="हिंदी में प्रश्न..." /></label></div>
@@ -233,25 +242,48 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
     </div>
     <label className="field-label">Explanation<textarea className="text-input content-textarea" rows="3" value={values.explanation || ''} onChange={(event) => setField('explanation', event.target.value)} placeholder="Explain why the selected answer is correct." /></label>
     {showAuthorPreview && (
-      <div className="p-3.5 rounded-2xl dark:bg-slate-900/80 bg-slate-50 border dark:border-indigo-500/30 border-indigo-200 space-y-2 text-xs">
-        <div className="font-black uppercase tracking-wider text-indigo-500 text-[10px]">Question Preview</div>
-        <div className="font-semibold dark:text-white text-slate-900">
-          <QuestionFormatter text={values.question_text || 'No English question text'} />
-        </div>
-        {values.question_text_hi && (
-          <div className="text-slate-500 dark:text-slate-300">
-            <QuestionFormatter text={values.question_text_hi} />
+      <div className="p-3.5 rounded-2xl dark:bg-slate-900/80 bg-slate-50 border dark:border-indigo-500/30 border-indigo-200 space-y-3 text-xs">
+        <div className="flex items-center justify-between">
+          <div className="font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 text-[10px]">
+            Live Bilingual Preview (Student View)
           </div>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-          {values.options.map((opt, idx) => {
-            const k = String.fromCharCode(65 + idx);
-            return (
-              <div key={k} className={`px-2.5 py-1.5 rounded-lg border ${values.correct_answer === k ? 'border-emerald-500/50 bg-emerald-500/10 font-bold' : 'dark:border-slate-700 border-slate-200'}`}>
-                <strong>{k}.</strong> <QuestionFormatter text={opt.en || opt.hi || '—'} className="inline" />
-              </div>
-            );
-          })}
+          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            Ctrl/Cmd + S to save
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">English</div>
+            <div className="font-semibold dark:text-white text-slate-900 leading-relaxed">
+              <QuestionFormatter text={values.question_text || 'No English question text'} language="en" />
+            </div>
+            <div className="space-y-1 pt-1">
+              {values.options.map((opt, idx) => {
+                const k = String.fromCharCode(65 + idx);
+                return (
+                  <div key={k} className={`px-2.5 py-1.5 rounded-lg border leading-relaxed ${values.correct_answer === k ? 'border-emerald-500/50 bg-emerald-500/10 font-bold text-emerald-900 dark:text-emerald-200' : 'dark:border-slate-800 border-slate-200 text-slate-800 dark:text-slate-200'}`}>
+                    <strong>{k}.</strong> <QuestionFormatter text={opt.en || '—'} language="en" className="inline" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2" lang="hi">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">हिंदी (Devanagari 1.75x)</div>
+            <div className="font-semibold dark:text-white text-slate-900 leading-[1.75]">
+              <QuestionFormatter text={values.question_text_hi || values.question_text || 'हिंदी प्रश्न उपलब्ध नहीं'} language="hi" />
+            </div>
+            <div className="space-y-1 pt-1">
+              {values.options.map((opt, idx) => {
+                const k = String.fromCharCode(65 + idx);
+                return (
+                  <div key={k} className={`px-2.5 py-1.5 rounded-lg border leading-[1.75] ${values.correct_answer === k ? 'border-emerald-500/50 bg-emerald-500/10 font-bold text-emerald-900 dark:text-emerald-200' : 'dark:border-slate-800 border-slate-200 text-slate-800 dark:text-slate-200'}`}>
+                    <strong>{k}.</strong> <QuestionFormatter text={opt.hi || opt.en || '—'} language="hi" className="inline" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     )}
@@ -280,7 +312,7 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
         {showAuthorPreview ? 'Hide Preview' : 'Preview'}
       </button>
       <button type="button" className="button button-outline" onClick={onClose} disabled={saving}>Cancel</button>
-      <button type="submit" className="button button-primary" disabled={saving}>{saving ? 'Saving…' : question ? 'Save question' : 'Add question'}</button>
+      <button type="submit" className="button button-primary min-h-[42px] active:scale-[0.98]" disabled={saving} title="Save (Ctrl+S / Cmd+S)">{saving ? 'Saving…' : question ? 'Save question' : 'Add question'}</button>
     </div>
     <details className="distractor-details"><summary>Distractor notes <ChevronDown size={15} /></summary><div className="distractor-grid">{values.options.map((_, index) => { const key = String.fromCharCode(65 + index); return key !== values.correct_answer && <label className="field-label" key={key}>Option {key}<textarea className="text-input" rows="2" value={values.distractor_notes[key] || ''} onChange={(event) => setValues((current) => ({ ...current, distractor_notes: { ...current.distractor_notes, [key]: event.target.value } }))} placeholder="Why this option is incorrect." /></label>; })}</div></details>
     <label className="field-label">Tags<input className="text-input" value={values.tags} onChange={(event) => setField('tags', event.target.value)} placeholder="constitution, fundamental-rights (comma separated)" /></label>
@@ -767,31 +799,31 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
 
     {/* On-screen Question Type Formatting Guide */}
     {showGuide && (
-      <div className="formatting-guide-card my-3 p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+      <div className="formatting-guide-card my-3 p-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-amber-300 dark:border-amber-500/30 space-y-3 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+            <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
               Competitive Exam Question Standards & Syntax
             </span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <button
               type="button"
-              className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${activeGuideTab === 'mcq' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 min-h-[40px] rounded-lg font-bold transition-all active:scale-[0.98] ${activeGuideTab === 'mcq' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
               onClick={() => setActiveGuideTab('mcq')}
             >
               1. MCQ (4 & 5-Option)
             </button>
             <button
               type="button"
-              className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${activeGuideTab === 'statement' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 min-h-[40px] rounded-lg font-bold transition-all active:scale-[0.98] ${activeGuideTab === 'statement' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
               onClick={() => setActiveGuideTab('statement')}
             >
               2. Statement & Assertion-Reason
             </button>
             <button
               type="button"
-              className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${activeGuideTab === 'matching' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1.5 min-h-[40px] rounded-lg font-bold transition-all active:scale-[0.98] ${activeGuideTab === 'matching' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}
               onClick={() => setActiveGuideTab('matching')}
             >
               3. Match Following
@@ -800,13 +832,13 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
         </div>
 
         {activeGuideTab === 'mcq' && (
-          <div className="text-xs space-y-2 text-slate-300">
+          <div className="text-xs space-y-2 text-slate-700 dark:text-slate-300">
             <p><strong>Standard 4-Option & 5-Option BPSC Style MCQ:</strong> Single-choice question with 4 (A-D) or 5 (A-E) options in English & Hindi. For BPSC, Option E represents <em>&quot;None of the above / More than one of the above&quot;</em>.</p>
-            <div className="p-2.5 rounded-xl bg-slate-950 font-mono text-[11px] space-y-1 text-slate-300 overflow-x-auto">
-              <div className="text-slate-400"># Standard 4-Option (leave option_e empty in CSV):</div>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-[11px] space-y-1 text-slate-800 dark:text-slate-300 overflow-x-auto">
+              <div className="text-slate-500 dark:text-slate-400"># Standard 4-Option (leave option_e empty in CSV):</div>
               <div>question_en: &quot;Which article of the Indian Constitution guarantees Equality Before Law?&quot;</div>
               <div>option_a_en: &quot;Article 12&quot; | option_b_en: &quot;Article 14&quot; | correct_answer: &quot;B&quot;</div>
-              <div className="text-slate-400 mt-2"># BPSC 5-Option:</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-2"># BPSC 5-Option:</div>
               <div>option_e_en: &quot;None of the above / More than one of the above&quot;</div>
               <div>option_e_hi: &quot;उपर्युक्त में से कोई नहीं / उपर्युक्त में से एक से अधिक&quot;</div>
             </div>
@@ -814,28 +846,28 @@ function ImportDialog({ chapters, folders, exams, onClose, onImported }) {
         )}
 
         {activeGuideTab === 'statement' && (
-          <div className="text-xs space-y-2 text-slate-300">
-            <p><strong>Statement & Assertion-Reason Questions:</strong> Use pipe <code className="text-amber-400">|</code> delimiters between prompt, numbered items / statements, and the concluding instruction.</p>
-            <div className="p-2.5 rounded-xl bg-slate-950 font-mono text-[11px] space-y-1 text-slate-300 overflow-x-auto">
-              <div className="text-slate-400"># Multi-Statement Question Syntax:</div>
+          <div className="text-xs space-y-2 text-slate-700 dark:text-slate-300">
+            <p><strong>Statement & Assertion-Reason Questions:</strong> Use pipe <code className="text-amber-600 dark:text-amber-400">|</code> delimiters between prompt, numbered items / statements, and the concluding instruction.</p>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-[11px] space-y-1 text-slate-800 dark:text-slate-300 overflow-x-auto">
+              <div className="text-slate-500 dark:text-slate-400"># Multi-Statement Question Syntax:</div>
               <div>&quot;Consider the following statements: | (1) Statement 1 | (2) Statement 2 | Which of the statements given above is/are correct?&quot;</div>
-              <div className="text-slate-400 mt-2"># Assertion & Reason Question Syntax:</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-2"># Assertion & Reason Question Syntax:</div>
               <div>&quot;Assertion (A): [Assertion text] | Reason (R): [Reason text] | Choose the correct code:&quot;</div>
-              <div className="text-slate-400 mt-1"># Hindi Equivalent:</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-1"># Hindi Equivalent:</div>
               <div>&quot;अभिकथन (A): [कथन] | कारण (R): [कारण] | सही कूट का चयन कीजिए:&quot;</div>
             </div>
           </div>
         )}
 
         {activeGuideTab === 'matching' && (
-          <div className="text-xs space-y-2 text-slate-300">
-            <p><strong>Match the Following:</strong> Use standardized pipe delimiters: <code className="text-amber-400">Match Column I with Column II: | Column I: (1)... (2)... | Column II: (A)... (B)... | Choose the correct matching:</code>. Automatically parsed into a bilingual 2-column comparison table with zero duplicate text.</p>
-            <div className="p-2.5 rounded-xl bg-slate-950 font-mono text-[11px] space-y-1 text-slate-300 overflow-x-auto">
-              <div className="text-slate-400"># English Syntax:</div>
+          <div className="text-xs space-y-2 text-slate-700 dark:text-slate-300">
+            <p><strong>Match the Following:</strong> Use standardized pipe delimiters: <code className="text-amber-600 dark:text-amber-400">Match Column I with Column II: | Column I: (1)... (2)... | Column II: (A)... (B)... | Choose the correct matching:</code>. Automatically parsed into a bilingual 2-column comparison table with zero duplicate text.</p>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-[11px] space-y-1 text-slate-800 dark:text-slate-300 overflow-x-auto">
+              <div className="text-slate-500 dark:text-slate-400"># English Syntax:</div>
               <div>&quot;Match Column I with Column II: | Column I: (1) Harappa (2) Mohenjodaro | Column II: (A) Ravi (B) Indus | Choose the correct matching:&quot;</div>
-              <div className="text-slate-400 mt-2"># Hindi Syntax (स्तंभ / सूची):</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-2"># Hindi Syntax (स्तंभ / सूची):</div>
               <div>&quot;स्तंभ I को स्तंभ II से सुमेलित कीजिए: | स्तंभ I: (1) हड़प्पा (2) मोहनजोदड़ो | स्तंभ II: (A) रावी (B) सिंधु | सही मिलान चुनिए:&quot;</div>
-              <div className="text-slate-400 mt-1"># Options:</div>
+              <div className="text-slate-500 dark:text-slate-400 mt-1"># Options:</div>
               <div>A: 1-A, 2-B | B: 1-B, 2-A | C: 1-C, 2-D | D: 1-D, 2-C</div>
             </div>
           </div>

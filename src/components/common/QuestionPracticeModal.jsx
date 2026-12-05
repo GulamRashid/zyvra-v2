@@ -537,7 +537,7 @@ export default function QuestionPracticeModal({
                 key={qId}
                 type="button"
                 onClick={() => goToQuestion(idx)}
-                className={`min-w-[36px] h-9 px-2 rounded-lg text-xs font-bold tabular-nums border transition-transform shrink-0 ${pillClass}`}
+                className={`min-w-[44px] min-h-[44px] px-2.5 rounded-lg text-xs font-bold tabular-nums border transition-transform active:scale-[0.98] shrink-0 ${pillClass}`}
               >
                 {idx + 1}
               </button>
@@ -581,8 +581,8 @@ export default function QuestionPracticeModal({
               )}
             </div>
 
-            <div className="practice-question-text">
-              <QuestionFormatter text={displayedQuestionText} />
+            <div className={`practice-question-text ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'}`} lang={language}>
+              <QuestionFormatter text={displayedQuestionText} language={language} />
             </div>
 
             {/* Options */}
@@ -619,7 +619,7 @@ export default function QuestionPracticeModal({
                     onClick={() => handleSelectOption(key)}
                   >
                     <span className="quiz-option-letter">{key}</span>
-                    <span className="quiz-option-text">
+                    <span className={`quiz-option-text ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'}`} lang={language}>
                       <MathRenderer>{optText}</MathRenderer>
                     </span>
                     {showCorrectHighlight && (

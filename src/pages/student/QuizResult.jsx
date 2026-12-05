@@ -1305,7 +1305,7 @@ export default function QuizResult() {
                         <button
                           type="button"
                           onClick={handleReattemptMistakes}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] shadow-sm cursor-pointer"
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] shadow-md shadow-indigo-500/20 transition-all active:scale-[0.98] cursor-pointer"
                         >
                           <RotateCcw size={15} />
                           <span>
@@ -1318,7 +1318,7 @@ export default function QuizResult() {
                         <button
                           type="button"
                           onClick={() => { setCurrentSolutionIndex(0); setActiveTab('solutions'); }}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] shadow-sm cursor-pointer"
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] shadow-md shadow-indigo-500/20 transition-all active:scale-[0.98] cursor-pointer"
                         >
                           <BookOpen size={15} />
                           <span>{appLanguage === 'hi' ? 'विस्तृत समाधान देखें' : 'View Detailed Solutions'}</span>
@@ -1329,7 +1329,7 @@ export default function QuizResult() {
                         <button
                           type="button"
                           onClick={() => { setCurrentSolutionIndex(0); setActiveTab('solutions'); }}
-                          className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+                          className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] transition-all active:scale-[0.98] cursor-pointer"
                         >
                           <BookOpen size={15} />
                           <span>{appLanguage === 'hi' ? 'समाधान' : 'Solutions'}</span>
@@ -1339,7 +1339,7 @@ export default function QuizResult() {
                       <Link
                         to={`/quiz/${result?.test_id || ''}`}
                         state={{ reattempt: true, returnTo }}
-                        className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px]"
+                        className="py-2.5 px-4 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 dark:text-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 min-h-[44px] transition-all active:scale-[0.98]"
                       >
                         <RotateCcw size={15} />
                         <span>{appLanguage === 'hi' ? 'पूरा टेस्ट दोबारा दें' : 'Full Re-attempt'}</span>
@@ -1513,7 +1513,7 @@ export default function QuizResult() {
                   <button
                     type="button"
                     onClick={() => setLanguage('en')}
-                    className={`px-2.5 py-1 rounded-full transition-colors ${
+                    className={`px-3 py-2 min-h-[44px] min-w-[44px] rounded-full transition-all active:scale-[0.98] ${
                       language === 'en' ? 'bg-indigo-600 text-white' : 'dark:text-slate-400 text-slate-600'
                     }`}
                   >
@@ -1522,7 +1522,7 @@ export default function QuizResult() {
                   <button
                     type="button"
                     onClick={() => setLanguage('hi')}
-                    className={`px-2.5 py-1 rounded-full transition-colors ${
+                    className={`px-3 py-2 min-h-[44px] min-w-[44px] rounded-full transition-all active:scale-[0.98] ${
                       language === 'hi' ? 'bg-indigo-600 text-white' : 'dark:text-slate-400 text-slate-600'
                     }`}
                   >
@@ -1880,7 +1880,7 @@ export default function QuizResult() {
 
                     {/* Localized Question Text */}
                     <div className="space-y-1.5">
-                      <h3 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 leading-relaxed">
+                      <h3 className={`text-base sm:text-lg font-bold dark:text-white text-slate-900 ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'}`} lang={language}>
                         <QuestionFormatter text={displayedQuestionText} language={language} />
                       </h3>
                     </div>
@@ -1917,7 +1917,7 @@ export default function QuizResult() {
                               <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badgeClasses}`}>
                                 {key}
                               </span>
-                              <div className="text-xs sm:text-sm font-semibold leading-relaxed flex-1" lang={language}>
+                              <div className={`text-xs sm:text-sm font-semibold ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'} flex-1`} lang={language}>
                                 <QuestionFormatter text={displayedOpt} language={language} />
                               </div>
                             </div>
@@ -2012,7 +2012,7 @@ export default function QuizResult() {
                         <button
                           type="button"
                           onClick={() => openAiForQuestion(currentSolution)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors active:scale-95 cursor-pointer shadow-xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
                           title="Ask Zyvra AI Guru for deep explanation or shortcut"
                         >
                           <Sparkles size={12} className="text-amber-500" />

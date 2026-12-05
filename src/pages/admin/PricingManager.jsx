@@ -458,6 +458,14 @@ export default function PricingManager() {
   // Real Save Changes: executes REAL Supabase update on the actual entity!
   const handleSaveChanges = async () => {
     if (!supabase || !selectedItemId || !currentSelectedItem) return;
+    const prevPrice = Number(currentSelectedItem.price || 0);
+    const nextPrice = formAccessType === 'free' ? 0 : (Number(formPrice) || 0);
+    if (prevPrice > 0 && nextPrice === 0) {
+      const ok = window.confirm(
+        `Warning: "${currentSelectedItem.title}" is currently ₹${prevPrice}. Changing it to Free (₹0) will make it accessible without payment. Continue?`
+      );
+      if (!ok) return;
+    }
     setSaving(true);
     setStatusMessage({ text: '', type: '' });
 

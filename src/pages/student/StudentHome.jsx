@@ -467,6 +467,114 @@ export default function StudentHome() {
       ) : null}
 
       {/* ======================================================== */}
+      {/* 1.5 PRIMARY ACTION: CONTINUE / TODAY'S TARGET (ENDOWED) */}
+      {/* ======================================================== */}
+      <section className="space-y-2" aria-label={language === 'hi' ? 'आज का मुख्य लक्ष्य' : "Today's Primary Target"}>
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+            <span>
+              {recommendation
+                ? (language === 'hi' ? 'आज का अनुशंसित अभ्यास' : "Continue · Today's Target")
+                : (language === 'hi' ? 'जारी रखें' : 'Continue Where You Left')}
+            </span>
+          </h3>
+          <Link
+            to="/tests"
+            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
+          >
+            <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
+            <ChevronRight size={13} />
+          </Link>
+        </div>
+
+        {dashboardLoading ? (
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[112px] flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="h-3 w-28 rounded bg-indigo-500/20" />
+              <div className="h-4 w-3/5 rounded bg-slate-200 dark:bg-slate-700/50" />
+              <div className="h-3 w-2/5 rounded bg-slate-200/80 dark:bg-slate-700/40" />
+              <div className="h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800" />
+            </div>
+            <div className="h-11 w-24 rounded-2xl bg-indigo-500/20 shrink-0" />
+          </div>
+        ) : recommendation ? (
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                    {language === 'hi' ? 'लक्ष्य आधारित टेस्ट' : 'Daily Goal Recommendation'}
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    {language === 'hi'
+                      ? `${todayQuestionsSolved}/${dailyTarget} प्रश्न आज`
+                      : `${todayQuestionsSolved}/${dailyTarget} today`}
+                  </span>
+                </div>
+                <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
+                  {recommendation.title}
+                </h4>
+                <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
+                  {recommendation.chapterTitle} · {recommendation.durationMinutes} min
+                </p>
+                <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
+                  <div
+                    className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}
+                  />
+                </div>
+              </div>
+              <Link
+                to={recommendation.path}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
+              >
+                <span>
+                  {recommendation.kind === 'resume'
+                    ? (language === 'hi' ? 'जारी रखें' : 'Resume')
+                    : recommendation.kind === 'weak_topic'
+                      ? (language === 'hi' ? 'दोबारा अभ्यास करें' : 'Retake / Review')
+                      : (language === 'hi' ? 'शुरू करें' : 'Start')}
+                </span>
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <BookOpen size={18} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
+                    {continueItem.title}
+                  </h4>
+                  <p className="text-[11px] dark:text-slate-400 text-slate-600 font-medium truncate">
+                    {continueItem.subtitle}
+                  </p>
+                  <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+                    <div
+                      className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                      style={{ width: `${Math.max(8, continueItem.progress || 0)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                to={continueItem.path}
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 transition-transform active:scale-[0.98] shadow-xs"
+                aria-label="Continue learning"
+              >
+                <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ======================================================== */}
       {/* 2. RESTRAINED TOP PROMOTIONAL BANNER CAROUSEL           */}
       {/* ======================================================== */}
       <section aria-label="Featured Announcements">
@@ -755,96 +863,6 @@ export default function StudentHome() {
           </div>
         </section>
       )}
-
-      {/* ======================================================== */}
-      {/* 5. RECOMMENDED PRACTICE OR CONTINUE WHERE YOU LEFT     */}
-      {/* ======================================================== */}
-      <section className="space-y-2">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            <span>
-              {recommendation
-                ? (language === 'hi' ? 'आज का अनुशंसित अभ्यास' : 'Recommended For Today')
-                : (language === 'hi' ? 'जारी रखें' : 'Continue Where You Left')}
-            </span>
-          </h3>
-          <Link
-            to="/tests"
-            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
-          >
-            <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
-            <ChevronRight size={13} />
-          </Link>
-        </div>
-
-        {dashboardLoading ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[90px] opacity-75">
-            <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-slate-700/50" />
-            <div className="mt-2.5 h-3 w-1/3 rounded bg-slate-200/80 dark:bg-slate-700/40" />
-          </div>
-        ) : recommendation ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  {language === 'hi' ? 'लक्ष्य आधारित टेस्ट' : 'Daily Goal Recommendation'}
-                </div>
-                <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
-                  {recommendation.title}
-                </h4>
-                <p className="text-xs dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-                  {recommendation.chapterTitle} · {recommendation.durationMinutes} min
-                </p>
-              </div>
-              <Link
-                to={recommendation.path}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-95 transition-colors"
-              >
-                <span>
-                  {recommendation.kind === 'resume'
-                    ? (language === 'hi' ? 'जारी रखें' : 'Resume')
-                    : recommendation.kind === 'weak_topic'
-                      ? (language === 'hi' ? 'दोबारा अभ्यास करें' : 'Retake / Review')
-                      : (language === 'hi' ? 'शुरू करें' : 'Start')}
-                </span>
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-          </div>
-        ) : (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 rounded-3xl p-4 sm:p-5 shadow-xs transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <BookOpen size={18} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
-                    {continueItem.title}
-                  </h4>
-                  <p className="text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate">
-                    {continueItem.subtitle}
-                  </p>
-                  <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-1.5">
-                    <div
-                      className="h-full bg-indigo-500 rounded-full transition-colors duration-500"
-                      style={{ width: `${continueItem.progress}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to={continueItem.path}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-xs"
-                aria-label="Continue learning"
-              >
-                <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
 
       {/* ======================================================== */}
       {/* 6. AVAILABLE EXAMS (MINIMALIST CARDS)                    */}

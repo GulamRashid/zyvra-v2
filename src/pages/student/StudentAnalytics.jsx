@@ -211,7 +211,7 @@ export default function StudentAnalytics() {
           {/* 4 Analytics Stat Cards (2x2 on mobile 360px, 4 across on desktop) */}
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             <article className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col justify-between">
-              <div className="w-8 h-8 rounded-xl dark:bg-indigo-500/20 bg-indigo-100 text-indigo-400 flex items-center justify-center mb-1">
+              <div className="w-8 h-8 rounded-xl dark:bg-indigo-500/20 bg-indigo-100 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-1">
                 <CheckCircle2 size={16} />
               </div>
               <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">
@@ -226,7 +226,7 @@ export default function StudentAnalytics() {
             </article>
 
             <article className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col justify-between">
-              <div className="w-8 h-8 rounded-xl dark:bg-emerald-500/20 bg-emerald-100 text-emerald-400 flex items-center justify-center mb-1">
+              <div className="w-8 h-8 rounded-xl dark:bg-emerald-500/20 bg-emerald-100 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1">
                 <Target size={16} />
               </div>
               <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">
@@ -243,7 +243,7 @@ export default function StudentAnalytics() {
             </article>
 
             <article className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col justify-between">
-              <div className="w-8 h-8 rounded-xl dark:bg-cyan-500/20 bg-cyan-100 text-cyan-400 flex items-center justify-center mb-1">
+              <div className="w-8 h-8 rounded-xl dark:bg-cyan-500/20 bg-cyan-100 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-1">
                 <BarChart3 size={16} />
               </div>
               <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">

@@ -3438,7 +3438,7 @@ export default function LiveQuiz() {
           </div>
 
           <div
-            className={`quiz-question-text ${fontSizeLevel === 'sm' ? 'text-base sm:text-lg' : fontSizeLevel === 'lg' ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} font-medium leading-relaxed select-text`}
+            className={`quiz-question-text ${fontSizeLevel === 'sm' ? 'text-base sm:text-lg' : fontSizeLevel === 'lg' ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} font-medium ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'} select-text`}
             lang={language}
             aria-busy={translatingQuestionId === questionId}
           >
@@ -3543,7 +3543,7 @@ export default function LiveQuiz() {
                     }`}>
                       {key}
                     </span>
-                    <span className={`quiz-option-text ${fontSizeLevel === 'sm' ? 'text-sm sm:text-base' : fontSizeLevel === 'lg' ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} leading-relaxed flex-1`}>
+                    <span className={`quiz-option-text ${fontSizeLevel === 'sm' ? 'text-sm sm:text-base' : fontSizeLevel === 'lg' ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'} flex-1`}>
                       <span lang={language}>
                         <MathRenderer>{displayedOption}</MathRenderer>
                         {!isEn && !displayedOption && translatingQuestionId === questionId && (
@@ -3604,7 +3604,7 @@ export default function LiveQuiz() {
                     </span>
                     <button
                       type="button"
-                      className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-white hover:opacity-90"
+                      className="px-3.5 py-2 min-h-[44px] min-w-[44px] text-xs font-bold rounded-lg bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-white hover:opacity-90 active:scale-[0.98]"
                       onClick={() => retryEvaluation(question.id)}
                     >
                       {language === 'hi' ? 'पुनः प्रयास करें' : 'Retry'}

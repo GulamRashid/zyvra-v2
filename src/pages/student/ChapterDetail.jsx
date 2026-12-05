@@ -802,6 +802,15 @@ export default function ChapterDetail() {
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
                                 {language === 'hi' ? '⚡ तुरंत समाधान' : '⚡ Instant Solution'}
                               </span>
+                              {!isLocked && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+                                  {completedAttempt
+                                    ? (language === 'hi' ? '✓ पूर्ण' : '✓ Completed')
+                                    : hasIncomplete
+                                      ? (language === 'hi' ? 'जारी' : 'In Progress')
+                                      : (language === 'hi' ? 'अनलॉक' : 'Unlocked')}
+                                </span>
+                              )}
                             </div>
                             <span className="text-xs dark:text-slate-400 text-slate-500">
                               {formatQuestions(20, language)} • {language === 'hi' ? 'असीमित अभ्यास • नो टाइमर' : 'Untimed Practice'}
@@ -820,7 +829,7 @@ export default function ChapterDetail() {
                             </Link>
                           )}
                           <Link
-                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-colors active:scale-98 shadow-sm ${
+                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98] shadow-sm ${
                               hasIncomplete
                                 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
                                 : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
@@ -883,7 +892,7 @@ export default function ChapterDetail() {
 
                           <button
                             type="button"
-                            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-98 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px] shadow-sm border border-indigo-400/20 shrink-0"
+                            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition-all text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px] shadow-sm border border-indigo-400/20 shrink-0"
                             disabled={practiceLoading}
                             onClick={() => handleStartPractice(setQs, `${chapter.title} · Set ${setIdx + 1}`)}
                           >

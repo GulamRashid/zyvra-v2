@@ -326,16 +326,16 @@ export default function AdminOrders() {
                 <span>{orders.length === 0 ? 'Completed and pending orders will appear here.' : 'Try clearing search filters.'}</span>
               </div>
             ) : (
-              <div className="data-table-wrap" style={{ overflowX: 'auto', marginTop: '16px' }}>
-                <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border-color, rgba(255,255,255,0.08))', textAlign: 'left', color: 'var(--text-muted, #94a3b8)' }}>
-                      <th style={{ padding: '10px 12px' }}>Status</th>
-                      <th style={{ padding: '10px 12px' }}>Learner</th>
-                      <th style={{ padding: '10px 12px' }}>Amount</th>
-                      <th style={{ padding: '10px 12px' }}>Gateway Payment / Order ID</th>
-                      <th style={{ padding: '10px 12px' }}>Item / Package</th>
-                      <th style={{ padding: '10px 12px' }}>Date</th>
+              <div className="data-table-wrap max-h-[68vh] overflow-auto rounded-2xl border dark:border-slate-800 border-slate-200 mt-4">
+                <table className="data-table w-full border-collapse text-sm">
+                  <thead className="sticky top-0 z-10 dark:bg-slate-900/95 bg-slate-50/95 backdrop-blur-sm">
+                    <tr className="border-b dark:border-slate-800 border-slate-200 text-left text-slate-600 dark:text-slate-400">
+                      <th className="px-3 py-2.5 font-bold">Status</th>
+                      <th className="px-3 py-2.5 font-bold">Learner</th>
+                      <th className="px-3 py-2.5 font-bold">Amount</th>
+                      <th className="px-3 py-2.5 font-bold">Gateway Payment / Order ID</th>
+                      <th className="px-3 py-2.5 font-bold">Item / Package</th>
+                      <th className="px-3 py-2.5 font-bold">Date</th>
                     </tr>
                   </thead>
                   <tbody>

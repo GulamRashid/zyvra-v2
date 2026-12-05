@@ -85,7 +85,15 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       setError(getContentErrorMessage(saveError, 'Unable to save test configuration.'));
     } finally { setSaving(false); }
   };
-  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog test-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="test-editor-title" onSubmit={save} onClick={(e) => e.stopPropagation()}>
+  const handleTestKeyDown = (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (!saving) save(e);
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  };
+  return <div className="modal-backdrop" role="presentation" onClick={onClose}><form className="content-dialog test-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="test-editor-title" onSubmit={save} onKeyDown={handleTestKeyDown} onClick={(e) => e.stopPropagation()}>
     <button className="modal-close" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
     <div className="eyebrow">TEST CONFIGURATION</div>
     <h2 id="test-editor-title">{test ? 'Edit test' : 'Create a test'}</h2>
@@ -695,17 +703,17 @@ export default function TestManager() {
           </div>
 
           {/* Smart Multi-Set Filter Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 mb-3 rounded-xl bg-slate-900/60 border border-slate-700/60 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-300 hover:text-white transition-colors">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 p-2.5 mb-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
               <input
                 type="checkbox"
-                className="rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-slate-950"
+                className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-slate-950"
                 checked={hideUsedInOtherSets}
                 onChange={(e) => setHideUsedInOtherSets(e.target.checked)}
               />
               <span>Hide questions already used in other sets</span>
               {usedInOtherSetsCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   {usedInOtherSetsCount} in other sets
                 </span>
               )}
@@ -760,11 +768,11 @@ export default function TestManager() {
                       </small>
                     </label>
                     <span className="flex items-center gap-1.5 flex-wrap pt-1">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
                         {question.question_type || 'mcq'}
                       </span>
                       {otherTests.length > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                           Used in: {otherTests.map((t) => t.title).join(', ')}
                         </span>
                       )}
@@ -776,7 +784,7 @@ export default function TestManager() {
                           className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                             tagFilter === tag
                               ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                           }`}
                           title={`Filter by tag "${tag}"`}
                         >
