@@ -1,10 +1,10 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3, Bookmark, Check, CheckCircle2, ChevronRight,
-  Clock, Coins, Copy, Crown, FileText, Flame, Gift,
-  HelpCircle, LogOut, MessageCircle,
+  Clock, Coins, Copy, Crown, Edit3, FileText, Flame, Gift,
+  HelpCircle, LogOut, Mail, MessageCircle,
   Send, Share2, Target, Upload, Users,
-  X
+  X, Zap
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import MountainSunsetAura from '../../components/common/MountainSunsetAura';
