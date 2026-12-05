@@ -1,13 +1,16 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, BarChart3, Bell, Bookmark, Check, CheckCircle2, ChevronRight,
-  Clock, Coins, Copy, Crown, Edit3, FileText, Flame, Gift,
-  HelpCircle, KeyRound, LogOut, Mail, MessageCircle, Phone,
-  Send, Share2, Smartphone, Target, Upload, Users,
-  X, Zap
+  BarChart3, Bookmark, Check, CheckCircle2, ChevronRight,
+  Clock, Coins, Copy, Crown, FileText, Flame, Gift,
+  HelpCircle, LogOut, MessageCircle,
+  Send, Share2, Target, Upload, Users,
+  X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import MountainSunsetAura from '../../components/common/MountainSunsetAura';
+import ProfileIdentityCard from '../../components/profile/ProfileIdentityCard';
+import AccountSecuritySection from '../../components/profile/AccountSecuritySection';
+import DeviceSessionsModal from '../../components/profile/DeviceSessionsModal';
 import UploadGuide from '../../components/common/UploadGuide';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import useModalBack from '../../hooks/useModalBack';
@@ -481,229 +484,35 @@ export default function StudentProfile() {
 
   return (
     <div className="min-h-screen dark:bg-[#0B1120] bg-[#F8FAFC] dark:text-slate-100 text-slate-900 transition-colors pb-24">
-      {/* Top App Bar & Atmospheric Aura */}
+      {/* Atmospheric Aura & Student Digital ID Card (Single header via StudentLayout) */}
       <div className="relative">
-        <MountainSunsetAura height={190} mobileHeight={80} showSun={true} />
+        <MountainSunsetAura height={140} mobileHeight={56} showSun={true} />
 
-        {/* Top Floating Navigation */}
-        <div className="absolute top-0 inset-x-0 z-20 px-2 sm:px-4 pt-3.5 flex items-center justify-between w-full max-w-4xl mx-auto">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/', { replace: true });
-                }
-              }}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm active:scale-95"
-              aria-label="Go Back"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <div className="flex items-center gap-2">
-              <Zap size={18} className="text-amber-500 dark:text-amber-400 shrink-0" />
-              <div>
-                <span className="dark:text-white text-slate-900 font-black tracking-wider text-base">Zyvra</span>
-                <span className="dark:text-indigo-400 text-indigo-600 text-[10px] block -mt-0.5 font-bold uppercase tracking-wider">
-                  {isHindi ? 'छात्र प्रोफ़ाइल' : 'Student Profile'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to="/notifications"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-900/90 bg-white/95 border dark:border-slate-700/80 border-slate-300 flex items-center justify-center dark:text-white text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 relative transition-colors shadow-sm active:scale-95"
-              aria-label={isHindi ? 'सूचनाएँ' : 'Notifications'}
-            >
-              <Bell size={17} />
-            </Link>
-          </div>
-        </div>
-
-        {/* Unique Feature: Zyvra Student Digital ID Card (विद्यार्थी पहचान पत्र) */}
-        <div className="relative z-10 pt-12 sm:pt-16 pb-3 w-full max-w-4xl min-w-0 mx-auto">
-          <div className="relative overflow-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 p-4 sm:p-5 shadow-lg transition-colors">
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                {/* Avatar with Ring & Edit Overlay */}
-                <div className="relative shrink-0">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 p-[2px] shadow-sm">
-                    <div className="w-full h-full rounded-[14px] dark:bg-[#0B1120] bg-white flex items-center justify-center font-black text-2xl sm:text-3xl text-indigo-500 overflow-hidden">
-                      {avatarUrl || profile?.avatar_url ? (
-                        <img
-                          src={avatarUrl || profile.avatar_url}
-                          alt={displayName}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span>{displayName.charAt(0).toUpperCase()}</span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
-                      setMobile(profile?.mobile || '');
-                      setAvatarUrl(profile?.avatar_url || '');
-                      setTargets(normalizeTargetExams(profile?.target_exams));
-                      setEditProfileOpen(true);
-                    }}
-                    className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full dark:bg-slate-900 bg-white border dark:border-slate-600 border-slate-300 dark:text-amber-400 text-amber-600 flex items-center justify-center shadow-sm active:scale-95 transition-colors"
-                    aria-label="Change Avatar"
-                    title="Change Photo"
-                  >
-                    <Edit3 size={11} />
-                  </button>
-                </div>
-
-                {/* Name, Student ID, Contact */}
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-lg sm:text-2xl font-black dark:text-white text-slate-900 tracking-tight truncate">
-                      {displayName}
-                    </h1>
-                    {/* Membership Badge */}
-                    {accessStatus === 'loading' ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold dark:bg-slate-800 bg-slate-200 text-slate-500">
-                        {isHindi ? 'जाँच हो रही है...' : 'Verifying...'}
-                      </span>
-                    ) : isPro ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 shadow-xs">
-                        <Crown size={11} className="fill-current" />
-                        <span>PRO SCHOLAR</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700">
-                        <span>{isHindi ? 'निःशुल्क सदस्य' : 'Free Aspirant'}</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Student ID Code */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-md dark:bg-slate-800/80 bg-slate-200/80 text-[10px] font-mono font-bold dark:text-slate-300 text-slate-700">
-                      ID: {studentRollId}
-                    </span>
-                    {displayEmail && (
-                      <span className="flex items-center gap-1 text-[11px] dark:text-slate-400 text-slate-600 font-medium truncate max-w-[190px] sm:max-w-xs">
-                        <Mail size={11} className="text-indigo-500 shrink-0" />
-                        <span className="truncate">
-                          {(() => {
-                            const [local, domain] = String(displayEmail).split('@');
-                            if (!domain) return displayEmail;
-                            return `${local.slice(0, 2)}${'•'.repeat(Math.max(2, Math.min(5, local.length - 2)))}@${domain}`;
-                          })()}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Masked Mobile or Add Mobile Button */}
-                  <div className="pt-0.5">
-                    {profile?.mobile ? (
-                      <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
-                        <Phone size={12} className="shrink-0" />
-                        <span>
-                          +91{' '}
-                          {(() => {
-                            const digits = String(profile.mobile).replace(/\D/g, '');
-                            if (digits.length < 6) return digits;
-                            return `${digits.slice(0, 2)}${'•'.repeat(Math.max(4, digits.length - 5))}${digits.slice(-3)}`;
-                          })()}
-                        </span>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFullName(profile?.full_name || profile?.name || '');
-                          setMobile('');
-                          setAvatarUrl(profile?.avatar_url || '');
-                          setTargets(normalizeTargetExams(profile?.target_exams));
-                          setEditProfileOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] text-amber-500 hover:text-amber-400 font-bold underline underline-offset-2"
-                      >
-                        <Phone size={11} />
-                        <span>{isHindi ? '+ व्हाट्सऐप / मोबाइल जोड़ें' : '+ Add WhatsApp / Mobile'}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Edit Profile Button */}
-              <div className="flex items-center gap-2 sm:self-center shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
-                    setMobile(profile?.mobile || '');
-                    setAvatarUrl(profile?.avatar_url || '');
-                    setTargets(normalizeTargetExams(profile?.target_exams));
-                    setEditProfileOpen(true);
-                  }}
-                  className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 hover:border-amber-400 dark:hover:border-amber-400 text-xs font-bold dark:text-white text-slate-800 flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-colors"
-                >
-                  <Edit3 size={13} className="text-amber-500" />
-                  <span>{isHindi ? 'प्रोफ़ाइल संपादित करें' : 'Edit Profile'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Target Exam Banner */}
-            <div className="mt-4 pt-3.5 border-t dark:border-slate-800 border-slate-200/80 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-5 h-5 rounded-md bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-xs shrink-0">
-                  🎯
-                </span>
-                <span className="text-xs font-bold dark:text-slate-300 text-slate-600 shrink-0">
-                  {isHindi ? 'लक्ष्य परीक्षा:' : 'Target Exam:'}
-                </span>
-                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                  {targetExamsList.length > 0 ? (
-                    targetExamsList.slice(0, 3).map((exam) => (
-                      <span
-                        key={exam}
-                        className="px-2 py-0.5 rounded-lg text-[11px] font-bold dark:bg-indigo-950/60 bg-indigo-50 border dark:border-indigo-800/60 border-indigo-200 text-indigo-600 dark:text-indigo-300 truncate max-w-[140px]"
-                      >
-                        {exam}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-[11px] text-amber-500 font-semibold italic">
-                      {isHindi ? 'अभी कोई परीक्षा नहीं चुनी गई' : 'No target exam selected yet'}
-                    </span>
-                  )}
-                  {targetExamsList.length > 3 && (
-                    <span className="text-[10px] text-slate-400 font-bold">
-                      +{targetExamsList.length - 3} {isHindi ? 'अन्य' : 'more'}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setTargets(normalizeTargetExams(profile?.target_exams));
-                  setDailyTarget(Number(profile?.daily_goal_target || 50));
-                  setGoalsModalOpen(true);
-                }}
-                className="text-[11px] text-amber-500 hover:text-amber-400 font-black flex items-center gap-1 shrink-0 ml-auto min-h-[36px]"
-              >
-                <span>{isHindi ? 'परीक्षा बदलें' : 'Change Exam'}</span>
-                <ChevronRight size={12} />
-              </button>
-            </div>
-          </div>
-        </div>
+        <ProfileIdentityCard
+          isHindi={isHindi}
+          avatarUrl={avatarUrl}
+          profile={profile}
+          user={user}
+          displayName={displayName}
+          accessStatus={accessStatus}
+          isPro={isPro}
+          studentRollId={studentRollId}
+          displayEmail={displayEmail}
+          targetExamsList={targetExamsList}
+          onOpenEditProfile={() => {
+            setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
+            setMobile(profile?.mobile || '');
+            setAvatarUrl(profile?.avatar_url || '');
+            setTargets(normalizeTargetExams(profile?.target_exams));
+            setProfileFeedback('');
+            setEditProfileOpen(true);
+          }}
+          onOpenGoalsModal={() => {
+            setTargets(normalizeTargetExams(profile?.target_exams));
+            setDailyTarget(Number(profile?.daily_goal_target || 50));
+            setGoalsModalOpen(true);
+          }}
+        />
       </div>
 
       <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 relative z-10">
@@ -1125,323 +934,41 @@ export default function StudentProfile() {
           </div>
         </section>
 
-        {/* SECTION 3: ACCOUNT & SECURITY */}
-        <section className="space-y-2">
-          <div className="px-1 flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
-              <span>{isHindi ? 'खाता और सुरक्षा' : 'Account & Security'}</span>
-            </h3>
-            <span className="text-[10px] text-slate-400 font-semibold">{isHindi ? 'सुरक्षा व सहायता' : 'Security & Help'}</span>
-          </div>
+        <AccountSecuritySection
+          isHindi={isHindi}
+          guest={guest}
+          userEmail={user?.email}
+          passwordPanelOpen={passwordPanelOpen}
+          setPasswordPanelOpen={setPasswordPanelOpen}
+          passwordStep={passwordStep}
+          setPasswordStep={setPasswordStep}
+          passwordOtp={passwordOtp}
+          setPasswordOtp={setPasswordOtp}
+          newPassword={newPassword}
+          setNewPassword={setNewPassword}
+          confirmNewPassword={confirmNewPassword}
+          setConfirmNewPassword={setConfirmNewPassword}
+          passwordBusy={passwordBusy}
+          passwordFeedback={passwordFeedback}
+          setPasswordFeedback={setPasswordFeedback}
+          passwordError={passwordError}
+          setPasswordError={setPasswordError}
+          requestPasswordOtp={requestPasswordOtp}
+          saveNewPassword={saveNewPassword}
+          deviceActionBusy={deviceActionBusy}
+          deviceFeedback={deviceFeedback}
+          deviceError={deviceError}
+          onOpenDeviceModal={() => setConfirmDeviceSignOut(true)}
+          onOpenSupportModal={() => setSupportModalOpen(true)}
+        />
 
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
-            {/* Edit Personal Details */}
-            <button
-              type="button"
-              onClick={() => {
-                setFullName(profile?.full_name || profile?.name || user?.user_metadata?.full_name || '');
-                setMobile(profile?.mobile || '');
-                setAvatarUrl(profile?.avatar_url || '');
-                setTargets(normalizeTargetExams(profile?.target_exams));
-                setProfileFeedback('');
-                setEditProfileOpen(true);
-              }}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-slate-500/10 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
-                  <Edit3 size={18} />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                    {isHindi ? 'व्यक्तिगत प्रोफ़ाइल विवरण' : 'Personal Profile Details'}
-                  </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    अपना नाम, फोटो और WhatsApp मोबाइल नंबर अपडेट करें
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:dark:text-white group-hover:text-slate-800 group-hover:translate-x-0.5 transition-colors" />
-            </button>
-
-            {/* Password Management */}
-            {!guest && (
-              <div className="p-3.5 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
-                      <KeyRound size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                        {isHindi ? 'पासवर्ड और साइन-इन' : 'Password & Sign-in'}
-                      </span>
-                      <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                        ईमेल ओटीपी से नया पासवर्ड सेट या रीसेट करें
-                      </span>
-                    </div>
-                  </div>
-                  {!passwordPanelOpen && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPasswordPanelOpen(true);
-                        setPasswordStep('start');
-                        setPasswordError('');
-                        setPasswordFeedback('');
-                      }}
-                      className="px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 hover:border-indigo-400 text-xs font-bold dark:text-slate-300 text-slate-700 shrink-0 transition-colors active:scale-95"
-                    >
-                      {isHindi ? 'सेट / रीसेट' : 'Set / Reset'}
-                    </button>
-                  )}
-                </div>
-
-                {passwordPanelOpen && (
-                  <div className="mt-3 pt-3 border-t dark:border-slate-800 border-slate-100 space-y-3">
-                    {passwordStep === 'start' && (
-                      <div className="space-y-3">
-                        <p className="text-xs dark:text-slate-300 text-slate-600">
-                          We will send a 6-digit verification code to <strong>{user?.email}</strong> to set your password.
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={requestPasswordOtp}
-                            disabled={passwordBusy}
-                            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors disabled:opacity-50"
-                          >
-                            {passwordBusy ? 'Sending code...' : 'Send Verification Code'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPasswordPanelOpen(false)}
-                            className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {passwordStep === 'verify' && (
-                      <form onSubmit={saveNewPassword} className="space-y-3 max-w-sm">
-                        <div>
-                          <label htmlFor="profile-pwd-otp" className="text-[11px] font-bold text-slate-400 block mb-1">
-                            Email Verification Code
-                          </label>
-                          <input
-                            id="profile-pwd-otp"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            value={passwordOtp}
-                            onChange={(e) => setPasswordOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                            required
-                            placeholder="6-digit code"
-                            className="w-full px-3 py-2 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-bold tracking-widest text-center focus:outline-none focus:border-amber-400"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor="profile-new-pwd" className="text-[11px] font-bold text-slate-400 block mb-1">
-                            New Password (min 8 characters)
-                          </label>
-                          <input
-                            id="profile-new-pwd"
-                            type="password"
-                            minLength={8}
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            required
-                            placeholder="New password"
-                            className="w-full px-3 py-2 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-bold focus:outline-none focus:border-amber-400"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor="profile-confirm-pwd" className="text-[11px] font-bold text-slate-400 block mb-1">
-                            Confirm New Password
-                          </label>
-                          <input
-                            id="profile-confirm-pwd"
-                            type="password"
-                            minLength={8}
-                            value={confirmNewPassword}
-                            onChange={(e) => setConfirmNewPassword(e.target.value)}
-                            required
-                            placeholder="Confirm password"
-                            className="w-full px-3 py-2 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-bold focus:outline-none focus:border-amber-400"
-                          />
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1">
-                          <button
-                            type="submit"
-                            disabled={passwordBusy}
-                            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors disabled:opacity-50"
-                          >
-                            {passwordBusy ? 'Saving...' : 'Verify Code & Save Password'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={requestPasswordOtp}
-                            disabled={passwordBusy}
-                            className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                          >
-                            Resend Code
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    {passwordStep === 'done' && (
-                      <div className="space-y-2">
-                        <p className="text-xs text-emerald-400 font-bold">Password successfully updated!</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPasswordPanelOpen(false);
-                            setPasswordStep('closed');
-                          }}
-                          className="px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold"
-                        >
-                          Close
-                        </button>
-                      </div>
-                    )}
-
-                    {passwordFeedback && (
-                      <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-                        {passwordFeedback}
-                      </div>
-                    )}
-                    {passwordError && (
-                      <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold">
-                        {passwordError}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Signed-in Devices (Limit 2 devices) */}
-            {!guest && (
-              <div className="p-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                    <Smartphone size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                      {isHindi ? 'सुरक्षित डिवाइसेस' : 'Signed-in Devices'}
-                    </span>
-                    <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                      आप अधिकतम 2 डिवाइस पर एक साथ पढ़ाई कर सकते हैं
-                    </span>
-                  </div>
-                </div>
-
-                {confirmDeviceSignOut ? (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeviceSignOut(false)}
-                      disabled={deviceActionBusy}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-300 text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      {isHindi ? 'रद्द करें' : 'Cancel'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={signOutOtherDevices}
-                      disabled={deviceActionBusy}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors disabled:opacity-50"
-                    >
-                      {deviceActionBusy ? (isHindi ? 'हटा रहे हैं...' : 'Signing out...') : (isHindi ? 'पुष्टि करें' : 'Confirm')}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeviceSignOut(true)}
-                    disabled={deviceActionBusy}
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 hover:border-rose-400 text-xs font-bold dark:text-slate-300 text-slate-700 hover:text-rose-600 dark:hover:text-rose-400 shrink-0 transition-colors active:scale-95 disabled:opacity-50"
-                  >
-                    {isHindi ? 'अन्य डिवाइस हटाएँ' : 'Sign out others'}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Device Feedback notifications */}
-            {deviceFeedback && (
-              <div className="p-3 text-xs font-bold text-emerald-500 dark:bg-emerald-950/40 bg-emerald-50 border-t border-emerald-500/20">
-                {deviceFeedback}
-              </div>
-            )}
-            {deviceError && (
-              <div className="p-3 text-xs font-bold text-rose-500 dark:bg-rose-950/40 bg-rose-50 border-t border-rose-500/20">
-                {deviceError}
-              </div>
-            )}
-
-            {/* 1. Direct Live AI & Admin Support Chat */}
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
-                  window.dispatchEvent(new window.CustomEvent('zyvra:open-support-chat'));
-                }
-              }}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left border-b dark:border-slate-800/60 border-slate-100"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0 shadow-xs">
-                  <MessageCircle size={18} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                      {isHindi ? 'सहायता डेस्क और AI चैट' : 'Help Desk & AI Support Chat'}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
-                      {isHindi ? '24×7 सक्रिय' : '24×7 Active'}
-                    </span>
-                  </div>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    कोर्स, टेस्ट अनलॉक, पेमेंट या कॉइन सहायता के लिए तुरंत चैट करें
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors" />
-            </button>
-
-            {/* 2. Official Contact & Support Info Modal */}
-            <button
-              type="button"
-              onClick={() => setSupportModalOpen(true)}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0">
-                  <HelpCircle size={18} />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                    {isHindi ? 'आधिकारिक सहायता एवं ईमेल' : 'Official Support & Email Desk'}
-                  </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    zyvra.education@gmail.com एवं सहायता केंद्र
-                  </span>
-                </div>
-              </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-colors" />
-            </button>
-          </div>
-        </section>
+        <DeviceSessionsModal
+          isOpen={confirmDeviceSignOut}
+          isHindi={isHindi}
+          busy={deviceActionBusy}
+          onClose={() => setConfirmDeviceSignOut(false)}
+          onConfirmSignOutOthers={signOutOtherDevices}
+        />
 
         {/* Sign Out Button */}
         <section className="pt-2">

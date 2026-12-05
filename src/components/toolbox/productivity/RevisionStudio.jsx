@@ -140,7 +140,7 @@ export default function RevisionStudio() {
       </div>
 
       {/* 3 Source Filter Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 w-full max-w-full min-w-0">
         {[
           { id: 'all', labelEn: `All Due (${dueCount})`, labelHi: `सभी बाकी (${dueCount})` },
           { id: 'mistakes', labelEn: `Mistakes (${mistakeCount})`, labelHi: `गलतियाँ (${mistakeCount})` },

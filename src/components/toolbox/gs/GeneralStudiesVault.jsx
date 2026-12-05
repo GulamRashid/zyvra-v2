@@ -170,7 +170,7 @@ export default function GeneralStudiesVault() {
 
       {/* Section Filter Pills */}
       {currentSections.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 w-full max-w-full min-w-0">
           <button
             type="button"
             onClick={() => setActiveSectionId('all')}

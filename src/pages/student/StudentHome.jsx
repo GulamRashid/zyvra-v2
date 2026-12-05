@@ -511,12 +511,30 @@ export default function StudentHome() {
                       : `${todayQuestionsSolved}/${dailyTarget} today`}
                   </span>
                 </div>
-                <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
-                  {recommendation.title}
-                </h4>
-                <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
-                  {recommendation.chapterTitle} · {recommendation.durationMinutes} min
-                </p>
+                {(() => {
+                  const rawTitle = String(recommendation.title || '').trim();
+                  const chapTitle = String(recommendation.chapterTitle || '').trim();
+                  // Strip redundant chapter prefix/title from test title (e.g. "Ch 1 Test Set 1: Constitution..." -> "Test Set 1")
+                  let cleanTitle = rawTitle;
+                  const setMatch = rawTitle.match(/\b(Test\s*Set\s*\d+|Practice\s*Set\s*\d+|Mock\s*Test\s*\d+|Set\s*\d+)\b/i);
+                  if (chapTitle && rawTitle !== chapTitle && (rawTitle.toLowerCase().includes(chapTitle.toLowerCase().slice(0, 12)) || setMatch)) {
+                    if (setMatch) {
+                      cleanTitle = setMatch[1];
+                    } else {
+                      cleanTitle = rawTitle.replace(chapTitle, '').replace(/^[\s:\-·]+|[\s:\-·]+$/g, '') || rawTitle;
+                    }
+                  }
+                  return (
+                    <>
+                      <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
+                        {cleanTitle}
+                      </h4>
+                      <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
+                        {chapTitle && chapTitle !== cleanTitle ? `${chapTitle} · ` : ''}{recommendation.durationMinutes} min
+                      </p>
+                    </>
+                  );
+                })()}
                 <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
                   <div
                     className="h-full bg-indigo-500 rounded-full transition-all duration-500"
@@ -572,13 +590,6 @@ export default function StudentHome() {
             </div>
           </div>
         )}
-      </section>
-
-      {/* ======================================================== */}
-      {/* 2. RESTRAINED TOP PROMOTIONAL BANNER CAROUSEL           */}
-      {/* ======================================================== */}
-      <section aria-label="Featured Announcements">
-        <HeroCarousel />
       </section>
 
       {dashboardError && (
@@ -707,6 +718,13 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
+      {/* 4.25 PROMOTIONAL BANNER CAROUSEL (BELOW CORE TOOLS)      */}
+      {/* ======================================================== */}
+      <section aria-label="Featured Announcements">
+        <HeroCarousel />
+      </section>
+
+      {/* ======================================================== */}
       {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (PSYCHOLOGY HOOK) */}
       {/* ======================================================== */}
       <section className="space-y-2">
@@ -793,11 +811,6 @@ export default function StudentHome() {
                       ? `अभी कोई प्रयास नहीं — ${primarySyllabusExam.totalChapters} सक्रिय अध्याय तैयार${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} आगामी)` : ''}`
                       : `No attempts yet — ${primarySyllabusExam.totalChapters} Active Chapters${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} Upcoming)` : ''}`)}
                 </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  {language === 'hi'
-                    ? 'नियम: कमज़ोर = अंतिम <50% या 3+ गलतियाँ · पूर्ण = 70%+'
-                    : 'Rule: Weak = latest <50% or 3+ mistakes · Done = 70%+'}
-                </p>
               </div>
               <Link
                 to={`/syllabus/${encodeURIComponent(primarySyllabusExam.slug || primarySyllabusExam.examId)}`}
@@ -853,7 +866,7 @@ export default function StudentHome() {
                 <Link
                   to={nextBestChapter.targetPath}
                   state={{ returnTo: '/', reattempt: (nextBestChapter.chapter.completedCount || 0) > 0 }}
-                  className="px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition-colors"
+                  className="px-3.5 py-2 min-h-[44px] rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-all"
                 >
                   <span>{language === 'hi' ? nextBestChapter.actionLabelHi : nextBestChapter.actionLabelEn}</span>
                   <ArrowRight size={13} />

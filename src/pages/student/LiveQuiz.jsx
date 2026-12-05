@@ -813,6 +813,12 @@ export default function LiveQuiz() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
+  useEffect(() => {
+    if (!antiCheatWarning) return undefined;
+    const timeout = window.setTimeout(() => setAntiCheatWarning(''), 3800);
+    return () => window.clearTimeout(timeout);
+  }, [antiCheatWarning]);
+
   // Per-question time tracking timer
   useEffect(() => {
     if (testPhase !== 'active' || pausing || confirmSubmit || showPauseModal || submitting) return;
@@ -3257,9 +3263,21 @@ export default function LiveQuiz() {
         </div>
       )}
       {antiCheatWarning && (
-        <div className="fixed inset-x-4 top-4 z-[119] rounded-xl border border-amber-400/40 bg-amber-50 px-4 py-3 pr-12 text-sm font-semibold text-amber-900 shadow-lg dark:bg-amber-950/90 dark:text-amber-100" role="alert">
-          {antiCheatWarning}
-          <button type="button" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg text-lg hover:bg-amber-200/50 dark:hover:bg-amber-900/50" onClick={() => setAntiCheatWarning('')} aria-label="Dismiss focus warning">×</button>
+        <div
+          className="fixed top-16 sm:top-20 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-30 pointer-events-auto rounded-2xl border border-amber-400/50 bg-amber-50/95 dark:bg-amber-950/95 backdrop-blur-md px-4 py-3 pr-12 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-100 shadow-lg"
+          role="alert"
+        >
+          <span className={language === 'hi' ? 'leading-[1.75] block' : 'leading-snug block'}>
+            {antiCheatWarning}
+          </span>
+          <button
+            type="button"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-lg hover:bg-amber-200/60 dark:hover:bg-amber-900/60 active:scale-[0.98] transition-all"
+            onClick={() => setAntiCheatWarning('')}
+            aria-label={language === 'hi' ? 'चेतावनी बंद करें' : 'Dismiss focus warning'}
+          >
+            ×
+          </button>
         </div>
       )}
       {paletteOpen && (

@@ -149,7 +149,7 @@ export default function NegativeMarkingSimulator() {
         <label className="text-xs font-bold dark:text-slate-300 text-slate-700 block">
           {isHindi ? 'त्वरित प्रीसेट (या नीचे स्वयं मान दर्ज करें):' : 'Quick-Fill Presets (or edit any value below):'}
         </label>
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 touch-pan-x w-full max-w-full min-w-0">
           {PRESETS.map((preset) => {
             const isSelected = selectedPresetId === preset.id;
             return (

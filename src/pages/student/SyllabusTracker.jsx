@@ -78,6 +78,7 @@ export default function SyllabusTracker() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedSubjects, setExpandedSubjects] = useState({});
+  const [showUpcomingBySubject, setShowUpcomingBySubject] = useState({});
   const targetChapterId = searchParams.get('chapterId');
 
   useEffect(() => {
@@ -330,16 +331,6 @@ export default function SyllabusTracker() {
                 </button>
               )}
             </div>
-
-            {/* Clear Status Rule Explanation (Explains why high Best score can still be Weak) */}
-            <div className="pt-2.5 border-t dark:border-slate-800 border-slate-200/80 text-xs text-slate-600 dark:text-slate-400 font-medium flex items-start sm:items-center gap-1.5">
-              <AlertTriangle size={13} className="text-rose-500 shrink-0 mt-0.5 sm:mt-0" />
-              <span>
-                {hi
-                  ? 'नियम: कमज़ोर = अंतिम स्कोर 50% से कम या मिस्टेक नोटबुक में 3+ गलतियाँ (पूर्ण ≥70% को भी कमज़ोर में रखता है)।'
-                  : 'Rule: Weak = latest score <50% or 3+ mistakes in Mistake Notebook (overrides Done ≥70%).'}
-              </span>
-            </div>
           </section>
 
           {/* Search Box + Status Filters */}
@@ -366,7 +357,7 @@ export default function SyllabusTracker() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 w-full max-w-full min-w-0">
               {FILTERS.map((f) => {
                 const active = statusFilter === f.id;
                 return (
@@ -374,7 +365,7 @@ export default function SyllabusTracker() {
                     key={f.id}
                     type="button"
                     onClick={() => setStatusFilter(f.id)}
-                    className={`px-3.5 py-2 min-h-[44px] rounded-2xl text-xs font-extrabold whitespace-nowrap border transition-colors shrink-0 ${
+                    className={`px-3.5 py-2 min-h-[44px] rounded-2xl text-xs font-extrabold whitespace-nowrap border transition-all active:scale-[0.98] shrink-0 ${
                       active
                         ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
                         : 'dark:bg-[#1E293B] bg-white dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-500/40'
@@ -452,9 +443,15 @@ export default function SyllabusTracker() {
                       </span>
                     </button>
 
-                    {isExpanded && (
+                    {isExpanded && (() => {
+                      const activeChapters = subj.visibleChapters.filter((ch) => !ch.isComingSoon);
+                      const upcomingChapters = subj.visibleChapters.filter((ch) => ch.isComingSoon);
+                      const showUpcoming = Boolean(showUpcomingBySubject[subj.id]);
+                      const chaptersToRender = showUpcoming ? [...activeChapters, ...upcomingChapters] : activeChapters;
+
+                      return (
                       <div className="divide-y dark:divide-slate-800 divide-slate-200 border-t dark:border-slate-800 border-slate-200">
-                        {subj.visibleChapters.map((ch) => {
+                        {chaptersToRender.map((ch) => {
                           const meta = getStatusMeta(ch.status, ch.isComingSoon, language);
                           const StatusIcon = meta.Icon;
                           const isWeak = ch.status === SYLLABUS_STATUS.WEAK;
@@ -462,9 +459,11 @@ export default function SyllabusTracker() {
                           const actionTarget = ch.primaryTestId
                             ? `/quiz/${ch.primaryTestId}${(ch.completedCount || 0) > 0 ? '?reattempt=1' : ''}`
                             : `/chapter/${encodeURIComponent(ch.slug)}`;
-                          const actionLabel = ch.attemptsCount > 0
+                          const actionLabel = ch.completedCount > 0
                             ? (hi ? 'पुनः अभ्यास' : 'Retake')
-                            : (hi ? 'अभ्यास' : 'Practice');
+                            : ch.attemptsCount > 0
+                              ? (hi ? 'जारी रखें' : 'Continue')
+                              : (hi ? 'शुरू करें' : 'Start');
 
                           return (
                             <div
@@ -514,16 +513,27 @@ export default function SyllabusTracker() {
                                 )}
                               </div>
 
-                              <div className="shrink-0 flex items-center">
+                              <div className="shrink-0 flex items-center gap-2">
                                 {hasAction ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => navigate(actionTarget, { state: { returnTo: `/syllabus/${activeExam.slug}`, reattempt: (ch.completedCount || 0) > 0 } })}
-                                    className="w-full sm:w-auto px-3.5 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors"
-                                  >
-                                    {ch.attemptsCount > 0 ? <RotateCcw size={13} /> : <ArrowRight size={13} />}
-                                    <span>{actionLabel}</span>
-                                  </button>
+                                  <>
+                                    {ch.primaryTestId && ch.slug && (
+                                      <button
+                                        type="button"
+                                        onClick={() => navigate(`/chapter/${encodeURIComponent(ch.slug)}`)}
+                                        className="px-3 py-2 min-h-[44px] rounded-xl border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-300 text-slate-700 hover:border-indigo-400 active:scale-[0.98] transition-all"
+                                      >
+                                        {hi ? 'अध्याय' : 'Practice'}
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => navigate(actionTarget, { state: { returnTo: `/syllabus/${activeExam.slug}`, reattempt: (ch.completedCount || 0) > 0 } })}
+                                      className="flex-1 sm:flex-initial px-4 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                                    >
+                                      {ch.completedCount > 0 ? <RotateCcw size={13} /> : <ArrowRight size={13} />}
+                                      <span>{actionLabel}</span>
+                                    </button>
+                                  </>
                                 ) : (
                                   <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-bold ${meta.classes}`}>
                                     <StatusIcon size={12} />
@@ -534,8 +544,26 @@ export default function SyllabusTracker() {
                             </div>
                           );
                         })}
+
+                        {upcomingChapters.length > 0 && (
+                          <div className="p-2.5 bg-slate-50/70 dark:bg-slate-900/40">
+                            <button
+                              type="button"
+                              onClick={() => setShowUpcomingBySubject((prev) => ({ ...prev, [subj.id]: !prev[subj.id] }))}
+                              className="w-full min-h-[44px] px-3 py-2 rounded-xl border dark:border-slate-800 border-slate-200 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all"
+                            >
+                              {showUpcoming ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                              <span>
+                                {showUpcoming
+                                  ? (hi ? `${upcomingChapters.length} आगामी अध्याय छिपाएं` : `Hide ${upcomingChapters.length} upcoming chapters`)
+                                  : (hi ? `${upcomingChapters.length} आगामी अध्याय देखें` : `Show ${upcomingChapters.length} upcoming chapters`)}
+                              </span>
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
+                      );
+                    })()}
                   </section>
                 );
               })}

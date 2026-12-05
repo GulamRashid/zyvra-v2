@@ -48,10 +48,10 @@ export default function DiceRules() {
                       (testFaces[1] + testFaces[2] === 7);
 
   return (
-    <section className="toolbox-section mini-tool space-y-4">
+    <section className="toolbox-section mini-tool space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
       {/* Header */}
-      <div className="section-heading flex items-start justify-between gap-2">
-        <div>
+      <div className="section-heading flex items-start justify-between gap-2 min-w-0">
+        <div className="min-w-0">
           <div className="eyebrow">
             {isHindi ? 'रीजनिंग: पासा (DICE) शॉर्टकट' : 'REASONING: DICE RULES MASTER'}
           </div>
@@ -68,7 +68,7 @@ export default function DiceRules() {
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 w-full max-w-full min-w-0">
         {[
           { id: 'one-common', label: isHindi ? '1 कॉमन सतह नियम' : '1 Common Face Rule' },
           { id: 'open-dice', label: isHindi ? 'खुला पासा (Open Net)' : 'Open Dice Net' },
@@ -80,13 +80,13 @@ export default function DiceRules() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all active:scale-[0.98] text-center min-h-[44px] flex items-center justify-center min-w-0 ${
+              className={`flex-1 min-w-[110px] py-2 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all active:scale-[0.98] text-center min-h-[44px] flex items-center justify-center ${
                 isSelected
                   ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
                   : 'dark:text-slate-300 text-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
               }`}
             >
-              <span className="truncate">{tab.label}</span>
+              <span className="leading-tight">{tab.label}</span>
             </button>
           );
         })}
@@ -96,13 +96,13 @@ export default function DiceRules() {
       {activeTab === 'one-common' && (
         <div className="space-y-4">
           {/* Preset Buttons */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap items-center gap-2 w-full max-w-full min-w-0">
             {PRESET_ONE_COMMON.map((p, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setSelectedPresetIdx(idx)}
-                className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-[0.98] shrink-0 ${
+                className={`px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold text-left transition-all active:scale-[0.98] max-w-full ${
                   selectedPresetIdx === idx
                     ? 'bg-indigo-600 text-white shadow-glowIndigo font-black'
                     : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-300 text-slate-700'
@@ -114,7 +114,7 @@ export default function DiceRules() {
           </div>
 
           {/* Visual 2-Dice Comparison */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 sm:p-4 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs w-full min-w-0">
             {/* Dice Position 1 */}
             <div className="text-center space-y-2 min-w-0">
               <span className="text-[10px] font-black uppercase text-indigo-500 tracking-wider">
@@ -184,14 +184,14 @@ export default function DiceRules() {
                   : `Rule: Rotate clockwise from common face (${preset.common})`}
               </span>
             </div>
-            <div className="space-y-1.5 text-xs font-mono font-bold dark:text-slate-200 text-slate-800">
-              <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-amber-100 flex items-center justify-between">
+            <div className="space-y-1.5 text-xs font-mono font-bold dark:text-slate-200 text-slate-800 w-full min-w-0">
+              <div className="w-full min-w-0 p-2.5 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-amber-100 flex flex-wrap items-center justify-between gap-1.5">
                 <span>Dice 1 Rotation:</span>
                 <span className="text-indigo-600 dark:text-indigo-400">
                   {preset.dice1.top} ➔ {preset.dice1.front} ➔ {preset.dice1.right}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-amber-100 flex items-center justify-between">
+              <div className="w-full min-w-0 p-2.5 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-800 border-amber-100 flex flex-wrap items-center justify-between gap-1.5">
                 <span>Dice 2 Rotation:</span>
                 <span className="text-indigo-600 dark:text-indigo-400">
                   {preset.dice2.top} ➔ {preset.dice2.front} ➔ {preset.dice2.right}

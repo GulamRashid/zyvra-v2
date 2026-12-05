@@ -117,7 +117,7 @@ export default function AlphabetPositions() {
       </div>
 
       {/* Main Mode Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 w-full max-w-full min-w-0">
         {[
           { id: 'mnemonics', label: isHindi ? 'स्मरण ट्रिक्स (EJOTY)' : 'Memory Tricks (EJOTY)', icon: Sparkles },
           { id: 'grid', label: isHindi ? 'A-Z तालिका (Positions)' : 'A-Z Grid (1 to 26)', icon: Hash },
@@ -335,7 +335,7 @@ export default function AlphabetPositions() {
           {decodedStats ? (
             <div className="space-y-3">
               {/* Letters Breakdown Row */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full max-w-full min-w-0">
                 {decodedStats.chars.map((item, idx) => (
                   <div
                     key={idx}
