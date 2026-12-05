@@ -133,7 +133,6 @@ export async function handleSaveToolboxSettings(req, res) {
     await upsertSettingCleanly(adminClient, 'study_toolbox_config', toolsConfig, userId, now);
     await upsertSettingCleanly(adminClient, 'toolbox_pricing', pricingConfig, userId, now);
 
-    console.log('[save-toolbox-settings] Saved by', userId, 'tools:', toolsConfig.length, 'at', now);
     return respond(200, { success: true, updated_at: now, tools_count: toolsConfig.length });
   } catch (err) {
     console.error('save-toolbox-settings error:', err);

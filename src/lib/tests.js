@@ -862,11 +862,92 @@ export function parseStructuredExplanation(rawExplanation, distractorNotes = nul
 /**
  * Quiz Engine Permanent Answer Lock & Evaluation State Helpers
  */
+export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isOptionUuid(value) {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
 export function normalizeOptionKey(key) {
   if (!key) return '';
+  if (isOptionUuid(String(key))) return '';
   const str = String(key).trim().toUpperCase();
   const match = str.match(/(?:OPTION\s*)?([A-E])/i);
   return match ? match[1].toUpperCase() : str;
+}
+
+/**
+ * Grade responses using stable option UUIDs (supporting shuffled option order),
+ * with backward-compatible fallback to legacy 'A'..'E' option keys.
+ */
+export function gradeShuffledResponses({
+  questions = [],
+  responses = [],
+  positiveMarks = 1,
+  negativeMarks = 0.25,
+  mandatoryOptionE = false,
+  blankPenalty = 0
+} = {}) {
+  const responseByQ = new Map(
+    (responses || []).map((r) => [String(r.question_id), r])
+  );
+  let score = 0;
+  let maxScore = 0;
+  let correctCount = 0;
+  let incorrectCount = 0;
+  let blankCount = 0;
+
+  for (const q of questions || []) {
+    const qMarks = Number(q.marks ?? positiveMarks ?? 1);
+    maxScore += qMarks;
+    const resp = responseByQ.get(String(q.id));
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const selectedIds = Array.isArray(resp?.selected_option_ids) ? resp.selected_option_ids.filter(Boolean) : [];
+
+    let selectedOpt = null;
+    if (selectedIds.length > 0) {
+      selectedOpt = opts.find((o) => o?.id && selectedIds.includes(o.id)) || null;
+    } else if (resp?.selected_option) {
+      const norm = normalizeOptionKey(resp.selected_option);
+      selectedOpt = opts.find((o, idx) => (o?.option_key || String.fromCharCode(65 + idx)) === norm) || null;
+    }
+
+    const optKey = selectedOpt?.option_key
+      || (selectedOpt ? String.fromCharCode(65 + opts.indexOf(selectedOpt)) : normalizeOptionKey(resp?.selected_option));
+
+    if (!selectedOpt && !optKey) {
+      blankCount += 1;
+      if ((mandatoryOptionE || opts.length === 5) && blankPenalty > 0) {
+        score -= blankPenalty;
+      }
+      continue;
+    }
+
+    if ((mandatoryOptionE || opts.length === 5) && optKey === 'E') {
+      blankCount += 1;
+      continue;
+    }
+
+    const isCorrect = selectedOpt
+      ? Boolean(selectedOpt.is_correct)
+      : normalizeOptionKey(q.correct_answer) === optKey;
+
+    if (isCorrect) {
+      correctCount += 1;
+      score += qMarks;
+    } else {
+      incorrectCount += 1;
+      score -= negativeMarks;
+    }
+  }
+
+  return {
+    score: Number(score.toFixed(4)),
+    maxScore: Number(maxScore.toFixed(4)),
+    correctCount,
+    incorrectCount,
+    blankCount
+  };
 }
 
 export function isQuestionLocked(questionId, lockedRefOrMap, responses = null) {

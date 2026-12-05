@@ -22,7 +22,7 @@ const MAX_REQUESTS_PER_USER = 30;
  * Voices: Sulafat (Hindi, warm female), Kore (English, authoritative female).
  */
 async function generateGeminiSpeech(text, lang) {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return null;
 
   const isHindi = String(lang).toLowerCase().startsWith('hi');

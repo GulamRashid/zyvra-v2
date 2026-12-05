@@ -23,6 +23,7 @@ import { readMistakesLocal, saveMistakeToNotebook } from '../../lib/studentToolb
 import {
   formatScore,
   getOptionEntries,
+  isOptionUuid,
   normalizeCorrectAnswer,
   normalizeRpcObject,
   parseStructuredExplanation,
@@ -1891,8 +1892,11 @@ export default function QuizResult() {
                         const optEn = getLocalizedEnglish(opt);
                         const optHi = getStoredHindi(opt);
                         const displayedOpt = getLocalizedText(optEn, optHi, language);
-                        const isThisCorrect = key === correctKey;
-                        const isThisSelected = chosenKey === key;
+                        const optId = isOptionUuid(opt?.id) ? opt.id : null;
+                        const selectedIds = Array.isArray(currentSolution.student_selected_ids) ? currentSolution.student_selected_ids : [];
+                        const correctIds = Array.isArray(currentSolution.correct_option_ids) ? currentSolution.correct_option_ids : [];
+                        const isThisCorrect = (optId && (opt?.is_correct === true || correctIds.includes(optId))) || (!optId && key === correctKey);
+                        const isThisSelected = (optId && selectedIds.length > 0 && selectedIds.includes(optId)) || (!selectedIds.length && chosenKey === key);
 
                         let optionClasses = 'border dark:border-slate-700/60 border-slate-200 dark:bg-slate-900/60 bg-slate-50 dark:text-slate-200 text-slate-800';
                         let badgeClasses = 'dark:bg-slate-800 bg-slate-200 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700';
@@ -1907,7 +1911,7 @@ export default function QuizResult() {
 
                         return (
                           <div
-                            key={key}
+                            key={optId || key}
                             className={`p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-colors ${optionClasses}`}
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">

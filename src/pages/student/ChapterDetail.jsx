@@ -270,6 +270,34 @@ export default function ChapterDetail() {
   const fetchChapterPracticeQuestions = useCallback(async () => {
     if (!supabase || !chapter?.id) return [];
 
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) {
+      return [];
+    }
+
+    try {
+      const resp = await fetch('/api/practice-questions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ action: 'list', chapterId: chapter.id })
+      });
+      if (resp.ok) {
+        const payload = await resp.json();
+        const rows = Array.isArray(payload) ? payload : payload?.questions;
+        return (Array.isArray(rows) ? rows : []).map(sanitizeLiveQuestion);
+      }
+      if (resp.status !== 404) {
+        console.warn('Unable to load rate-limited practice questions:', resp.status);
+        return [];
+      }
+    } catch {
+      // Fall back to authenticated RPC in local dev environments without /api/
+    }
+
     const { data, error } = await supabase.rpc('get_practice_questions', {
       p_chapter_id: chapter.id
     });

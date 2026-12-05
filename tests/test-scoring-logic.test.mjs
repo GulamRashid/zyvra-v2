@@ -12,6 +12,9 @@ import {
   hasLatin,
   formatScore,
   calculateTestScore,
+  gradeShuffledResponses,
+  isOptionUuid,
+  normalizeOptionKey,
   resolveSolutionStatus,
   formatTime,
   calculateSubjectWiseScores
@@ -385,5 +388,89 @@ test('calculateSubjectWiseScores: calculates scores by subject and handles negat
   assert.equal(general.score, 1);
   assert.equal(general.formattedScore, '1');
 });
+
+test('isOptionUuid & normalizeOptionKey: UUIDs are never misparsed as option letters A-E', () => {
+  const sampleUuid = 'aa0aaaf8-73dd-41b4-975b-72ce86c3f685';
+  assert.equal(isOptionUuid(sampleUuid), true);
+  assert.equal(isOptionUuid('A'), false);
+  assert.equal(normalizeOptionKey(sampleUuid), '');
+  assert.equal(normalizeOptionKey('b'), 'B');
+});
+
+test('gradeShuffledResponses: grades shuffled option UUIDs accurately with negative marking & BPSC 5-option rules', () => {
+  const optA = '11111111-1111-4111-8111-111111111111';
+  const optB = '22222222-2222-4222-8222-222222222222';
+  const optC = '33333333-3333-4333-8333-333333333333';
+  const optD = '44444444-4444-4444-8444-444444444444';
+  const optE = '55555555-5555-4555-8555-555555555555';
+
+  // Shuffled order: C (correct) is at index 0 ('A' visually), E is at index 4
+  const questions = [
+    {
+      id: 'q1',
+      marks: 1,
+      options: [
+        { id: optC, option_key: 'C', is_correct: true },
+        { id: optA, option_key: 'A', is_correct: false },
+        { id: optD, option_key: 'D', is_correct: false },
+        { id: optB, option_key: 'B', is_correct: false },
+        { id: optE, option_key: 'E', is_correct: false }
+      ]
+    },
+    {
+      id: 'q2',
+      marks: 1,
+      options: [
+        { id: optB, option_key: 'B', is_correct: false },
+        { id: optA, option_key: 'A', is_correct: true },
+        { id: optC, option_key: 'C', is_correct: false },
+        { id: optD, option_key: 'D', is_correct: false },
+        { id: optE, option_key: 'E', is_correct: false }
+      ]
+    },
+    {
+      id: 'q3',
+      marks: 1,
+      options: [
+        { id: optA, option_key: 'A', is_correct: true },
+        { id: optB, option_key: 'B', is_correct: false },
+        { id: optC, option_key: 'C', is_correct: false },
+        { id: optD, option_key: 'D', is_correct: false },
+        { id: optE, option_key: 'E', is_correct: false }
+      ]
+    },
+    {
+      id: 'q4',
+      marks: 1,
+      options: [
+        { id: optA, option_key: 'A', is_correct: true },
+        { id: optB, option_key: 'B', is_correct: false },
+        { id: optC, option_key: 'C', is_correct: false },
+        { id: optD, option_key: 'D', is_correct: false },
+        { id: optE, option_key: 'E', is_correct: false }
+      ]
+    }
+  ];
+
+  const result = gradeShuffledResponses({
+    questions,
+    responses: [
+      { question_id: 'q1', selected_option_ids: [optC] }, // correct (+1)
+      { question_id: 'q2', selected_option_ids: [optB] }, // wrong (-0.25)
+      { question_id: 'q3', selected_option_ids: [optE] }, // Option E blank (0 penalty)
+      { question_id: 'q4', selected_option_ids: null }    // unattempted (-0.33 blank penalty)
+    ],
+    positiveMarks: 1,
+    negativeMarks: 0.25,
+    mandatoryOptionE: true,
+    blankPenalty: 0.33
+  });
+
+  assert.equal(result.correctCount, 1);
+  assert.equal(result.incorrectCount, 1);
+  assert.equal(result.blankCount, 2);
+  assert.equal(result.score, 0.42); // 1 - 0.25 - 0.33 = 0.42
+});
+
 
 

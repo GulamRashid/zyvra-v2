@@ -13,6 +13,7 @@ const initialTest = {
   title: '', instructions: '', pattern: TEST_PATTERNS[0].value, duration_minutes: 60,
   attempt_limit: 1, positive_marks: 1, negative_marks: 0.25,
   mandatory_option_e_penalty: 0.25, coin_reward_enabled: true,
+  shuffle_options: false,
   chapter_id: '', solution_mode: 'after_submit', status: 'draft'
 };
 
@@ -68,6 +69,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       negative_marks: Number(values.negative_marks),
       mandatory_option_e_penalty: values.pattern === 'bpsc-mandatory-e' ? Number(values.mandatory_option_e_penalty) : 0,
       coin_reward_enabled: Boolean(values.coin_reward_enabled),
+      shuffle_options: Boolean(values.shuffle_options),
       chapter_id: values.chapter_id,
       solution_mode: values.solution_mode || 'after_submit',
       status: String(values.status || 'draft').toLowerCase()
@@ -171,6 +173,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
     <div className="test-config-grid"><label className="field-label">Duration (minutes) *<input className="text-input" type="number" min="1" max="1440" step="1" value={values.duration_minutes} onChange={(event) => setField('duration_minutes', event.target.value)} required /></label><label className="field-label">Attempt limit *<input className="text-input" type="number" min="1" max="100" step="1" value={values.attempt_limit} onChange={(event) => setField('attempt_limit', event.target.value)} required /></label><label className="field-label">Positive marks *<input className="text-input" type="number" min="0.01" step="0.01" value={values.positive_marks} onChange={(event) => setField('positive_marks', event.target.value)} required /></label><label className="field-label">Negative marks *<input className="text-input" type="number" min="0" step="0.01" value={values.negative_marks} onChange={(event) => setField('negative_marks', event.target.value)} required /></label></div>
     <label className="field-label">Instructions<textarea className="text-input content-textarea" rows="3" value={values.instructions || ''} onChange={(event) => setField('instructions', event.target.value)} placeholder="Instructions shown before the student starts." /></label>
     <label className="content-switch"><input type="checkbox" checked={Boolean(values.coin_reward_enabled)} onChange={(event) => setField('coin_reward_enabled', event.target.checked)} /><span>Enable Zyvra Coins reward (qualification and first-attempt rules enforced by server)</span></label>
+    <label className="content-switch"><input type="checkbox" checked={Boolean(values.shuffle_options)} onChange={(event) => setField('shuffle_options', event.target.checked)} /><span>Shuffle options per attempt (anti-cheating — deterministic per-student order)</span></label>
     <label className="field-label">Answer & explanation display
       <select className="text-input" value={values.solution_mode || 'after_submit'} onChange={(event) => setField('solution_mode', event.target.value)}>
         <option value="after_submit">Exam Mode (परीक्षा मोड — सबमिट करने के बाद रिजल्ट व समाधान दिखेगा)</option>
@@ -236,7 +239,7 @@ export default function TestManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
     const [loadedTests, loadedQuestions, loadedTq] = await Promise.all([
       fetchAllSupabaseRows((start, end) =>
-        supabase.from('tests').select('id, chapter_id, title, slug, instructions, pattern, duration_minutes, attempt_limit, positive_marks, negative_marks, mandatory_option_e_penalty, coin_reward_enabled, solution_mode, is_free, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
+        supabase.from('tests').select('id, chapter_id, title, slug, instructions, pattern, duration_minutes, attempt_limit, positive_marks, negative_marks, mandatory_option_e_penalty, coin_reward_enabled, shuffle_options, solution_mode, is_free, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
       ),
       fetchAllSupabaseRows((start, end) =>
         supabase.from('questions').select('id, chapter_id, question_type, question_text, question_text_hi, options, correct_answer, explanation, explanation_hi, distractor_notes, subject, topic, difficulty, tags, usage_scope, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)

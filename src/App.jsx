@@ -4,6 +4,7 @@ import ProtectedRoute from './components/layouts/ProtectedRoute';
 import LoadingSkeleton from './components/common/LoadingSkeleton';
 import QuizErrorBoundary from './components/common/QuizErrorBoundary';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
+import WidgetErrorBoundary from './components/common/WidgetErrorBoundary';
 import { useAuth } from './context/AuthContext';
 import { lazyWithRetry } from './lib/lazyWithRetry';
 
@@ -67,7 +68,9 @@ function RootRoute() {
   return (
     <ProtectedRoute>
       <StudentLayout>
-        <Outlet />
+        <WidgetErrorBoundary>
+          <Outlet />
+        </WidgetErrorBoundary>
       </StudentLayout>
     </ProtectedRoute>
   );
@@ -191,17 +194,27 @@ function ScrollToTop() {
   return null;
 }
 
+function GlobalDeferredWidgets() {
+  const { pathname } = useLocation();
+  const isLiveQuiz = pathname.startsWith('/quiz/');
+  return (
+    <WidgetErrorBoundary silent>
+      <Suspense fallback={null}>
+        {!isLiveQuiz && <SupportChatWidget />}
+        <PwaUpdatePrompt />
+        <PwaInstallBanner />
+      </Suspense>
+    </WidgetErrorBoundary>
+  );
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
       <ScrollToTop />
       <RouteStatePreserver />
       <AppRoutes />
-      <Suspense fallback={null}>
-        <SupportChatWidget />
-        <PwaUpdatePrompt />
-        <PwaInstallBanner />
-      </Suspense>
+      <GlobalDeferredWidgets />
     </AppErrorBoundary>
   );
 }

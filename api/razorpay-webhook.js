@@ -1,5 +1,30 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getPaymentAdminClient, getRazorpayClient, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { getClientIp, isRateLimited } from './_rateLimit.js';
+
+const WEBHOOK_RATE_WINDOW_MS = 60_000;
+const WEBHOOK_MAX_HITS_PER_IP = 120;
+
+async function recordWebhookEventIfNew(supabaseAdmin, eventId, rawBody) {
+  const cleanId = typeof eventId === 'string' ? eventId.trim() : '';
+  if (!cleanId || !supabaseAdmin) return { duplicate: false };
+  let eventType = null;
+  try {
+    const parsed = JSON.parse(Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody));
+    eventType = typeof parsed?.event === 'string' ? parsed.event : null;
+  } catch { /* ignore JSON parse here; processWebhookEvent validates JSON */ }
+  try {
+    const { error } = await supabaseAdmin
+      .from('webhook_events')
+      .insert({ event_id: cleanId, event_type: eventType });
+    if (error?.code === '23505') {
+      return { duplicate: true };
+    }
+  } catch (err) {
+    console.warn('webhook_events insert warning:', err?.message);
+  }
+  return { duplicate: false };
+}
 
 // CRITICAL: Disable Vercel automatic body parsing to preserve raw stream buffer
 export const config = {
@@ -351,6 +376,21 @@ export default async function handler(req, res) {
 
     try {
       const supabaseAdmin = getPaymentAdminClient();
+      const clientIp = getClientIp(req);
+      if (await isRateLimited({ scope: 'razorpay_webhook', key: `ip:${clientIp}`, windowMs: WEBHOOK_RATE_WINDOW_MS, maxHits: WEBHOOK_MAX_HITS_PER_IP, adminClient: supabaseAdmin })) {
+        return new Response(JSON.stringify({ error: 'Too many webhook requests.' }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      const eventId = req.headers?.get ? req.headers.get('x-razorpay-event-id') : req.headers?.['x-razorpay-event-id'];
+      const { duplicate } = await recordWebhookEventIfNew(supabaseAdmin, eventId, rawBody);
+      if (duplicate) {
+        return new Response(JSON.stringify({ received: true, duplicate: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
       let razorpayClient = null;
       try { razorpayClient = getRazorpayClient(); } catch { /* optional fallback client */ }
       const result = await processWebhookEvent({ rawBody, signature, secret, supabaseAdmin, razorpayClient });
@@ -393,6 +433,15 @@ export default async function handler(req, res) {
 
   try {
     const supabaseAdmin = getPaymentAdminClient();
+    const clientIp = getClientIp(req);
+    if (await isRateLimited({ scope: 'razorpay_webhook', key: `ip:${clientIp}`, windowMs: WEBHOOK_RATE_WINDOW_MS, maxHits: WEBHOOK_MAX_HITS_PER_IP, adminClient: supabaseAdmin })) {
+      return sendJson(res, 429, { error: 'Too many webhook requests.' });
+    }
+    const eventId = req.headers?.['x-razorpay-event-id'] || (req.headers?.get ? req.headers.get('x-razorpay-event-id') : null);
+    const { duplicate } = await recordWebhookEventIfNew(supabaseAdmin, eventId, rawBody);
+    if (duplicate) {
+      return sendJson(res, 200, { received: true, duplicate: true });
+    }
     let razorpayClient = null;
     try { razorpayClient = getRazorpayClient(); } catch { /* optional fallback client */ }
     const result = await processWebhookEvent({ rawBody, signature, secret, supabaseAdmin, razorpayClient });

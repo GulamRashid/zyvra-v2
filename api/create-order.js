@@ -169,7 +169,7 @@ export default async function handler(req, res) {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const { data: existingOrders, error: ordersError } = await supabaseAdminClient
       .from('payment_orders')
-      .select('id, user_id, amount_paise, coins_redeemed, coins_used, razorpay_order_id, gateway_order_id, status, created_at')
+      .select('id, user_id, amount_paise, coins_redeemed, razorpay_order_id, gateway_order_id, status, created_at')
       .eq('user_id', user.id)
       .eq('item_type', itemType)
       .eq('item_id', itemId)
@@ -251,7 +251,7 @@ export default async function handler(req, res) {
 
           // Payment attempt is in progress and not captured yet.
           // Retain coin reservation! Do NOT cancel or supersede without confirmation.
-          const coinsMatch = Number(activeOrder.coins_redeemed ?? activeOrder.coins_used ?? 0) === coinsToRedeem;
+          const coinsMatch = Number(activeOrder.coins_redeemed ?? 0) === coinsToRedeem;
           const amountMatch = Number(activeOrder.amount_paise) === expectedPaise;
           if (coinsMatch && amountMatch) {
             return respond(200, {
@@ -272,7 +272,7 @@ export default async function handler(req, res) {
         }
 
         // Case 3: Order is created (zero payment attempts made).
-        const coinsMatch = Number(activeOrder.coins_redeemed ?? activeOrder.coins_used ?? 0) === coinsToRedeem;
+        const coinsMatch = Number(activeOrder.coins_redeemed ?? 0) === coinsToRedeem;
         const amountMatch = Number(activeOrder.amount_paise) === expectedPaise;
         const isFresh = activeOrder.created_at >= thirtyMinutesAgo;
 
@@ -306,12 +306,13 @@ export default async function handler(req, res) {
     let razorpayOrderId = null;
     let amountPaise = null;
 
-    // Authoritative commerce RPC creates the internal order and enforces pricing rules
+    // Authoritative commerce RPC creates the internal order and enforces pricing, coin, & coupon rules atomically
     try {
       const { data, error } = await supabase.rpc('create_checkout_order', {
         p_item_type: itemType,
         p_item_id: itemId,
-        p_coins_to_redeem: coinsToRedeem
+        p_coins_to_redeem: coinsToRedeem,
+        p_coupon_code: couponCode || null
       });
       if (error) throw error;
       let responseData = Array.isArray(data) ? data[0] : data;
@@ -326,63 +327,6 @@ export default async function handler(req, res) {
       internalOrderId = order?.id || order?.payment_order_id || order?.order_id;
       razorpayOrderId = order?.razorpay_order_id;
       amountPaise = Number(order?.amount_paise || Math.round(Number(order?.amount) * 100));
-
-      // Authoritative Coupon Validation and Deduction
-      if (couponCode && internalOrderId) {
-        try {
-          const { data: couponRow } = await supabaseAdminClient
-            .from('platform_settings')
-            .select('setting_value, value')
-            .or('setting_key.eq.coupon_codes,key.eq.coupon_codes')
-            .maybeSingle();
-          let rawCoupons = couponRow?.setting_value ?? couponRow?.value ?? [];
-          if (typeof rawCoupons === 'string') {
-            try { rawCoupons = JSON.parse(rawCoupons); } catch { rawCoupons = []; }
-          }
-          let validCoupon = null;
-          if (Array.isArray(rawCoupons)) {
-            validCoupon = rawCoupons.find((c) => String(c.code).trim().toUpperCase() === couponCode && c.active !== false) || null;
-          }
-          if (validCoupon) {
-            if (validCoupon.scope && validCoupon.scope !== 'global') {
-              if (validCoupon.scope === 'folder' && validCoupon.target_folder_id && validCoupon.target_folder_id !== itemId) {
-                validCoupon = null;
-              } else if (validCoupon.scope === 'exam' && validCoupon.target_exam_id && validCoupon.target_exam_id !== itemId) {
-                validCoupon = null;
-              }
-            }
-          }
-          if (validCoupon) {
-            const baseAmount = Number(order?.base_amount ?? order?.base_price ?? (amountPaise / 100));
-            let couponDiscount = 0;
-            if (validCoupon.discount_type === 'percent' || validCoupon.discount_type === 'percentage') {
-              const pct = Math.max(0, Math.min(100, Number(validCoupon.discount_value) || 0));
-              couponDiscount = Math.round((baseAmount * pct) / 100);
-            } else {
-              couponDiscount = Math.min(baseAmount, Math.max(0, Number(validCoupon.discount_value) || 0));
-            }
-            const couponDiscountPaise = Math.round(couponDiscount * 100);
-            if (couponDiscountPaise > 0) {
-              const adjustedPaise = Math.max(100, amountPaise - couponDiscountPaise);
-              const adjustedRupees = adjustedPaise / 100;
-              await supabaseAdminClient
-                .from('payment_orders')
-                .update({
-                  coupon_code: validCoupon.code,
-                  coupon_discount: couponDiscountPaise / 100,
-                  discount_amount: Number(order?.discount_amount || 0) + (couponDiscountPaise / 100),
-                  final_amount: adjustedRupees,
-                  amount: adjustedRupees,
-                  amount_paise: adjustedPaise
-                })
-                .eq('id', internalOrderId);
-              amountPaise = adjustedPaise;
-            }
-          }
-        } catch (couponErr) {
-          console.warn('Coupon processing warning:', couponErr?.message);
-        }
-      }
     } catch (rpcError) {
       console.error('create_checkout_order RPC failed:', rpcError);
       throw new Error('The payment order service is unavailable. Please try again.');

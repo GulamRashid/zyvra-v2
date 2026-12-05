@@ -214,35 +214,53 @@ export default function QuestionPracticeModal({
 
   useEffect(() => {
     if (!currentQ || !supabase) return;
+    const isRevealed = Boolean(showExplanationMap[currentQId] || selectedOptions[currentQId]);
+    if (!isRevealed) return;
     const targetId = currentQ.question_id || currentQ.id;
     if (!targetId || currentQ.correct_answer || extraAnswerMap[currentQId]) return;
 
-    supabase
-      .from('questions')
-      .select('id, correct_answer, explanation, explanation_hi, distractor_notes, distractor_notes_hi, ncert_ref')
-      .eq('id', targetId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          const ans = normalizeCorrectAnswer(
-            data.correct_answer,
-            currentQ.options
-          );
-          if (ans) {
-            setExtraAnswerMap((prev) => ({ ...prev, [currentQId]: ans }));
-            currentQ.correct_answer = ans;
-            currentQ.correct_option = ans;
-            if (data.explanation && !currentQ.explanation) currentQ.explanation = data.explanation;
-            if (data.explanation_hi && !currentQ.explanation_hi) currentQ.explanation_hi = data.explanation_hi;
-            if (data.ncert_ref && !currentQ.ncert_ref) currentQ.ncert_ref = data.ncert_ref;
-            if (data.distractor_notes && (!currentQ.distractor_notes || !Object.keys(currentQ.distractor_notes).length)) {
-              currentQ.distractor_notes = normalizeDistractorNotes(data.distractor_notes);
-            }
+    let cancelled = false;
+    (async () => {
+      let data = null;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (accessToken) {
+        try {
+          const resp = await fetch('/api/practice-questions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({ action: 'solution', questionId: targetId })
+          });
+          if (resp.ok) {
+            data = await resp.json();
+          } else if (resp.status === 404) {
+            const rpcRes = await supabase.rpc('get_practice_question_solution', { p_question_id: targetId });
+            data = rpcRes.data;
           }
+        } catch {
+          const rpcRes = await supabase.rpc('get_practice_question_solution', { p_question_id: targetId });
+          data = rpcRes.data;
         }
-      })
-      .catch((err) => console.warn('[QuestionPracticeModal] Answer fallback error:', err));
-  }, [currentQId, currentQ, extraAnswerMap]);
+      }
+      if (cancelled || !data?.allowed) return;
+      const ans = normalizeCorrectAnswer(data.correct_answer, currentQ.options);
+      if (ans) {
+        setExtraAnswerMap((prev) => ({ ...prev, [currentQId]: ans }));
+        currentQ.correct_answer = ans;
+        currentQ.correct_option = ans;
+        if (data.explanation && !currentQ.explanation) currentQ.explanation = data.explanation;
+        if (data.explanation_hi && !currentQ.explanation_hi) currentQ.explanation_hi = data.explanation_hi;
+        if (data.distractor_notes && (!currentQ.distractor_notes || !Object.keys(currentQ.distractor_notes).length)) {
+          currentQ.distractor_notes = normalizeDistractorNotes(data.distractor_notes);
+        }
+      }
+    })().catch((err) => console.warn('[QuestionPracticeModal] Solution fetch error:', err));
+
+    return () => { cancelled = true; };
+  }, [currentQId, currentQ, extraAnswerMap, showExplanationMap, selectedOptions]);
 
   // Close on Escape & Arrow keys for navigation
   useEffect(() => {

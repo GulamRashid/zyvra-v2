@@ -18,6 +18,7 @@ import useModalBack from '../../hooks/useModalBack';
 
 const DailyStreakModal = lazyWithRetry(() => import('../student/DailyStreakModal'));
 import useSwipeGesture from '../../hooks/useSwipeGesture';
+import { recoverOfflineSubmittedBackups } from '../../lib/examResilience';
 
 const sections = [
   { to: '/', label: 'Home', key: 'home', Icon: Home },
@@ -35,6 +36,7 @@ export default function StudentLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [recoveredAttemptToast, setRecoveredAttemptToast] = useState(false);
   const { user, profile, profileError, coinBalance, walletLoaded, isAdmin, guest, signOut, supabase } = useAuth();
   const { streakData, currentStreak: streak, loading: statsLoading } = useStudentStats();
   const { t, language, theme } = useThemeLanguage();
@@ -44,6 +46,39 @@ export default function StudentLayout() {
   const assessmentActive = /^\/(?:quiz|test|exams?)(?:\/|$)/i.test(location.pathname);
   const visibleSections = sections.filter(({ key }) => !(assessmentActive && key === 'toolbox'));
   const name = profile?.full_name || profile?.name || 'Learner';
+
+  // Global Offline Auto-Submit Recovery: flush any zyvra_submitted_backup_* payloads on online reconnect
+  useEffect(() => {
+    if (!supabase || !user?.id) return undefined;
+    let active = true;
+    let toastTimer = null;
+
+    const runRecovery = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const recovered = await recoverOfflineSubmittedBackups({
+        supabase,
+        onRecovered: () => {
+          if (!active) return;
+          setRecoveredAttemptToast(true);
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            if (active) setRecoveredAttemptToast(false);
+          }, 5000);
+        }
+      });
+      if (recovered.length > 0 && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+        window.dispatchEvent(new window.CustomEvent('zyvra:test-submitted'));
+      }
+    };
+
+    void runRecovery();
+    window.addEventListener('online', runRecovery);
+    return () => {
+      active = false;
+      window.removeEventListener('online', runRecovery);
+      if (toastTimer) clearTimeout(toastTimer);
+    };
+  }, [supabase, user?.id]);
 
   // Real unread notification count for header bell dot
   useEffect(() => {
@@ -374,6 +409,22 @@ export default function StudentLayout() {
             streakData={streakData}
           />
         </Suspense>
+      )}
+
+      {/* Offline Auto-Submit Recovery Toast */}
+      {recoveredAttemptToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 inset-x-0 mx-auto w-fit max-w-[90vw] z-50 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-xl flex items-center gap-2 pointer-events-none"
+        >
+          <Zap size={14} className="shrink-0" />
+          <span>
+            {language === 'hi'
+              ? 'ऑफ़लाइन टेस्ट स्वतः सबमिट और सिंक हो गया!'
+              : 'Pending offline test was automatically submitted & synced!'}
+          </span>
+        </div>
       )}
 
       {/* Android Double-Back Exit Toast */}

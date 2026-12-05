@@ -81,7 +81,7 @@ export default function FolderView() {
     let isCancelled = false;
     supabase
       .from('tests')
-      .select('id, title, duration_minutes, duration_mins, total_marks, is_free, solution_mode, status, pattern_type')
+      .select('id, title, duration_minutes, total_marks, is_free, solution_mode, status, pattern')
       .eq('folder_id', folder.id)
         .is('chapter_id', null)
         .eq('status', 'published')
@@ -410,7 +410,7 @@ export default function FolderView() {
                             {test.title}
                           </strong>
                           <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate mt-0.5">
-                            {test.duration_minutes || test.duration_mins || 60} {language === 'hi' ? 'मिनट' : 'mins'} • {test.total_marks ? `${test.total_marks} अंक` : 'Timed Exam'}
+                            {test.duration_minutes || 60} {language === 'hi' ? 'मिनट' : 'mins'} • {test.total_marks ? `${test.total_marks} अंक` : 'Timed Exam'}
                           </span>
                         </div>
                       </div>

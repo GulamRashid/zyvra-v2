@@ -47,6 +47,7 @@ import {
   getQuestionText,
   hasDevanagari,
   hasLatin,
+  isOptionUuid,
   normalizeCorrectAnswer,
   normalizeOptionKey,
   normalizeQuizTheme,
@@ -55,7 +56,17 @@ import {
   sanitizeLiveQuestion,
   unwrapRpcPayload
 } from '../../lib/tests';
+import {
+  clearPendingAnswers,
+  createAttemptTabLease,
+  enqueuePendingAnswer,
+  flushPendingAnswers,
+  mergePendingAnswersIntoResponses,
+  readPendingAnswers
+} from '../../lib/examResilience';
 import { translateText } from '../../lib/translator';
+import QuizHeader from '../../components/quiz/QuizHeader';
+import QuestionPalette from '../../components/quiz/QuestionPalette';
 import { recordStudyActivity } from '../../lib/streak';
 import {
   filterMistakeQuestions,
@@ -508,77 +519,6 @@ function SubmitConfirmationModal({
   );
 }
 
-const LiveQuizCountdownTimer = memo(function LiveQuizCountdownTimer({
-  deadline,
-  fallbackRemaining,
-  testPhase,
-  submitting,
-  pausing,
-  timeExpired,
-  onTickRemaining,
-  onWarning5Min,
-  onWarning1Min,
-  onTimeExpired
-}) {
-  const [displayRemaining, setDisplayRemaining] = useState(() =>
-    testPhase === 'active' && deadline ? getRemainingSeconds(deadline) : fallbackRemaining
-  );
-
-  useEffect(() => {
-    if (testPhase !== 'active' || !deadline || submitting || pausing || timeExpired) {
-      setDisplayRemaining(fallbackRemaining);
-      return undefined;
-    }
-
-    const checkTimer = () => {
-      const next = getRemainingSeconds(deadline);
-      setDisplayRemaining(next);
-      onTickRemaining?.(next);
-
-      if (next <= 300 && next > 280) {
-        onWarning5Min?.();
-      }
-      if (next <= 60 && next > 45) {
-        onWarning1Min?.();
-      }
-      if (next === 0) {
-        onTimeExpired?.();
-      }
-    };
-
-    checkTimer();
-    const interval = window.setInterval(checkTimer, 1000);
-
-    const handleVisibilitySync = () => {
-      if (document.visibilityState === 'visible') {
-        checkTimer();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilitySync);
-
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilitySync);
-    };
-  }, [testPhase, deadline, fallbackRemaining, submitting, pausing, timeExpired, onTickRemaining, onWarning5Min, onWarning1Min, onTimeExpired]);
-
-  return (
-    <div
-      className={`quiz-timer-pill px-3.5 sm:px-4 py-1.5 rounded-xl text-base sm:text-lg font-black tracking-tight tabular-nums shadow-xs transition-colors ${
-        displayRemaining < 60
-          ? 'timer-danger bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500 ring-1 ring-rose-500/35'
-          : displayRemaining <= 300
-          ? 'timer-warning bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500'
-          : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700'
-      }`}
-      aria-live="polite"
-    >
-      <Clock3 size={16} className="timer-icon shrink-0" />
-      <span className="timer-digits">{formatRemainingTime(displayRemaining)}</span>
-    </div>
-  );
-});
-
 export default function LiveQuiz() {
   const { testId } = useParams();
   const { user, supabase, refreshAccount } = useAuth();
@@ -629,6 +569,8 @@ export default function LiveQuiz() {
   const [paletteFilter, setPaletteFilter] = useState('all'); // 'all' | 'answered' | 'unanswered' | 'marked'
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [showOnlineToast, setShowOnlineToast] = useState(false);
+  const [staleTabLocked, setStaleTabLocked] = useState(false);
+  const staleTabLockedRef = useRef(false);
   const saveProgressSnapshotRef = useRef();
   const latestSnapshotRef = useRef(null);
   const submitRef = useRef();
@@ -701,6 +643,11 @@ export default function LiveQuiz() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
+      if (staleTabLockedRef.current) return;
+      const activeAttemptId = stateRef.current.attemptId;
+      if (activeAttemptId && supabase) {
+        void flushPendingAnswers({ attemptId: activeAttemptId, supabase });
+      }
       if (typeof saveProgressSnapshotRef.current === 'function') {
         const syncStatus = stateRef.current.testPhase === 'active' ? 'in_progress' : 'paused';
         Promise.resolve(saveProgressSnapshotRef.current({ status: syncStatus }, 'immediate'))
@@ -733,6 +680,32 @@ export default function LiveQuiz() {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       if (onlineToastTimerRef.current) clearTimeout(onlineToastTimerRef.current);
     };
+  }, [supabase]);
+
+  // Single-Tab Session Lease: lock stale duplicate tabs for the same attemptId
+  useEffect(() => {
+    if (!attemptId) return undefined;
+    staleTabLockedRef.current = false;
+    setStaleTabLocked(false);
+    const releaseLease = createAttemptTabLease({
+      attemptId,
+      onLeaseLost: () => {
+        staleTabLockedRef.current = true;
+        setStaleTabLocked(true);
+        if (cloudSyncTimeoutRef.current) {
+          clearTimeout(cloudSyncTimeoutRef.current);
+          cloudSyncTimeoutRef.current = null;
+        }
+      }
+    });
+    return () => {
+      releaseLease();
+    };
+  }, [attemptId]);
+
+  const handleSyncTimerDeadline = useCallback((adjustedSecs, nextDeadline) => {
+    setRemaining(adjustedSecs);
+    setDeadline(nextDeadline);
   }, []);
 
   const toggleFullscreen = () => {
@@ -940,6 +913,7 @@ export default function LiveQuiz() {
 
   // Dual Persistence: Instant LocalStorage Snapshot + Debounced Supabase Cloud Upsert
   const saveProgressSnapshot = useCallback((overrides = {}, syncCloud = true, syncOptions = {}) => {
+    if (staleTabLockedRef.current) return { synced: false, staleTab: true };
     const cur = stateRef.current;
     const uid = cur.userId;
     const tId = cur.testId;
@@ -2043,6 +2017,7 @@ export default function LiveQuiz() {
       clearTimeout(cloudSyncTimeoutRef.current);
     }
 
+    if (staleTabLockedRef.current) return;
     const curResponses = stateRef.current.responses || responses;
     const allowedMistakeIds = Array.isArray(mistakeTimerMetadataRef.current?.mistake_timer_question_ids)
       && mistakeTimerMetadataRef.current.mistake_timer_question_ids.length > 0
@@ -2051,12 +2026,21 @@ export default function LiveQuiz() {
     const submittableQuestions = allowedMistakeIds
       ? questions.filter((q) => allowedMistakeIds.has(String(q.id || q.question_id)))
       : questions;
-    const p_responses = submittableQuestions.map((q) => ({
-      question_id: q.id,
-      selected_option: lockedAnswersRef.current.get(q.id) || curResponses[q.id]?.selected_option || null,
-      marked_for_review: Boolean(curResponses[q.id]?.marked_for_review),
-      time_spent_seconds: timeSpentRef.current[q.id] || 0
-    }));
+    if (attemptId && supabase && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      await flushPendingAnswers({ attemptId, supabase }).catch(() => {});
+    }
+    const baseResponses = submittableQuestions.map((q) => {
+      const resp = curResponses[q.id];
+      const optId = isOptionUuid(resp?.selected_option_id) ? resp.selected_option_id : null;
+      return {
+        question_id: q.id,
+        selected_option: optId ? null : (lockedAnswersRef.current.get(q.id) || resp?.selected_option || null),
+        selected_option_ids: optId ? [optId] : null,
+        marked_for_review: Boolean(resp?.marked_for_review),
+        time_spent_seconds: timeSpentRef.current[q.id] || 0
+      };
+    });
+    const p_responses = mergePendingAnswersIntoResponses(baseResponses, readPendingAnswers(attemptId));
 
     // Synchronously back up submission payload in localStorage
     try {
@@ -2134,6 +2118,7 @@ export default function LiveQuiz() {
       }
       sessionStorage.removeItem(`zyvra-responses-${attemptId}`);
       localStorage.removeItem(`zyvra-active-state-${attemptId}`);
+      clearPendingAnswers(attemptId);
 
       if (refreshAccount) {
         void refreshAccount();
@@ -2310,24 +2295,25 @@ export default function LiveQuiz() {
     [questions, responses, selectedSubjectFilter]
   );
 
-  const answer = useCallback(async (option) => {
-    if (!question?.id || !option || submitting || pausing) return;
+  const answer = useCallback(async (option, optionUuid = null) => {
+    if (!question?.id || submitting || pausing) return;
     const qId = question.id;
     const targetQId = question.question_id || question.id;
+    const resolvedUuid = isOptionUuid(optionUuid) ? optionUuid : null;
     const normalizedOpt = normalizeOptionKey(option);
-    if (!normalizedOpt) return;
+    if (!normalizedOpt && !resolvedUuid) return;
 
     const isImmediate = test?.solution_mode === 'immediate';
 
     // 1. PRACTICE MODE GUARD: Strict permanent lock on first selection
     if (isImmediate) {
-      if (lockedAnswersRef.current.has(qId) || responses[qId]?.selected_option) {
+      if (lockedAnswersRef.current.has(qId) || responses[qId]?.selected_option || responses[qId]?.selected_option_id) {
         return;
       }
-      lockedAnswersRef.current.set(qId, normalizedOpt);
+      lockedAnswersRef.current.set(qId, normalizedOpt || resolvedUuid);
     } else {
       // 2. TEST / EXAM MODE: Update selection freely
-      lockedAnswersRef.current.set(qId, normalizedOpt);
+      lockedAnswersRef.current.set(qId, normalizedOpt || resolvedUuid);
     }
 
     // 3. UPDATE RESPONSES & SNAPSHOT
@@ -2336,11 +2322,21 @@ export default function LiveQuiz() {
       [qId]: {
         ...responses[qId],
         selected_option: normalizedOpt,
+        selected_option_id: resolvedUuid,
         locked_at: new Date().toISOString()
       }
     };
     stateRef.current.responses = nextResponses;
     setResponses(nextResponses);
+    if (attemptId) {
+      enqueuePendingAnswer(attemptId, {
+        question_id: question.id,
+        target_question_id: question.question_id || question.id,
+        selected_option: nextResponses[question.id]?.selected_option || null,
+        selected_option_id: nextResponses[question.id]?.selected_option_id || null,
+        marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
+      });
+    }
     saveProgressSnapshot({ responses: nextResponses }, true);
 
     // 4. PRACTICE MODE: Fetch Authoritative Evaluation Securely
@@ -2363,7 +2359,8 @@ export default function LiveQuiz() {
           const { data: rpcAnswerData, error: rpcAnswerErr } = await supabase.rpc('submit_question_answer', {
             p_attempt_id: attemptId,
             p_question_id: targetQId,
-            p_selected_option: normalizedOpt
+            p_selected_option: resolvedUuid ? null : normalizedOpt,
+            p_selected_option_ids: resolvedUuid ? [resolvedUuid] : null
           });
           if (!rpcAnswerErr && rpcAnswerData?.allowed) {
             res = rpcAnswerData;
@@ -2374,7 +2371,8 @@ export default function LiveQuiz() {
           const { data: rpcData, error: rpcError } = await supabase.rpc('get_single_question_feedback', {
             p_test_id: testId,
             p_question_id: targetQId,
-            p_selected_option: normalizedOpt
+            p_selected_option: resolvedUuid ? null : normalizedOpt,
+            p_selected_option_id: resolvedUuid
           });
           if (!rpcError && rpcData?.allowed) {
             res = rpcData;
@@ -2385,6 +2383,9 @@ export default function LiveQuiz() {
 
         if (res?.allowed) {
           const ans = normalizeCorrectAnswer(res.correct_answer, question.options);
+          if (res.correct_option_id) {
+            question.correct_option_id = res.correct_option_id;
+          }
           if (ans) {
             question.correct_answer = ans;
             question.correct_option = ans;
@@ -2411,14 +2412,31 @@ export default function LiveQuiz() {
         });
       }
     } else if (attemptId && supabase) {
-      // Test Mode (or immediate with known answer): record updated answer to backend in background
-      supabase
-        .rpc('submit_question_answer', {
-          p_attempt_id: attemptId,
-          p_question_id: targetQId,
-          p_selected_option: normalizedOpt
-        })
-        .catch((err) => console.warn('[LiveQuiz:answer] Background answer sync error:', err));
+      // Test Mode (or immediate with known answer): record updated answer to backend or offline queue
+      const pendingPayload = {
+        question_id: qId,
+        target_question_id: targetQId,
+        selected_option: normalizedOpt,
+        selected_option_id: resolvedUuid,
+        marked_for_review: Boolean(nextResponses[qId]?.marked_for_review)
+      };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        enqueuePendingAnswer(attemptId, pendingPayload);
+      } else {
+        supabase
+          .rpc('submit_question_answer', {
+            p_attempt_id: attemptId,
+            p_question_id: targetQId,
+            p_selected_option: resolvedUuid ? null : normalizedOpt,
+            p_selected_option_ids: resolvedUuid ? [resolvedUuid] : null
+          })
+          .then(({ error: bgErr }) => {
+            if (bgErr) enqueuePendingAnswer(attemptId, pendingPayload);
+          })
+          .catch(() => {
+            enqueuePendingAnswer(attemptId, pendingPayload);
+          });
+      }
     }
   }, [question, submitting, pausing, test?.solution_mode, responses, saveProgressSnapshot, supabase, attemptId, testId]);
 
@@ -2436,21 +2454,48 @@ export default function LiveQuiz() {
       ...responses,
       [qId]: {
         ...responses[qId],
-        selected_option: null
+        selected_option: null,
+        selected_option_id: null
       }
     };
     stateRef.current.responses = nextResponses;
     setResponses(nextResponses);
+    if (attemptId) {
+      enqueuePendingAnswer(attemptId, {
+        question_id: question.id,
+        target_question_id: question.question_id || question.id,
+        selected_option: nextResponses[question.id]?.selected_option || null,
+        selected_option_id: nextResponses[question.id]?.selected_option_id || null,
+        marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
+      });
+    }
     saveProgressSnapshot({ responses: nextResponses }, true);
 
     if (attemptId && supabase) {
-      supabase
-        .rpc('submit_question_answer', {
-          p_attempt_id: attemptId,
-          p_question_id: targetQId,
-          p_selected_option: null
-        })
-        .catch((err) => console.warn('[LiveQuiz:clearResponse] Background clear sync error:', err));
+      const clearPayload = {
+        question_id: qId,
+        target_question_id: targetQId,
+        selected_option: null,
+        selected_option_id: null,
+        marked_for_review: Boolean(nextResponses[qId]?.marked_for_review)
+      };
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        enqueuePendingAnswer(attemptId, clearPayload);
+      } else {
+        supabase
+          .rpc('submit_question_answer', {
+            p_attempt_id: attemptId,
+            p_question_id: targetQId,
+            p_selected_option: null,
+            p_selected_option_ids: null
+          })
+          .then(({ error: clrErr }) => {
+            if (clrErr) enqueuePendingAnswer(attemptId, clearPayload);
+          })
+          .catch(() => {
+            enqueuePendingAnswer(attemptId, clearPayload);
+          });
+      }
     }
   }, [question, submitting, pausing, test?.solution_mode, responses, saveProgressSnapshot, attemptId, supabase]);
 
@@ -2532,6 +2577,15 @@ export default function LiveQuiz() {
       }
     };
     setResponses(nextResponses);
+    if (attemptId) {
+      enqueuePendingAnswer(attemptId, {
+        question_id: question.id,
+        target_question_id: question.question_id || question.id,
+        selected_option: nextResponses[question.id]?.selected_option || null,
+        selected_option_id: nextResponses[question.id]?.selected_option_id || null,
+        marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
+      });
+    }
     saveProgressSnapshot({ responses: nextResponses }, true);
     try {
       const stored = JSON.parse(localStorage.getItem('zyvra_saved_question_bookmarks') || '[]');
@@ -2745,6 +2799,28 @@ export default function LiveQuiz() {
     window.addEventListener('keydown', handleModalEscape);
     return () => window.removeEventListener('keydown', handleModalEscape);
   }, [confirmSubmit, showPauseModal, showInstructionsModal, pausing, submitting]);
+
+  // Stale Duplicate Tab Guard
+  if (staleTabLocked) {
+    return (
+      <main className="quiz-error-page" role="alertdialog" aria-modal="true" aria-labelledby="stale-tab-title">
+        <div className="quiz-error-card">
+          <div className="locked-icon"><LockKeyhole size={23} /></div>
+          <h1 id="stale-tab-title">
+            {language === 'hi' ? 'यह टेस्ट दूसरे टैब में सक्रिय है' : 'This test session is active in another tab'}
+          </h1>
+          <p>
+            {language === 'hi'
+              ? 'डेटा ओवरराइट से बचने के लिए इस पुराने टैब को रोक दिया गया है। कृपया नए टैब में परीक्षा जारी रखें।'
+              : 'To prevent progress overwrites, syncing in this older tab has been paused. Continue your exam in the active tab.'}
+          </p>
+          <Link className="button button-outline min-h-[44px]" to={returnTo || '/tests'} replace>
+            <ArrowLeft size={15} /> {language === 'hi' ? 'टेस्ट सूची पर जाएं' : 'Back to tests'}
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   // Loading Screen
   if (loading) {
@@ -3194,251 +3270,48 @@ export default function LiveQuiz() {
         />
       )}
 
-      {/* CBT 2-Row Header */}
-      <header ref={overflowMenuRef} className="quiz-header cbt-two-row-header">
-        {challengerInfo && (
-          <div className="bg-amber-500/10 border-b border-amber-500/20 px-3 py-1.5 text-center text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center justify-center gap-1.5 shrink-0">
-            <Swords size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>1v1 मुकाबला:</span>
-            <span><strong>{challengerInfo.cName}</strong> ने आपको चुनौती दी है ({challengerInfo.cScore}/{challengerInfo.cTotal} अंक)!</span>
-          </div>
-        )}
-        {isMistakesMode && (
-          <div className="bg-rose-500/10 border-b border-rose-500/20 px-3 py-1.5 text-center text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1.5 shrink-0">
-            <Target size={14} className="shrink-0 text-rose-600 dark:text-rose-400" />
-            <span>गलती सुधार अभ्यास (Mistake Retest):</span>
-            <span>केवल आपके द्वारा पहले गलत किए गए प्रश्नों का अभ्यास</span>
-          </div>
-        )}
-        {/* ROW 1: Compact Brand + Truncated Title on Left | Compact Action Buttons on Right */}
-        <div className="quiz-header-top-row">
-          <div className="quiz-header-brand-wrap">
-            <Link to={returnTo || "/tests"} className="quiz-brand-compact" title="Exit to tests">
-              <img src="/logo-192.png" alt="Zyvra" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shadow-xs flex-shrink-0" />
-            </Link>
-            <div className="quiz-title-truncated">
-              <strong title={test?.title}>{test?.title || 'Test Mode'}</strong>
-            </div>
-          </div>
-
-          <div className="quiz-header-actions-compact">
-            {/* Font Size Adjuster for Mobile Accessibility */}
-            <div className="hidden sm:flex items-center rounded-lg border dark:border-slate-700/60 border-slate-200 bg-slate-50 dark:bg-slate-800/80 p-0.5 text-[11px] font-extrabold" title="Adjust text size">
-              <button
-                type="button"
-                onClick={() => setFontSizeLevel('sm')}
-                className={`px-1.5 py-0.5 rounded ${fontSizeLevel === 'sm' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-slate-200'}`}
-                aria-label="Small text"
-              >
-                A-
-              </button>
-              <button
-                type="button"
-                onClick={() => setFontSizeLevel('md')}
-                className={`px-1.5 py-0.5 rounded ${fontSizeLevel === 'md' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-slate-200'}`}
-                aria-label="Normal text"
-              >
-                A
-              </button>
-              <button
-                type="button"
-                onClick={() => setFontSizeLevel('lg')}
-                className={`px-1.5 py-0.5 rounded ${fontSizeLevel === 'lg' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-slate-200'}`}
-                aria-label="Large text"
-              >
-                A+
-              </button>
-            </div>
-
-            {/* Fullscreen Toggle */}
-            <button
-              type="button"
-              className="icon-button hidden sm:inline-flex"
-              onClick={toggleFullscreen}
-              title={isFullscreen ? "Exit Fullscreen" : "Distraction-free Fullscreen"}
-              aria-label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-            >
-              {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            </button>
-
-            {/* Info Button: View Instructions */}
-            <button
-              type="button"
-              className="icon-button quiz-info-button"
-              onClick={() => setShowInstructionsModal(true)}
-              title="View Exam Instructions"
-              aria-label="View exam instructions"
-            >
-              <Info size={16} />
-            </button>
-
-            {/* Pause / Exit Button */}
-            <button
-              type="button"
-              className="icon-button quiz-pause-icon-button"
-              onClick={() => setShowPauseModal(true)}
-              title="Pause and resume later"
-              aria-label="Pause test"
-            >
-              <Pause size={15} />
-            </button>
-
-            {/* Language Switcher */}
-            <div className="native-language-toggle compact-lang-toggle" role="group" aria-label="Test language">
-              <button
-                type="button"
-                className={language === 'en' ? 'active' : ''}
-                aria-pressed={language === 'en'}
-                onClick={() => changeLanguage('en')}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                className={language === 'hi' ? 'active' : ''}
-                aria-pressed={language === 'hi'}
-                onClick={() => changeLanguage('hi')}
-              >
-                HI
-              </button>
-            </div>
-
-            {/* Reading Theme Toggle (Light / Sepia / Dark) */}
-            <button
-              type="button"
-              className="px-2.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 text-[11px] font-bold min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-              onClick={cycleQuizTheme}
-              title={`Reading theme: ${quizTheme} (tap to switch)`}
-              aria-label={`Switch reading theme (current: ${quizTheme})`}
-            >
-              {quizTheme === 'sepia' ? 'Sepia' : quizTheme === 'dark' ? 'Dark' : 'Light'}
-            </button>
-            <button
-              type="button"
-              className={`hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 rounded-xl border text-[11px] font-bold min-h-[44px] ${focusWidth ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'}`}
-              onClick={() => setFocusWidth((w) => !w)}
-              title="Toggle narrow focus reading width"
-              aria-pressed={focusWidth}
-            >
-              Focus
-            </button>
-
-            {/* Palette Toggle (Mobile) */}
-            <button
-              type="button"
-              className="icon-button quiz-palette-toggle min-w-[44px] min-h-[44px]"
-              ref={paletteTriggerRef}
-              onClick={() => {
-                paletteOpenerRef.current = paletteTriggerRef.current;
-                setPaletteOpen(true);
-              }}
-              title="Open question palette"
-              aria-label="Open question palette"
-            >
-              <Grid3X3 size={17} />
-            </button>
-
-            <button
-              type="button"
-              className="icon-button quiz-overflow-toggle min-w-[44px] min-h-[44px]"
-              ref={overflowTriggerRef}
-              onClick={() => setOverflowOpen((open) => !open)}
-              aria-expanded={overflowOpen}
-              aria-haspopup="menu"
-              aria-label="More test options"
-            >
-              <span aria-hidden="true">⋯</span>
-            </button>
-          </div>
-        </div>
-
-        {overflowOpen && (
-          <div className="quiz-overflow-menu" role="menu" aria-label="More test options">
-            <button
-              type="button"
-              className="quiz-overflow-menu-item min-h-[44px]"
-              role="menuitem"
-              onClick={() => {
-                setOverflowOpen(false);
-                confirm();
-              }}
-            >
-              <CheckCircle2 size={16} /> Submit Test
-            </button>
-            <button
-              type="button"
-              className="quiz-overflow-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setOverflowOpen(false);
-                setShowInstructionsModal(true);
-              }}
-            >
-              <Info size={16} /> Instructions
-            </button>
-            <button
-              type="button"
-              className="quiz-overflow-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setOverflowOpen(false);
-                setShowPauseModal(true);
-              }}
-            >
-              <Pause size={16} /> Pause test
-            </button>
-            <button
-              type="button"
-              className="quiz-overflow-menu-item"
-              role="menuitem"
-              onClick={() => {
-                setOverflowOpen(false);
-                paletteOpenerRef.current = overflowTriggerRef.current;
-                setPaletteOpen(true);
-              }}
-            >
-              <Grid3X3 size={16} /> Question palette
-            </button>
-          </div>
-        )}
-
-        {/* ROW 2: Question Counter on Left | Countdown Timer on Right */}
-        <div className="quiz-header-sub-bar">
-          <div className="quiz-question-counter tabular-nums">
-            <span className="counter-label">Question</span>
-            <strong className="counter-current">{currentIndex + 1}</strong>
-            <span className="counter-divider">of</span>
-            <span className="counter-total">{questions?.length || 0}</span>
-          </div>
-
-          <div className="quiz-header-sub-right">
-            <LiveQuizCountdownTimer
-              deadline={deadline}
-              fallbackRemaining={remaining}
-              testPhase={testPhase}
-              submitting={submitting}
-              pausing={pausing}
-              timeExpired={timeExpired}
-              onTickRemaining={handleTickRemaining}
-              onWarning5Min={handleWarning5Min}
-              onWarning1Min={handleWarning1Min}
-              onTimeExpired={handleTimeExpired}
-            />
-          </div>
-        </div>
-
-        {/* Thin Progress Bar underneath Row 2 */}
-        <div className="quiz-header-progress-track">
-          <div
-            className="quiz-header-progress-fill"
-            style={{
-              width: `${Math.min(100, Math.max(0, ((currentIndex + 1) / Math.max(1, questions?.length || 1)) * 100))}%`
-            }}
-          />
-        </div>
-
-        {/* Slim Sticky Horizontal Question Strip (~58px, 44px touch targets, snap + right-edge fade) */}
-        {Array.isArray(questions) && questions.length > 0 && (
+      <QuizHeader
+        overflowMenuRef={overflowMenuRef}
+        challengerInfo={challengerInfo}
+        isMistakesMode={isMistakesMode}
+        returnTo={returnTo}
+        testTitle={test?.title}
+        fontSizeLevel={fontSizeLevel}
+        setFontSizeLevel={setFontSizeLevel}
+        isFullscreen={isFullscreen}
+        toggleFullscreen={toggleFullscreen}
+        onOpenInstructions={() => setShowInstructionsModal(true)}
+        onOpenPause={() => setShowPauseModal(true)}
+        language={language}
+        changeLanguage={changeLanguage}
+        quizTheme={quizTheme}
+        cycleQuizTheme={cycleQuizTheme}
+        focusWidth={focusWidth}
+        setFocusWidth={setFocusWidth}
+        paletteTriggerRef={paletteTriggerRef}
+        paletteOpenerRef={paletteOpenerRef}
+        setPaletteOpen={setPaletteOpen}
+        overflowTriggerRef={overflowTriggerRef}
+        overflowOpen={overflowOpen}
+        setOverflowOpen={setOverflowOpen}
+        onConfirmSubmit={confirm}
+        currentIndex={currentIndex}
+        questionsCount={questions?.length || 0}
+        attemptId={attemptId}
+        supabase={supabase}
+        deadline={deadline}
+        remaining={remaining}
+        testPhase={testPhase}
+        submitting={submitting}
+        pausing={pausing}
+        timeExpired={timeExpired}
+        staleTabLocked={staleTabLocked}
+        onSyncDeadline={handleSyncTimerDeadline}
+        onTickRemaining={handleTickRemaining}
+        onWarning5Min={handleWarning5Min}
+        onWarning1Min={handleWarning1Min}
+        onTimeExpired={handleTimeExpired}
+        questionStripNode={Array.isArray(questions) && questions.length > 0 ? (
           <div className="relative w-full px-2 py-1 border-t border-slate-200/70 dark:border-slate-800/80 select-none">
             <div
               ref={questionStripRef}
@@ -3499,8 +3372,8 @@ export default function LiveQuiz() {
               aria-hidden="true"
             />
           </div>
-        )}
-      </header>
+        ) : null}
+      />
 
       <LiveQuizSyncBanners
         showOnlineToast={showOnlineToast}
@@ -3630,23 +3503,31 @@ export default function LiveQuiz() {
                   displayedOption = questionTranslations[`option:${key}`];
                 }
 
+                const optionUuid = isOptionUuid(opt?.id) ? opt.id : null;
                 const qCorrectAnswer = normalizeCorrectAnswer(
                   question?.correct_answer ?? question?.correct_option ?? question?.answer,
                   question?.options
                 );
                 const userSelectedOption = lockedAnswersRef.current.get(question?.id) || responses[question?.id]?.selected_option;
+                const selectedOptionId = responses[question?.id]?.selected_option_id || null;
                 const isImmediate = test?.solution_mode === 'immediate';
-                const isLocked = isImmediate && Boolean(userSelectedOption);
+                const isLocked = isImmediate && Boolean(userSelectedOption || selectedOptionId);
                 const isEvaluating = evaluatingQuestionIds.has(question?.id);
-                const selected = normalizeOptionKey(userSelectedOption) === key;
-                const hasAuthoritativeKey = Boolean(qCorrectAnswer);
-                const hasAnswered = Boolean(userSelectedOption);
-                const isCorrectAnswer = isImmediate && hasAnswered && hasAuthoritativeKey && (qCorrectAnswer === key);
-                const isWrongSelected = isImmediate && hasAnswered && hasAuthoritativeKey && selected && (qCorrectAnswer !== key);
+                const selected = optionUuid && selectedOptionId
+                  ? selectedOptionId === optionUuid
+                  : normalizeOptionKey(userSelectedOption) === key;
+                const hasAuthoritativeKey = Boolean(qCorrectAnswer || question?.correct_option_id);
+                const hasAnswered = Boolean(userSelectedOption || selectedOptionId);
+                const isCorrectAnswer = isImmediate && hasAnswered && hasAuthoritativeKey && (
+                  (optionUuid && question?.correct_option_id)
+                    ? optionUuid === question.correct_option_id
+                    : (qCorrectAnswer === key)
+                );
+                const isWrongSelected = isImmediate && hasAnswered && hasAuthoritativeKey && selected && !isCorrectAnswer;
 
                 return (
                   <button
-                    key={key}
+                    key={optionUuid || key}
                     type="button"
                     disabled={isLocked || isEvaluating}
                     className={`quiz-option py-3.5 px-4 min-h-[56px] transition-colors rounded-2xl touch-manipulation select-none ${
@@ -3654,7 +3535,7 @@ export default function LiveQuiz() {
                         ? 'selected border-2 border-indigo-500 shadow-md'
                         : 'border hover:border-indigo-500/40'
                     } ${key === 'E' ? 'option-e' : ''} ${isCorrectAnswer ? 'correct-answer' : ''} ${isWrongSelected ? 'wrong-answer' : ''} ${isLocked ? 'cursor-default' : ''}`}
-                    onClick={() => !isLocked && !isEvaluating && answer(key)}
+                    onClick={() => !isLocked && !isEvaluating && answer(key, optionUuid)}
                     aria-pressed={selected}
                   >
                     <span className={`quiz-option-letter w-8 h-8 min-w-[2rem] text-sm font-black rounded-full flex items-center justify-center shrink-0 ${
@@ -3954,191 +3835,31 @@ export default function LiveQuiz() {
           </div>
         </section>
 
-        {/* Question Palette Sidebar */}
-        <aside className={`quiz-palette ${paletteOpen ? 'palette-open' : ''}`} {...paletteSwipeHandlers}>
-          <div className="palette-heading">
-            <div>
-              <div className="eyebrow">YOUR PROGRESS</div>
-              <h2>Question {currentIndex + 1} of {questions.length}</h2>
-            </div>
-            <button ref={paletteCloseRef} className="icon-button palette-close" onClick={() => setPaletteOpen(false)} aria-label="Close palette">
-              <X size={18} />
-            </button>
-          </div>
-
-          {/* Standard 5-State Legend in Sidebar */}
-          <PaletteLegend compact={true} stats={stats} language={language} />
-
-          {/* Multi-Section / Subject Tabs (if test has multiple subjects) */}
-          {availableSubjects.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto py-1 my-1.5 no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setSelectedSubjectFilter('ALL')}
-                aria-pressed={selectedSubjectFilter === 'ALL'}
-                className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                  selectedSubjectFilter === 'ALL'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'dark:bg-slate-800 bg-slate-100 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {language === 'hi' ? 'सभी विषय' : 'All Subjects'}
-              </button>
-              {availableSubjects.map((subj) => (
-                <button
-                  key={subj}
-                  type="button"
-                  onClick={() => setSelectedSubjectFilter(subj)}
-                  aria-pressed={selectedSubjectFilter === subj}
-                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                    selectedSubjectFilter === subj
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'dark:bg-slate-800 bg-slate-100 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {subj}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Quick Palette Filter Tabs */}
-          <div className="quiz-palette-filter-bar flex flex-wrap gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
-            <button
-              type="button"
-              onClick={() => setPaletteFilter('all')}
-              aria-pressed={paletteFilter === 'all'}
-              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                paletteFilter === 'all'
-                  ? 'bg-indigo-600 text-white font-black'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              {language === 'hi' ? 'सभी' : 'All'} ({paletteCounts.total})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaletteFilter('answered')}
-              aria-pressed={paletteFilter === 'answered'}
-              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                paletteFilter === 'answered'
-                  ? 'bg-emerald-800 text-white font-black'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              {language === 'hi' ? 'उत्तर' : 'Ans'} ({paletteCounts.answered})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaletteFilter('unanswered')}
-              aria-pressed={paletteFilter === 'unanswered'}
-              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                paletteFilter === 'unanswered'
-                  ? 'bg-rose-700 text-white font-black'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              {language === 'hi' ? 'बाकी' : 'Unans'} ({paletteCounts.unanswered})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaletteFilter('marked')}
-              aria-pressed={paletteFilter === 'marked'}
-              className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                paletteFilter === 'marked'
-                  ? 'bg-violet-800 text-white font-black'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              {language === 'hi' ? 'चिह्नित' : 'Marked'} ({paletteCounts.marked})
-            </button>
-          </div>
-
-          {/* Question Grid */}
-          <div ref={paletteGridRef} className="palette-grid">
-            {(paletteFilter === 'all' ? paletteCounts.total : paletteCounts[paletteFilter]) === 0 && (
-              <p className="palette-empty-state" role="status">
-                {language === 'hi' ? 'इन फ़िल्टर से कोई प्रश्न नहीं मिला।' : 'No questions match these filters.'}
-              </p>
-            )}
-            {questions.map((item, index) => {
-              const qId = item.id;
-              const response = responses[qId];
-              const hasAnswer = Boolean(response?.selected_option);
-              const isMarked = Boolean(response?.marked_for_review);
-
-              if (paletteFilter === 'answered' && !hasAnswer) return null;
-              if (paletteFilter === 'unanswered' && hasAnswer) return null;
-              if (paletteFilter === 'marked' && !isMarked) return null;
-
-              if (selectedSubjectFilter !== 'ALL') {
-                const itemSubj = String(item.subject || item.section || '').trim();
-                if (itemSubj !== selectedSubjectFilter) return null;
-              }
-
-              const isOptionE = response?.selected_option === 'E';
-              const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === index;
-
-              const isImmediate = test?.solution_mode === 'immediate';
-              const correctOpt = isImmediate
-                ? normalizeCorrectAnswer(item?.correct_answer ?? item?.correct_option ?? item?.answer, item?.options)
-                : '';
-              const chosenOpt = normalizeOptionKey(lockedAnswersRef.current.get(qId) || response?.selected_option);
-              const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
-
-              let stateClass = 'not-visited';
-              let stateLabel = 'Not Visited';
-
-              if (hasAnswer && isMarked) {
-                stateClass = 'answered-marked';
-                stateLabel = 'Answered & Marked for Review';
-              } else if (isMarked) {
-                stateClass = 'marked';
-                stateLabel = 'Marked for Review';
-              } else if (isWrongImmediate) {
-                stateClass = 'answered !bg-rose-800 !border-rose-700 !text-white';
-                stateLabel = 'Incorrect';
-              } else if (hasAnswer) {
-                stateClass = 'answered';
-                stateLabel = 'Answered';
-              } else if (isVisited) {
-                stateClass = 'not-answered';
-                stateLabel = 'Not Answered';
-              }
-
-              return (
-                <button
-                  key={qId}
-                  type="button"
-                  data-question-index={index}
-                  className={`palette-number ${stateClass} ${isOptionE ? 'option-e-selected' : ''} ${currentIndex === index ? 'current' : ''}`}
-                  onClick={() => {
-                    goTo(index);
-                    setPaletteOpen(false);
-                  }}
-                  aria-label={`Question ${index + 1}: ${stateLabel}${isOptionE ? ', Option E selected' : ''}`}
-                  title={`Question ${index + 1} — ${stateLabel}${isOptionE ? ', Option E selected' : ''}`}
-                >
-                  {index + 1}
-                  {stateClass === 'answered-marked' && <span className="eval-dot" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Palette Summary */}
-          <div className="palette-summary">
-            <span><Check size={14} /> {attemptedCount}{' '}{language === 'hi' ? 'उत्तर दिए' : 'answered'}</span>
-            <span><Flag size={14} /> {markedCount}{' '}{language === 'hi' ? 'समीक्षा के लिए' : 'for review'}</span>
-          </div>
-
-          <div className="palette-footer">
-            <span>{questions.length - attemptedCount}{' '}{language === 'hi' ? 'बिना उत्तर' : 'unanswered'}</span>
-            <button type="button" className="button button-primary" onClick={confirm}>
-              {language === 'hi' ? 'टेस्ट सबमिट करें' : 'Submit Test'}
-            </button>
-          </div>
-        </aside>
+        <QuestionPalette
+          paletteOpen={paletteOpen}
+          setPaletteOpen={setPaletteOpen}
+          paletteSwipeHandlers={paletteSwipeHandlers}
+          paletteCloseRef={paletteCloseRef}
+          paletteGridRef={paletteGridRef}
+          currentIndex={currentIndex}
+          questions={questions}
+          responses={responses}
+          visitedQuestions={visitedQuestions}
+          lockedAnswersMap={lockedAnswersRef.current}
+          isImmediate={test?.solution_mode === 'immediate'}
+          paletteFilter={paletteFilter}
+          setPaletteFilter={setPaletteFilter}
+          paletteCounts={paletteCounts}
+          availableSubjects={availableSubjects}
+          selectedSubjectFilter={selectedSubjectFilter}
+          setSelectedSubjectFilter={setSelectedSubjectFilter}
+          attemptedCount={attemptedCount}
+          markedCount={markedCount}
+          language={language}
+          goTo={goTo}
+          onConfirmSubmit={confirm}
+          legendNode={<PaletteLegend compact={true} stats={stats} language={language} />}
+        />
       </div>
 
       {/* Modal: Pause / Exit Modal */}

@@ -86,7 +86,8 @@ export default defineConfig({
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
           supabase: ['@supabase/supabase-js'],
-          lottie: ['lottie-web']
+          lottie: ['lottie-web'],
+          sentry: ['@sentry/react']
         }
       }
     }
