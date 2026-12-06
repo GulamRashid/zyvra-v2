@@ -29,6 +29,7 @@ const SyllabusTracker = lazyWithRetry(() => import('./pages/student/SyllabusTrac
 const FolderView = lazyWithRetry(() => import('./pages/student/FolderView'));
 const ChapterDetail = lazyWithRetry(() => import('./pages/student/ChapterDetail'));
 const StudentToolbox = lazyWithRetry(() => import('./pages/student/StudentToolbox'));
+const NotesHub = lazyWithRetry(() => import('./pages/student/NotesHub'));
 const TestHub = lazyWithRetry(() => import('./pages/student/TestHub'));
 const LiveQuiz = lazyWithRetry(() => import('./pages/student/LiveQuiz'));
 const QuizResult = lazyWithRetry(() => import('./pages/student/QuizResult'));
@@ -119,7 +120,7 @@ function AppRoutes() {
       <Route path="analytics" element={<StudentAnalytics />} />
       <Route path="performance" element={<Navigate to="/analytics" replace />} />
       <Route path="history" element={<Navigate to="/analytics" replace />} />
-      <Route path="notes" element={<Navigate to="/toolbox" replace />} />
+      <Route path="notes" element={<NotesHub />} />
       <Route path="saved" element={<Navigate to="/bookmarks" replace />} />
       <Route path="subscriptions" element={<Navigate to="/purchases" replace />} />
       <Route path="courses" element={<Navigate to="/purchases" replace />} />

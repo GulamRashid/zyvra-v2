@@ -5,8 +5,8 @@ import {
   BookOpen,
   ChevronRight,
   Compass,
+  FileText,
   GraduationCap,
-  Play,
   Sparkles,
   Target,
   Trophy,
@@ -29,17 +29,20 @@ import useSyllabusProgress from '../../hooks/useSyllabusProgress';
 import { SYLLABUS_STATUS } from '../../lib/syllabusProgress';
 import { resolveBoosterTrack } from '../../lib/boosterTrack';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
+import { resolveEnrolledExams, resolveHomeHubItems } from '../../lib/homeHubConfig';
 import { getRecommendedPractice } from '../../lib/recommendations';
 
-function loadSavedChapter(userId) {
-  if (!userId) return null;
-  try {
-    const raw = localStorage.getItem(`zyvra_last_chapter_${userId}`);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+const HUB_ICON_MAP = {
+  GraduationCap,
+  Target,
+  Compass,
+  BookOpen,
+  FileText,
+  Wrench,
+  Sparkles,
+  Bookmark,
+  Trophy
+};
 
 // Quick Utility 4-Tile Row with bilingual support
 const quickActionTiles = [
@@ -111,10 +114,18 @@ export default function StudentHome() {
   const [dashboardError, setDashboardError] = useState('');
   const [overviewRetry, setOverviewRetry] = useState(0);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [userGrants, setUserGrants] = useState(() => {
+    if (!user?.id) return [];
+    try {
+      const raw = sessionStorage.getItem(`zyvra_cached_grants_${user.id}`);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed?.grants) ? parsed.grants : [];
+    } catch {
+      return [];
+    }
+  });
+  const [homeHubAdminConfig, setHomeHubAdminConfig] = useState(null);
   useModalBack(inviteModalOpen, () => setInviteModalOpen(false), 'referral-invite');
-
-  // Saved chapter from local storage
-  const [savedChapter, setSavedChapter] = useState(() => loadSavedChapter(user?.id));
 
   useEffect(() => {
     if (user && supabase) {
@@ -122,10 +133,6 @@ export default function StudentHome() {
       refreshStats();
     }
   }, [user, supabase, refreshAccount, refreshStats]);
-
-  useEffect(() => {
-    setSavedChapter(loadSavedChapter(user?.id));
-  }, [user?.id]);
 
   // Load available tests from Supabase
   useEffect(() => {
@@ -165,6 +172,60 @@ export default function StudentHome() {
     };
   }, [supabase, overviewRetry]);
 
+  // Load user_access grants (for My Exams vs Explore Exams) and optional admin home_hub_config
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+
+    const loadHubMetadata = async () => {
+      try {
+        const [grantsRes, hubConfigRes] = await Promise.all([
+          user?.id
+            ? supabase
+                .from('user_access')
+                .select('item_type, item_id, is_active, status, expires_at')
+                .eq('user_id', user.id)
+            : Promise.resolve({ data: [], error: null }),
+          supabase
+            .from('platform_settings')
+            .select('setting_value, value')
+            .or('setting_key.eq.home_hub_config,key.eq.home_hub_config')
+            .order('updated_at', { ascending: false, nullsFirst: false })
+            .limit(1)
+        ]);
+
+        if (!active) return;
+
+        if (!grantsRes.error && Array.isArray(grantsRes.data)) {
+          setUserGrants(grantsRes.data);
+          if (user?.id) {
+            try {
+              sessionStorage.setItem(
+                `zyvra_cached_grants_${user.id}`,
+                JSON.stringify({ grants: grantsRes.data, ts: Date.now() })
+              );
+            } catch { /* ignore quota */ }
+          }
+        }
+
+        if (!hubConfigRes.error && Array.isArray(hubConfigRes.data) && hubConfigRes.data[0]) {
+          const rawVal = hubConfigRes.data[0].setting_value ?? hubConfigRes.data[0].value;
+          const parsed = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
+          if (parsed && typeof parsed === 'object') {
+            setHomeHubAdminConfig(parsed);
+          }
+        }
+      } catch {
+        // Optional hub metadata; fallback defaults remain active
+      }
+    };
+
+    void loadHubMetadata();
+    return () => {
+      active = false;
+    };
+  }, [supabase, user?.id]);
+
   const dashboardLoading = statsLoading || testsLoading;
 
   const resumeAttempt = useMemo(() => {
@@ -181,71 +242,26 @@ export default function StudentHome() {
   const dailyTarget = Number(profile?.daily_goal_target || 20);
   const goalPercent = Math.min(100, Math.round((todayQuestionsSolved / Math.max(1, dailyTarget)) * 100));
 
-  // Real Continue learning item resolution
-  const continueItem = useMemo(() => {
-    if (resumeAttempt) {
-      return {
-        title: resumeAttempt.testTitle || 'Resume Incomplete Test',
-        subtitle: 'Continue from your last session',
-        progress: 50,
-        path: `/quiz/${resumeAttempt.test_id}`,
-        isTest: true
-      };
-    }
-    if (attempts.length > 0) {
-      const last = attempts[0];
-      const matchedTest = availableTests.find((t) => t.id === last.test_id);
-      return {
-        title: matchedTest?.title || 'Recent Practice Test',
-        subtitle: `Score: ${last.score || 0}/${last.total_questions || 0}`,
-        progress: 100,
-        path: `/quiz/result/${last.id}`,
-        isTest: true
-      };
-    }
-    if (savedChapter) {
-      return {
-        title: savedChapter.title,
-        subtitle: `${savedChapter.folderTitle || 'Chapter Practice'}`,
-        progress: 25,
-        path: `/chapter/${savedChapter.id}`,
-        isTest: false
-      };
-    }
-    if (availableTests.length > 0) {
-      const firstTest = availableTests[0];
-      return {
-        title: firstTest.title,
-        subtitle: 'Take your first test to track progress',
-        progress: 0,
-        path: `/quiz/${firstTest.id}`,
-        isTest: true
-      };
-    }
-    if (chapters.length > 0) {
-      const firstChapter = chapters[0];
-      return {
-        title: firstChapter.title,
-        subtitle: firstChapter.subject || 'Chapter Practice',
-        progress: 0,
-        path: `/chapter/${firstChapter.id}`,
-        isTest: false
-      };
-    }
-    return {
-      title: 'Explore Available Exams',
-      subtitle: 'Browse through syllabus and practice questions',
-      progress: 0,
-      path: '/explore',
-      isTest: false
-    };
-  }, [resumeAttempt, attempts, availableTests, savedChapter, chapters]);
-
   const recommendation = useMemo(() => getRecommendedPractice({
     attempts: allAttempts,
     tests: availableTests,
     chapters
   }), [allAttempts, availableTests, chapters]);
+
+  // Phase 2: Show Continue / Target only if student has an unfinished attempt OR completed at least 1 test with a next recommendation
+  const hasPriorOrActiveTest = Boolean(resumeAttempt) || attempts.length > 0;
+  const showContinueSection = Boolean(resumeAttempt || (attempts.length > 0 && recommendation));
+
+  // Phase 3: Enrolled Exams & config-driven Home Hub items
+  const enrolledExams = useMemo(
+    () => resolveEnrolledExams({ exams, folders, grants: userGrants }),
+    [exams, folders, userGrants]
+  );
+
+  const homeHubItems = useMemo(
+    () => resolveHomeHubItems({ enrolledExams, adminConfig: homeHubAdminConfig }),
+    [enrolledExams, homeHubAdminConfig]
+  );
 
   // Direct Daily 5-Min Booster destination (launches a real quick quiz)
   const boosterPath = useMemo(() => {
@@ -297,130 +313,98 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
-      {/* 1.5 PRIMARY ACTION: CONTINUE / TODAY'S TARGET (ENDOWED) */}
+      {/* 1.5 PRIMARY ACTION: CONTINUE / TODAY'S TARGET (CONDITIONAL) */}
       {/* ======================================================== */}
-      <section className="space-y-2" aria-label={language === 'hi' ? 'आज का मुख्य लक्ष्य' : "Today's Primary Target"}>
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
-            <span>
-              {recommendation
-                ? (language === 'hi' ? 'आज का अनुशंसित अभ्यास' : "Continue · Today's Target")
-                : (language === 'hi' ? 'जारी रखें' : 'Continue Where You Left')}
-            </span>
-          </h3>
-          <Link
-            to="/tests"
-            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
-          >
-            <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
-            <ChevronRight size={13} />
-          </Link>
-        </div>
+      {(showContinueSection || (dashboardLoading && hasPriorOrActiveTest)) && (
+        <section className="space-y-2" aria-label={language === 'hi' ? 'आज का मुख्य लक्ष्य' : "Today's Primary Target"}>
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+              <span>
+                {language === 'hi' ? 'आज का अनुशंसित अभ्यास' : "Continue · Today's Target"}
+              </span>
+            </h3>
+            <Link
+              to="/tests"
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
+            >
+              <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
+              <ChevronRight size={13} />
+            </Link>
+          </div>
 
-        {dashboardLoading ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[112px] flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <div className="h-3 w-28 rounded bg-indigo-500/20" />
-              <div className="h-4 w-3/5 rounded bg-slate-200 dark:bg-slate-700/50" />
-              <div className="h-3 w-2/5 rounded bg-slate-200/80 dark:bg-slate-700/40" />
-              <div className="h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800" />
-            </div>
-            <div className="h-11 w-24 rounded-2xl bg-indigo-500/20 shrink-0" />
-          </div>
-        ) : recommendation ? (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    {language === 'hi' ? 'लक्ष्य आधारित टेस्ट' : 'Daily Goal Recommendation'}
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    {language === 'hi'
-                      ? `${todayQuestionsSolved}/${dailyTarget} प्रश्न आज`
-                      : `${todayQuestionsSolved}/${dailyTarget} today`}
-                  </span>
-                </div>
-                {(() => {
-                  const rawTitle = String(recommendation.title || '').trim();
-                  const chapTitle = String(recommendation.chapterTitle || '').trim();
-                  // Strip redundant chapter prefix/title from test title (e.g. "Ch 1 Test Set 1: Constitution..." -> "Test Set 1")
-                  let cleanTitle = rawTitle;
-                  const setMatch = rawTitle.match(/\b(Test\s*Set\s*\d+|Practice\s*Set\s*\d+|Mock\s*Test\s*\d+|Set\s*\d+)\b/i);
-                  if (chapTitle && rawTitle !== chapTitle && (rawTitle.toLowerCase().includes(chapTitle.toLowerCase().slice(0, 12)) || setMatch)) {
-                    if (setMatch) {
-                      cleanTitle = setMatch[1];
-                    } else {
-                      cleanTitle = rawTitle.replace(chapTitle, '').replace(/^[\s:\-·]+|[\s:\-·]+$/g, '') || rawTitle;
-                    }
-                  }
-                  return (
-                    <>
-                      <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
-                        {cleanTitle}
-                      </h4>
-                      <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
-                        {chapTitle && chapTitle !== cleanTitle ? `${chapTitle} · ` : ''}{recommendation.durationMinutes} min
-                      </p>
-                    </>
-                  );
-                })()}
-                <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
-                  <div
-                    className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}
-                  />
-                </div>
+          {dashboardLoading ? (
+            <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[112px] flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div className="h-3 w-28 rounded bg-indigo-500/20" />
+                <div className="h-4 w-3/5 rounded bg-slate-200 dark:bg-slate-700/50" />
+                <div className="h-3 w-2/5 rounded bg-slate-200/80 dark:bg-slate-700/40" />
+                <div className="h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800" />
               </div>
-              <Link
-                to={recommendation.path}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
-              >
-                <span>
-                  {recommendation.kind === 'resume'
-                    ? (language === 'hi' ? 'जारी रखें' : 'Resume')
-                    : recommendation.kind === 'weak_topic'
-                      ? (language === 'hi' ? 'दोबारा अभ्यास करें' : 'Retake / Review')
-                      : (language === 'hi' ? 'शुरू करें' : 'Start')}
-                </span>
-                <ArrowRight size={14} />
-              </Link>
+              <div className="h-11 w-24 rounded-2xl bg-indigo-500/20 shrink-0" />
             </div>
-          </div>
-        ) : (
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <BookOpen size={18} />
-                </div>
+          ) : (
+            <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
+              <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
-                    {continueItem.title}
-                  </h4>
-                  <p className="text-[11px] dark:text-slate-400 text-slate-600 font-medium truncate">
-                    {continueItem.subtitle}
-                  </p>
-                  <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      {language === 'hi' ? 'लक्ष्य आधारित टेस्ट' : 'Daily Goal Recommendation'}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {language === 'hi'
+                        ? `${todayQuestionsSolved}/${dailyTarget} प्रश्न आज`
+                        : `${todayQuestionsSolved}/${dailyTarget} today`}
+                    </span>
+                  </div>
+                  {(() => {
+                    const rawTitle = String(recommendation.title || '').trim();
+                    const chapTitle = String(recommendation.chapterTitle || '').trim();
+                    // Strip redundant chapter prefix/title from test title (e.g. "Ch 1 Test Set 1: Constitution..." -> "Test Set 1")
+                    let cleanTitle = rawTitle;
+                    const setMatch = rawTitle.match(/\b(Test\s*Set\s*\d+|Practice\s*Set\s*\d+|Mock\s*Test\s*\d+|Set\s*\d+)\b/i);
+                    if (chapTitle && rawTitle !== chapTitle && (rawTitle.toLowerCase().includes(chapTitle.toLowerCase().slice(0, 12)) || setMatch)) {
+                      if (setMatch) {
+                        cleanTitle = setMatch[1];
+                      } else {
+                        cleanTitle = rawTitle.replace(chapTitle, '').replace(/^[\s:\-·]+|[\s:\-·]+$/g, '') || rawTitle;
+                      }
+                    }
+                    return (
+                      <>
+                        <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
+                          {cleanTitle}
+                        </h4>
+                        <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
+                          {chapTitle && chapTitle !== cleanTitle ? `${chapTitle} · ` : ''}{recommendation.durationMinutes} min
+                        </p>
+                      </>
+                    );
+                  })()}
+                  <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
                     <div
                       className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.max(8, continueItem.progress || 0)}%` }}
+                      style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}
                     />
                   </div>
                 </div>
+                <Link
+                  to={recommendation.path}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
+                >
+                  <span>
+                    {recommendation.kind === 'resume'
+                      ? (language === 'hi' ? 'जारी रखें' : 'Resume')
+                      : recommendation.kind === 'weak_topic'
+                        ? (language === 'hi' ? 'दोबारा अभ्यास करें' : 'Retake / Review')
+                        : (language === 'hi' ? 'शुरू करें' : 'Start')}
+                  </span>
+                  <ArrowRight size={14} />
+                </Link>
               </div>
-
-              <Link
-                to={continueItem.path}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 transition-transform active:scale-[0.98] shadow-xs"
-                aria-label="Continue learning"
-              >
-                <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
-              </Link>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
       {dashboardError && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
@@ -436,92 +420,68 @@ export default function StudentHome() {
       )}
 
       {/* ======================================================== */}
-      {/* 3. PRIMARY 4-PILLAR STUDY GATEWAYS (MINIMALIST & SPACIOUS) */}
+      {/* 3. SCALABLE EXAM HUB + FOLDER NOTES (CONFIG-DRIVEN)      */}
       {/* ======================================================== */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-        {/* 1. Practice Sets */}
-        <Link
-          to="/tests?tab=chapters"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <GraduationCap size={20} />
-            </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
-          </div>
-          <div>
-            <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
-              {language === 'hi' ? 'अध्याय अभ्यास' : 'Practice Sets'}
-            </h4>
-            <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-              {language === 'hi' ? 'विषयवार प्रश्न अभ्यास' : 'Chapter-wise practice'}
-            </p>
-          </div>
-        </Link>
+      <section className="space-y-3" aria-label={language === 'hi' ? 'अध्ययन हब' : 'Exam Study Hub'}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+          {homeHubItems.map((item) => {
+            const Icon = HUB_ICON_MAP[item.icon] || Compass;
+            const title = language === 'hi' ? (item.titleHi || item.titleEn) : item.titleEn;
+            const subtitle = language === 'hi' ? (item.subtitleHi || item.subtitleEn) : item.subtitleEn;
+            const badge = language === 'hi' ? item.badgeHi : item.badgeEn;
 
-        {/* 2. Mock Tests */}
-        <Link
-          to="/tests?tab=tests"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Target size={20} />
-            </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
-          </div>
-          <div>
-            <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
-              {language === 'hi' ? 'मॉक टेस्ट्स' : 'Mock Tests'}
-            </h4>
-            <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-              {language === 'hi' ? 'फुल टेस्ट्स व टाइमर' : 'Timed exam mocks'}
-            </p>
-          </div>
-        </Link>
+            return (
+              <Link
+                key={item.id}
+                to={item.path}
+                className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group min-h-[108px]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <Icon size={20} />
+                  </div>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {badge && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 truncate">
+                        {badge}
+                      </span>
+                    )}
+                    <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight truncate">
+                    {title}
+                  </h4>
+                  {subtitle && (
+                    <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
 
-        {/* 3. Explore Syllabus */}
-        <Link
-          to="/explore"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Compass size={20} />
-            </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
+        {/* Quick access to purchased/enrolled exams when student has >= 1 */}
+        {enrolledExams.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+              {language === 'hi' ? 'मेरी परीक्षाएं:' : 'My Exams:'}
+            </span>
+            {enrolledExams.map((exam) => (
+              <Link
+                key={exam.id}
+                to={`/explore/${exam.slug || exam.id}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200 hover:border-indigo-500 text-xs font-bold dark:text-indigo-300 text-indigo-700 shrink-0 transition-colors"
+              >
+                <BookOpen size={13} className="shrink-0" />
+                <span className="whitespace-nowrap">{exam.title}</span>
+              </Link>
+            ))}
           </div>
-          <div>
-            <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
-              {language === 'hi' ? 'पूरा सिलेबस' : 'Explore Exams'}
-            </h4>
-            <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-              {language === 'hi' ? 'सभी परीक्षाओं के फोल्डर्स' : 'All syllabus & notes'}
-            </p>
-          </div>
-        </Link>
-
-        {/* 4. Study Toolbox */}
-        <Link
-          to="/toolbox"
-          className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Wrench size={20} />
-            </div>
-            <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
-          </div>
-          <div>
-            <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
-              {language === 'hi' ? 'स्टडी टूल्स' : 'Study Toolbox'}
-            </h4>
-            <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
-              {language === 'hi' ? 'नोट्स, AI व टाइमर' : 'Notes, AI & timer'}
-            </p>
-          </div>
-        </Link>
+        )}
       </section>
 
       {/* ======================================================== */}

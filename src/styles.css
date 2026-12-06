@@ -957,9 +957,9 @@ body.light .skeleton-shimmer::after {
   .topbar { height: 58px; padding: 0 10px; }
   .topbar-left { gap: 6px; }
   .topbar-actions { gap: 4px; }
-  .mobile-brand { display: inline-flex; align-items: center; gap: 7px; font: 800 12px Manrope, sans-serif; letter-spacing: .11em; }
-  .student-topbar .mobile-brand img { width: 40px; height: 40px; border-radius: 12px; }
-  .student-topbar .mobile-brand .mobile-student-wordmark { display: inline; font-size: 12px; letter-spacing: .12em; }
+  .mobile-brand { display: inline-flex; align-items: center; gap: 6px; font: 800 14px Manrope, sans-serif; letter-spacing: .06em; white-space: nowrap; flex-shrink: 0; }
+  .student-topbar .mobile-brand img { width: 30px; height: 30px; border-radius: 9px; }
+  .student-topbar .mobile-brand .mobile-student-wordmark { display: inline-block; font-size: 15px; letter-spacing: .06em; white-space: nowrap; }
   .student-topbar .student-streak-shortcut,
   .student-topbar .notification-button { border-color: transparent; background: transparent; }
   .student-topbar .student-streak-shortcut:hover,
@@ -1080,9 +1080,6 @@ body.light .skeleton-shimmer::after {
 }
 @media (max-width: 639px) {
   .student-topbar .student-header-preference { display: none; }
-}
-@media (max-width: 360px) {
-  .student-topbar .mobile-brand .mobile-student-wordmark { display: none; }
 }
 
 /* Content hierarchy management */
