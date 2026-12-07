@@ -4778,6 +4778,13 @@ body.light .practice-explanation-card {
   }
 }
 
+.zyvra-startup-lottie svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  display: block;
+}
+
 /* ======================================================== */
 /* High-Density Printable Exam-Eve Cheat Sheet & Notes PDF  */
 /* ======================================================== */
