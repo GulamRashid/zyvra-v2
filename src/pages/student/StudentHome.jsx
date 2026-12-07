@@ -104,14 +104,6 @@ export default function StudentHome() {
     if (!syllabusExams?.length) return null;
     return syllabusExams.find((e) => String(e.title || '').toLowerCase().includes('ncert')) || syllabusExams[0];
   }, [syllabusExams]);
-  const primaryExamUpcomingCount = useMemo(() => {
-    if (!primarySyllabusExam?.examId || !folders?.length || !chapters?.length) return 0;
-    const examFolderIds = new Set(
-      folders.filter((f) => f.exam_id === primarySyllabusExam.examId && isPublished(f)).map((f) => f.id)
-    );
-    const totalPublished = chapters.filter((c) => examFolderIds.has(c.folder_id) && isPublished(c)).length;
-    return Math.max(0, totalPublished - (Number(primarySyllabusExam.totalChapters) || 0));
-  }, [primarySyllabusExam, folders, chapters]);
 
   const [availableTests, setAvailableTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(Boolean(supabase));
@@ -502,7 +494,130 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
-      {/* 4. QUICK UTILITY 4-TILE STRIP                           */}
+      {/* 4. DAILY 5-MINUTE BOOSTER CHALLENGE (CONCISE ACTION)     */}
+      {/* ======================================================== */}
+      <section className="space-y-2" aria-label={language === 'hi' ? 'दैनिक 5-मिनट बूस्टर' : 'Daily 5-Min Booster'}>
+        <div className="p-3.5 sm:p-4 rounded-3xl bg-amber-50/75 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-400/70">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Zap size={19} className="fill-amber-500 text-amber-500" />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 uppercase tracking-wider border border-amber-500/30">
+                {language === 'hi' ? 'दैनिक 5-मिनट बूस्टर' : 'Daily 5-Min Booster'}
+              </span>
+              <h4 className="text-xs sm:text-sm font-extrabold dark:text-white text-slate-900 mt-1 truncate">
+                {(() => {
+                  const activeTrack = resolveBoosterTrack({
+                    profile,
+                    dynamicExams,
+                    userId: user?.id
+                  });
+                  if (!activeTrack) {
+                    return language === 'hi' ? '5 प्रश्नों का त्वरित अभ्यास' : '5 Quick Practice Questions';
+                  }
+                  return language === 'hi'
+                    ? `5 प्रश्नों का त्वरित ${activeTrack} अभ्यास`
+                    : `5 Quick ${activeTrack} Practice Questions`;
+                })()}
+              </h4>
+              <p className="text-xs dark:text-slate-300 text-slate-600 font-medium truncate mt-0.5">
+                {language === 'hi' ? 'कम समय में स्ट्रीक सुरक्षित करें और अभ्यास जारी रखें' : 'Quick 5-min revision to keep your study rhythm'}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to={boosterPath}
+            state={{ returnTo: '/', isBooster: true }}
+            className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px]"
+          >
+            <span>{language === 'hi' ? 'शुरू करें' : 'Start Booster'}</span>
+            <ArrowRight size={14} strokeWidth={2.5} />
+          </Link>
+        </div>
+      </section>
+
+      {/* ======================================================== */}
+      {/* 5. NEXT BEST CHAPTER / QUICK REVISION (LIGHTWEIGHT)      */}
+      {/* ======================================================== */}
+      {!syllabusLoading && primarySyllabusExam && nextBestChapter && (
+        <section className="space-y-2" aria-label={language === 'hi' ? 'अगला श्रेष्ठ अध्याय' : 'Next Best Chapter'}>
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {language === 'hi' ? 'त्वरित रिवीजन · अगला अध्याय' : 'Up Next · Quick Revision'}
+            </h3>
+            <Link
+              to={`/syllabus/${encodeURIComponent(primarySyllabusExam.slug || primarySyllabusExam.examId)}`}
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
+            >
+              <span>{language === 'hi' ? 'सिलेबस ट्रैकर' : 'Syllabus Tracker'}</span>
+              <ChevronRight size={13} />
+            </Link>
+          </div>
+
+          <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-100/80 dark:bg-slate-900/65 border border-slate-200/90 dark:border-slate-800 space-y-2.5">
+            {primarySyllabusExam.attemptedChaptersCount > 0 && (
+              <div className="flex items-center gap-2.5">
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold shrink-0">
+                  {language === 'hi'
+                    ? `${primarySyllabusExam.totalChapters} में से ${primarySyllabusExam.doneCount} अध्याय पूर्ण`
+                    : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} Active Chapters done`}
+                </span>
+                <div className="flex-1 h-1.5 rounded-full dark:bg-slate-800 bg-slate-200 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-colors duration-500"
+                    style={{ width: `${primarySyllabusExam.progressPercent || 0}%` }}
+                  />
+                </div>
+                <span className="text-xs font-extrabold dark:text-white text-slate-900 tabular-nums shrink-0">
+                  {primarySyllabusExam.progressPercent ?? 0}%
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 truncate">
+                  {primarySyllabusExam.title}
+                </span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
+                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                    : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
+                      ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                      : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                  }`}>
+                  {nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
+                    ? (language === 'hi' ? 'कमज़ोर' : 'Weak')
+                    : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
+                      ? (language === 'hi' ? 'जारी' : 'In Progress')
+                      : (language === 'hi' ? 'शुरू नहीं' : 'Not Started')}
+                </span>
+              </div>
+              <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate mt-1">
+                {nextBestChapter.chapter.title}
+              </h4>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                {nextBestChapter.subjectTitle}
+              </p>
+            </div>
+
+            <Link
+              to={nextBestChapter.targetPath}
+              state={{ returnTo: '/', reattempt: (nextBestChapter.chapter.completedCount || 0) > 0 }}
+              className="px-3.5 py-2 min-h-[44px] rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-white dark:bg-indigo-500/10 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-all"
+            >
+              <span>{language === 'hi' ? nextBestChapter.actionLabelHi : nextBestChapter.actionLabelEn}</span>
+              <ArrowRight size={13} />
+            </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ======================================================== */}
+      {/* 6. QUICK UTILITY 4-TILE STRIP (BELOW STUDY ACTIONS)      */}
       {/* ======================================================== */}
       <section className="grid grid-cols-4 gap-2 sm:gap-3" aria-label={language === 'hi' ? 'त्वरित उपयोगिताएँ' : 'Quick Utilities'}>
         {quickActionTiles.map((tile) => {
@@ -532,159 +647,6 @@ export default function StudentHome() {
           );
         })}
       </section>
-
-      {/* ======================================================== */}
-      {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (WARM ACCENT)   */}
-      {/* ======================================================== */}
-      <section className="space-y-2">
-        <div className="p-3.5 sm:p-4 rounded-3xl bg-amber-50/75 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-400/70">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Zap size={20} className="fill-amber-500 text-amber-500" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 uppercase tracking-wider border border-amber-500/30">
-                  {language === 'hi' ? 'दैनिक चुनौती' : 'Daily 5-Min Booster'}
-                </span>
-              </div>
-              <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 mt-0.5">
-                {(() => {
-                  const activeTrack = resolveBoosterTrack({
-                    profile,
-                    dynamicExams,
-                    userId: user?.id
-                  });
-                  if (!activeTrack) {
-                    return language === 'hi' ? '5 प्रश्नों का त्वरित अभ्यास' : '5 Quick Practice Questions';
-                  }
-                  return language === 'hi'
-                    ? `5 प्रश्नों का त्वरित ${activeTrack} अभ्यास`
-                    : `5 Quick ${activeTrack} Practice Questions`;
-                })()}
-              </h4>
-              <p className="text-xs dark:text-slate-400 text-slate-600 font-medium leading-relaxed">
-                {language === 'hi' ? 'कम समय में स्ट्रीक सुरक्षित करें और दिन का लक्ष्य आगे बढ़ाएं।' : 'Save your streak in just 5 mins and advance your daily goal.'}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to={boosterPath}
-            state={{ returnTo: '/', isBooster: true }}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px]"
-          >
-            <span>{language === 'hi' ? 'शुरू करें' : 'Start Booster'}</span>
-            <ArrowRight size={14} strokeWidth={2.5} />
-          </Link>
-        </div>
-      </section>
-
-      {/* ======================================================== */}
-      {/* 4.75 SYLLABUS TRACKER SUMMARY + NEXT BEST CHAPTER        */}
-      {/* ======================================================== */}
-      {!syllabusLoading && primarySyllabusExam && (
-        <section className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {language === 'hi' ? 'सिलेबस प्रगति' : 'Syllabus Progress'}
-            </h3>
-            <Link
-              to={`/syllabus/${encodeURIComponent(primarySyllabusExam.slug || primarySyllabusExam.examId)}`}
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px]"
-            >
-              <span>{language === 'hi' ? 'पूरा ट्रैकर देखें' : 'Open Tracker'}</span>
-              <ChevronRight size={13} />
-            </Link>
-          </div>
-
-          <div className="p-4 rounded-3xl bg-slate-100/80 dark:bg-slate-900/65 border border-slate-200/90 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="text-sm font-black dark:text-white text-slate-900">
-                    {primarySyllabusExam.title}
-                  </h4>
-                  {primarySyllabusExam.weakCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
-                      {primarySyllabusExam.weakCount} {language === 'hi' ? 'कमज़ोर' : 'Weak'}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                  {primarySyllabusExam.attemptedChaptersCount > 0
-                    ? (language === 'hi'
-                      ? `${primarySyllabusExam.totalChapters} सक्रिय अध्यायों में से ${primarySyllabusExam.doneCount} पूर्ण${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} आगामी)` : ''}`
-                      : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} Active Chapters done${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} Upcoming)` : ''}`)
-                    : (language === 'hi'
-                      ? `अभी कोई प्रयास नहीं — ${primarySyllabusExam.totalChapters} सक्रिय अध्याय तैयार${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} आगामी)` : ''}`
-                      : `No attempts yet — ${primarySyllabusExam.totalChapters} Active Chapters${primaryExamUpcomingCount > 0 ? ` (${primaryExamUpcomingCount} Upcoming)` : ''}`)}
-                </p>
-              </div>
-              <Link
-                to={`/syllabus/${encodeURIComponent(primarySyllabusExam.slug || primarySyllabusExam.examId)}`}
-                className="px-3 py-2 min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-200 text-xs font-extrabold dark:text-slate-200 text-slate-800 hover:border-indigo-500/40 flex items-center gap-1 shrink-0 transition-colors"
-              >
-                <span>{language === 'hi' ? 'सिलेबस' : 'Syllabus'}</span>
-                <ChevronRight size={14} />
-              </Link>
-            </div>
-
-            {primarySyllabusExam.attemptedChaptersCount > 0 && (
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-2 rounded-full dark:bg-slate-800 bg-slate-200 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-colors duration-500"
-                    style={{ width: `${primarySyllabusExam.progressPercent || 0}%` }}
-                  />
-                </div>
-                <span className="text-xs font-black dark:text-white text-slate-900 tabular-nums shrink-0">
-                  {primarySyllabusExam.progressPercent ?? 0}%
-                </span>
-              </div>
-            )}
-
-            {nextBestChapter && (
-              <div className="pt-2.5 border-t dark:border-slate-800 border-slate-200 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      {language === 'hi' ? 'अगला श्रेष्ठ अध्याय' : 'Next Best Chapter'}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
-                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                        : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
-                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                          : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
-                      }`}>
-                      {nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
-                        ? (language === 'hi' ? 'कमज़ोर' : 'Weak')
-                        : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
-                          ? (language === 'hi' ? 'जारी' : 'In Progress')
-                          : (language === 'hi' ? 'शुरू नहीं' : 'Not Started')}
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 mt-0.5">
-                    {nextBestChapter.chapter.title}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                    {nextBestChapter.subjectTitle}
-                  </p>
-                </div>
-
-                <Link
-                  to={nextBestChapter.targetPath}
-                  state={{ returnTo: '/', reattempt: (nextBestChapter.chapter.completedCount || 0) > 0 }}
-                  className="px-3.5 py-2 min-h-[44px] rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-all"
-                >
-                  <span>{language === 'hi' ? nextBestChapter.actionLabelHi : nextBestChapter.actionLabelEn}</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* ======================================================== */}
       {/* 6. OTHER AVAILABLE EXAMS (DEDUPLICATED COMPACT LIST)     */}
