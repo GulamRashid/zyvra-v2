@@ -4796,7 +4796,7 @@ body.light .practice-explanation-card {
     print-color-adjust: exact !important;
   }
 
-  header, nav, aside, button, footer, .no-print, .modal-backdrop:not(.zyvra-note-portal-backdrop) {
+  header, nav, aside, button, footer, .no-print, .zyvra-startup-splash, .modal-backdrop:not(.zyvra-note-portal-backdrop) {
     display: none !important;
   }
 

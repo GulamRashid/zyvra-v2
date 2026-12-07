@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import LoadingSkeleton from '../common/LoadingSkeleton';
+import StartupSplash from '../common/StartupSplash';
 
 export default function ProtectedRoute({ children, admin = false }) {
   const { user, loading, guest, role, supabase } = useAuth();
@@ -28,7 +28,7 @@ export default function ProtectedRoute({ children, admin = false }) {
   }, [admin, user, supabase]);
 
   if (loading || (admin && user && !mfaChecked)) {
-    return <main className="page-loading"><LoadingSkeleton variant="page" /></main>;
+    return <StartupSplash />;
   }
   if (admin) {
     if (!user || guest) return <Navigate to="/auth" replace state={{ from: location }} />;

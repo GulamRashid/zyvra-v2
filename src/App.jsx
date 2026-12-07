@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import ProtectedRoute from './components/layouts/ProtectedRoute';
-import LoadingSkeleton from './components/common/LoadingSkeleton';
+import StartupSplash from './components/common/StartupSplash';
 import QuizErrorBoundary from './components/common/QuizErrorBoundary';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
 import WidgetErrorBoundary from './components/common/WidgetErrorBoundary';
@@ -56,7 +56,7 @@ function RootRoute() {
   const location = useLocation();
 
   if (loading) {
-    return <main className="page-loading"><LoadingSkeleton variant="page" /></main>;
+    return <StartupSplash />;
   }
 
   if (!user && !guest) {
@@ -78,7 +78,7 @@ function RootRoute() {
 }
 
 function AppRoutes() {
-  return <Suspense fallback={<main className="page-loading"><LoadingSkeleton variant="page" /></main>}><Routes>
+  return <Suspense fallback={<StartupSplash />}><Routes>
     <Route path="/landing" element={<LandingPage />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/privacy" element={<LegalPage />} />

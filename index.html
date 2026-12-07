@@ -56,7 +56,32 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        class="zyvra-startup-splash"
+        style="min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--zyvra-boot-bg,#f8fafc);color:var(--zyvra-boot-fg,#0f172a);font-family:system-ui,-apple-system,sans-serif;"
+        role="status"
+        aria-label="Loading ZYVRA"
+      >
+        <img src="/logo-192.png" alt="ZYVRA" width="72" height="72" style="border-radius:18px;box-shadow:0 12px 30px rgba(15,23,42,0.18);" />
+        <div style="margin-top:14px;font-size:12px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;">ZYVRA</div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('zyvra-theme') || 'system';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.classList.toggle('light', !isDark);
+          root.style.setProperty('--zyvra-boot-bg', isDark ? '#090d16' : '#f8fafc');
+          root.style.setProperty('--zyvra-boot-fg', isDark ? '#f8fafc' : '#0f172a');
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
