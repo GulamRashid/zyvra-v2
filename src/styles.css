@@ -4916,6 +4916,15 @@ body.light .practice-explanation-card {
     display: block !important;
   }
 
+  .zyvra-mindmap-grid.sm\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .zyvra-mindmap-branch-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   .zyvra-print-article .overflow-x-auto {
     overflow: visible !important;
   }

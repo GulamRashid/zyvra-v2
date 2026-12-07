@@ -279,50 +279,152 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
   );
 }
 
-function MindmapBranch({ node, depth = 0, showHindi }) {
+const BRANCH_ACCENTS = [
+  {
+    badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+    card: 'border-indigo-200/90 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-950/20',
+    line: 'border-indigo-400/50',
+    dot: 'bg-indigo-500'
+  },
+  {
+    badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+    card: 'border-emerald-200/90 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20',
+    line: 'border-emerald-400/50',
+    dot: 'bg-emerald-500'
+  },
+  {
+    badge: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
+    card: 'border-amber-200/90 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/20',
+    line: 'border-amber-400/50',
+    dot: 'bg-amber-500'
+  },
+  {
+    badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+    card: 'border-rose-200/90 dark:border-rose-500/30 bg-rose-50/40 dark:bg-rose-950/20',
+    line: 'border-rose-400/50',
+    dot: 'bg-rose-500'
+  },
+  {
+    badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+    card: 'border-sky-200/90 dark:border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/20',
+    line: 'border-sky-400/50',
+    dot: 'bg-sky-500'
+  },
+  {
+    badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
+    card: 'border-violet-200/90 dark:border-violet-500/30 bg-violet-50/40 dark:bg-violet-950/20',
+    line: 'border-violet-400/50',
+    dot: 'bg-violet-500'
+  }
+];
+
+function MindmapNestedPoints({ nodes, showHindi, accent }) {
+  if (!Array.isArray(nodes) || nodes.length === 0) return null;
+  return (
+    <ul className={`zyvra-mindmap-children border-l-2 ${accent.line} pl-3 ml-2 space-y-1.5 min-w-0`}>
+      {nodes.map((child, idx) => {
+        const label = showHindi && child.label_hi ? child.label_hi : child.label;
+        const note = showHindi && child.note_hi ? child.note_hi : child.note;
+        const hasSub = Array.isArray(child.children) && child.children.length > 0;
+        return (
+          <li key={idx} className="min-w-0 space-y-1">
+            <div className="flex items-start gap-2 min-w-0 text-xs sm:text-[13px] leading-snug">
+              <span className={`mt-1.5 w-1.5 h-1.5 rounded-full ${accent.dot} shrink-0`} />
+              <div className="min-w-0 flex-1 break-words">
+                <span className="font-medium">{label}</span>
+                {note && <span className="block text-[11px] opacity-75 mt-0.5 break-words">{note}</span>}
+              </div>
+            </div>
+            {hasSub && (
+              <div className="pl-2 pt-0.5">
+                <MindmapNestedPoints nodes={child.children} showHindi={showHindi} accent={accent} />
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function MindmapBranchCard({ branch, index, showHindi }) {
   const [expanded, setExpanded] = useState(true);
-  const hasChildren = Array.isArray(node.children) && node.children.length > 0;
-  const label = showHindi && node.label_hi ? node.label_hi : node.label;
-  const nodeNote = showHindi && node.note_hi ? node.note_hi : node.note;
+  const accent = BRANCH_ACCENTS[index % BRANCH_ACCENTS.length];
+  const hasChildren = Array.isArray(branch.children) && branch.children.length > 0;
+  const label = showHindi && branch.label_hi ? branch.label_hi : branch.label;
+  const branchNote = showHindi && branch.note_hi ? branch.note_hi : branch.note;
+  const indexLabel = String(index + 1).padStart(2, '0');
 
   return (
-    <div className={depth > 0 ? 'pl-3 sm:pl-4 border-l-2 border-indigo-400/35 ml-2 space-y-2 min-w-0' : 'space-y-2 min-w-0'}>
-      <div className="zyvra-print-avoid-break flex items-start gap-2 min-w-0">
-        {hasChildren ? (
+    <div
+      className={`zyvra-mindmap-branch-card zyvra-print-avoid-break rounded-2xl border p-3.5 space-y-2.5 min-w-0 ${accent.card}`}
+    >
+      <div className="flex items-start justify-between gap-2 min-w-0">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span
+            className={`px-2 py-0.5 rounded-lg border text-[10px] font-black tabular-nums shrink-0 mt-0.5 ${accent.badge}`}
+          >
+            {indexLabel}
+          </span>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-black leading-snug break-words">{label}</div>
+            {branchNote && (
+              <div className="text-[11px] opacity-75 mt-0.5 leading-snug break-words">{branchNote}</div>
+            )}
+          </div>
+        </div>
+
+        {hasChildren && (
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="no-print mt-1 w-6 h-6 rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0"
+            className="no-print w-7 h-7 rounded-lg bg-white/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0 opacity-80 hover:opacity-100"
             aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
           >
             {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
-        ) : (
-          <span className="mt-2.5 w-2 h-2 rounded-full bg-indigo-500/70 shrink-0" />
         )}
-
-        <div
-          className={`min-w-0 max-w-full break-words px-3 py-2 rounded-xl border text-xs sm:text-sm ${
-            depth === 0
-              ? 'bg-indigo-600 text-white border-indigo-500 font-black shadow-xs'
-              : depth === 1
-                ? 'bg-indigo-500/10 border-indigo-500/25 font-bold'
-                : 'bg-slate-500/5 border-slate-300/60 dark:border-slate-700 font-medium'
-          }`}
-        >
-          <div className="break-words">{label}</div>
-          {nodeNote && (
-            <div className={`text-[11px] mt-0.5 break-words ${depth === 0 ? 'text-indigo-100' : 'opacity-75 font-normal'}`}>
-              {nodeNote}
-            </div>
-          )}
-        </div>
       </div>
 
       {hasChildren && (
-        <div className={`zyvra-mindmap-children space-y-2 ${expanded ? 'block' : 'hidden print:block'}`}>
-          {node.children.map((child, idx) => (
-            <MindmapBranch key={idx} node={child} depth={depth + 1} showHindi={showHindi} />
+        <div className={`zyvra-mindmap-children ${expanded ? 'block' : 'hidden print:block'}`}>
+          <MindmapNestedPoints nodes={branch.children} showHindi={showHindi} accent={accent} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MindmapTree({ root, showHindi }) {
+  if (!root) return null;
+  const rootLabel = showHindi && root.label_hi ? root.label_hi : root.label;
+  const rootNote = showHindi && root.note_hi ? root.note_hi : root.note;
+  const branches = Array.isArray(root.children) ? root.children : [];
+
+  return (
+    <div className="space-y-3 min-w-0">
+      {/* Root Hub Node */}
+      <div className="zyvra-print-avoid-break flex flex-col items-center text-center">
+        <div className="max-w-full px-4 py-2.5 rounded-2xl bg-indigo-600 text-white border border-indigo-500 shadow-sm min-w-0">
+          <div className="text-sm sm:text-base font-black leading-snug break-words">{rootLabel}</div>
+          {rootNote && (
+            <div className="text-[11px] text-indigo-100 mt-0.5 break-words">{rootNote}</div>
+          )}
+        </div>
+        {branches.length > 0 && (
+          <div className="w-0.5 h-3.5 bg-indigo-400/60" aria-hidden="true" />
+        )}
+      </div>
+
+      {/* Branches Grid */}
+      {branches.length > 0 && (
+        <div
+          className={`zyvra-mindmap-grid grid gap-3 min-w-0 ${
+            branches.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+          }`}
+        >
+          {branches.map((branch, idx) => (
+            <MindmapBranchCard key={idx} branch={branch} index={idx} showHindi={showHindi} />
           ))}
         </div>
       )}
@@ -710,14 +812,30 @@ export default function BookNoteReader({
 
             if (block.type === 'mindmap') {
               const mapTitle = showHindi && block.title_hi ? block.title_hi : block.title;
+              const branchCount = Array.isArray(block.root?.children) ? block.root.children.length : 0;
               return (
                 <div
                   key={index}
                   className="rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
                 >
-                  {mapTitle && <h4 className="text-sm font-black">{mapTitle}</h4>}
-                  <div className="w-full min-w-0 pb-1">
-                    <MindmapBranch node={block.root} depth={0} showHindi={showHindi} />
+                  {(mapTitle || branchCount > 0) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-800 pb-2">
+                      {mapTitle ? (
+                        <h4 className="text-sm font-black break-words">{mapTitle}</h4>
+                      ) : (
+                        <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                          {showHindi ? 'माइंडमैप' : 'Concept Map'}
+                        </span>
+                      )}
+                      {branchCount > 0 && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
+                          {branchCount} {showHindi ? 'शाखाएँ' : branchCount === 1 ? 'Branch' : 'Branches'}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <div className="w-full min-w-0 pt-0.5">
+                    <MindmapTree root={block.root} showHindi={showHindi} />
                   </div>
                 </div>
               );
