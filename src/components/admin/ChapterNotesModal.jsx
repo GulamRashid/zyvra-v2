@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive, BookOpen, CheckCircle2, CloudUpload, Eye, FileJson,
-  FileText, Link2, LoaderCircle, Pencil, Plus, RefreshCw, Sparkles, Upload, X
+  FileText, Link2, LoaderCircle, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload, X
 } from 'lucide-react';
 import PdfReaderModal from '../common/PdfReaderModal';
 import { supabase } from '../../lib/supabase';
@@ -117,6 +117,8 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
   const [savingPricing, setSavingPricing] = useState(false);
 
   const [busy, setBusy] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [previewResource, setPreviewResource] = useState(null);
@@ -484,6 +486,58 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
     }
   };
 
+  const handleDeleteResource = async (resRow) => {
+    if (!resRow?.id || deletingId) return;
+    setError('');
+    setNotice('');
+    setDeletingId(resRow.id);
+    try {
+      const token = await getToken();
+      const resp = await fetch('/api/notes-github', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          route: 'notes-github',
+          action: 'delete',
+          resourceId: resRow.id,
+          path: resRow.github_path || resRow.metadata?.github_path || ''
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.ok) {
+        throw new Error(data?.error || 'Unable to permanently delete this note.');
+      }
+
+      if (previewResource?.resource?.id === resRow.id) {
+        if (typeof previewResource?.url === 'string' && previewResource.url.startsWith('blob:')) {
+          URL.revokeObjectURL(previewResource.url);
+        }
+        setPreviewResource(null);
+      }
+      if (editingId === resRow.id) {
+        resetForm();
+      }
+      setConfirmDeleteId(null);
+      setResources((prev) => prev.filter((item) => item.id !== resRow.id));
+      await loadResources();
+      onSaved?.();
+
+      const ghSuffix = data.githubDeleted
+        ? ' (removed from GitHub repo and database)'
+        : data.githubMissing
+          ? ' (removed from database; file was already absent on GitHub)'
+          : ' (removed from database)';
+      setNotice(`Permanently deleted "${resRow.title}"${ghSuffix}. You can now upload a fresh note.`);
+    } catch (err) {
+      setError(getContentErrorMessage(err, 'Unable to permanently delete note.'));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <>
       <div
@@ -634,31 +688,71 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewResource({ resource: item, url: item.raw_url || item.file_url })}
-                          className="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center gap-1"
-                        >
-                          <Eye size={13} />
-                          <span>Preview</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleEditResource(item)}
-                          className="p-2 min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                          title="Edit note"
-                        >
-                          <Pencil size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleArchiveResource(item)}
-                          className="p-2 min-h-[36px] min-w-[36px] rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300"
-                          title="Archive note"
-                        >
-                          <Archive size={13} />
-                        </button>
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        {confirmDeleteId === item.id ? (
+                          <div className="flex items-center gap-1.5 bg-rose-500/10 border border-rose-500/30 rounded-xl px-2 py-1">
+                            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-200 px-1">
+                              Delete permanently?
+                            </span>
+                            <button
+                              type="button"
+                              disabled={deletingId === item.id}
+                              onClick={() => void handleDeleteResource(item)}
+                              className="px-2.5 py-1 min-h-[32px] rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold inline-flex items-center gap-1 disabled:opacity-60"
+                            >
+                              {deletingId === item.id ? <LoaderCircle size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                              <span>{deletingId === item.id ? 'Deleting...' : 'Confirm'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingId === item.id}
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 min-h-[32px] rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold disabled:opacity-60"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewResource({ resource: item, url: item.raw_url || item.file_url })}
+                              className="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center gap-1"
+                            >
+                              <Eye size={13} />
+                              <span>Preview</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleEditResource(item)}
+                              className="p-2 min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
+                              title="Edit note"
+                              aria-label="Edit note"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleArchiveResource(item)}
+                              className="p-2 min-h-[36px] min-w-[36px] rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                              title="Archive note"
+                              aria-label="Archive note"
+                            >
+                              <Archive size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(deletingId)}
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              className="px-2.5 py-1.5 min-h-[36px] rounded-xl bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                              title="Permanently delete note from GitHub & database"
+                              aria-label={`Delete ${item.title}`}
+                            >
+                              <Trash2 size={13} />
+                              <span>Delete</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   );

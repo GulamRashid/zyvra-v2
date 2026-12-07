@@ -44,22 +44,26 @@ function encodeGithubPath(repoPath) {
     .join('/');
 }
 
+function normalizeExplicitRepoPath(explicitPath, basePath) {
+  if (!explicitPath || typeof explicitPath !== 'string') return '';
+  const cleaned = explicitPath
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((s) => s.trim())
+    .filter((s) => s && s !== '.' && s !== '..' && /^[a-zA-Z0-9._-]+$/.test(s));
+  if (cleaned.length < 2) return '';
+  const normalized = cleaned.join('/');
+  if (!normalized.endsWith('.json')) return '';
+  if (basePath && !normalized.startsWith(`${basePath}/`) && !normalized.startsWith('notes/')) {
+    return `${basePath}/${normalized}`;
+  }
+  return normalized;
+}
+
 function buildRepoFilePath({ basePath, examSlug, chapterSlug, fileName, explicitPath }) {
-  if (explicitPath && typeof explicitPath === 'string') {
-    const cleaned = explicitPath
-      .replace(/\\/g, '/')
-      .split('/')
-      .map((s) => s.trim())
-      .filter((s) => s && s !== '.' && s !== '..' && /^[a-zA-Z0-9._-]+$/.test(s));
-    if (cleaned.length >= 2) {
-      const normalized = cleaned.join('/');
-      if (normalized.endsWith('.json')) {
-        if (basePath && !normalized.startsWith(`${basePath}/`) && !normalized.startsWith('notes/')) {
-          return `${basePath}/${normalized}`;
-        }
-        return normalized;
-      }
-    }
+  const safeExplicit = normalizeExplicitRepoPath(explicitPath, basePath);
+  if (safeExplicit) {
+    return safeExplicit;
   }
   const examSeg = sanitizeSlugSegment(examSlug, 'general-exam');
   const chapterBase = sanitizeSlugSegment(fileName ? String(fileName).replace(/\.json$/i, '') : chapterSlug, 'chapter-notes');
@@ -201,14 +205,18 @@ export async function handleNotesGithub(req, res) {
   };
 
   const method = (req?.method || 'POST').toUpperCase();
-  if (!['POST', 'GET'].includes(method)) {
+  if (!['POST', 'GET', 'DELETE'].includes(method)) {
     return respond(405, { error: 'Method Not Allowed' });
   }
 
   try {
     let body = {};
-    if (method === 'POST') {
-      body = await parseRequestBody(req);
+    if (method === 'POST' || method === 'DELETE') {
+      body = await parseRequestBody(req).catch(() => ({}));
+      if ((!body || Object.keys(body).length === 0) && typeof req?.url === 'string') {
+        const parsedUrl = new URL(req.url, 'https://www.zyvra.me');
+        body = Object.fromEntries(parsedUrl.searchParams.entries());
+      }
     } else if (req?.query) {
       body = req.query;
     } else if (typeof req?.url === 'string') {
@@ -216,7 +224,9 @@ export async function handleNotesGithub(req, res) {
       body = Object.fromEntries(parsedUrl.searchParams.entries());
     }
 
-    const action = String(body?.action || (method === 'GET' ? 'read' : 'status')).trim().toLowerCase();
+    const action = String(
+      body?.action || (method === 'GET' ? 'read' : method === 'DELETE' ? 'delete' : 'status')
+    ).trim().toLowerCase();
     const ghConfig = getGithubNotesConfig();
 
     const accessToken = getBearerToken(req);
@@ -452,6 +462,125 @@ export async function handleNotesGithub(req, res) {
           sha,
           last_synced_at: normalizedNote.updated_at
         }
+      });
+    }
+
+    if (action === 'delete' || action === 'github_notes_delete') {
+      const resourceId = String(body?.resourceId || body?.resource_id || '').trim();
+      const rawExplicitPath = String(body?.path || body?.githubPath || body?.github_path || '').trim();
+      const explicitRepoPath = normalizeExplicitRepoPath(rawExplicitPath, ghConfig.basePath);
+
+      if (!resourceId && !explicitRepoPath) {
+        return respond(400, { error: 'resourceId or a valid GitHub path is required to delete a note.' });
+      }
+      if (resourceId && !UUID_REGEX.test(resourceId)) {
+        return respond(400, { error: 'Valid resourceId is required.' });
+      }
+
+      if (await isRateLimited({ scope: 'notes_github_delete', key: userId, windowMs: RATE_WINDOW_MS, maxHits: MAX_COMMITS_PER_USER, adminClient })) {
+        return respond(429, { error: 'Too many delete requests in a short window. Please wait a moment.' });
+      }
+
+      let resRow = null;
+      if (resourceId) {
+        const { data: foundRow, error: findErr } = await adminClient
+          .from('chapter_resources')
+          .select('id, chapter_id, title, file_url, raw_url, github_path, storage_provider, metadata')
+          .eq('id', resourceId)
+          .maybeSingle();
+        if (findErr) throw findErr;
+        if (!foundRow && !explicitRepoPath) {
+          return respond(404, { error: 'Note resource not found.' });
+        }
+        resRow = foundRow;
+      }
+
+      const repoPathToDelete = normalizeExplicitRepoPath(
+        resRow?.github_path || resRow?.metadata?.github_path || explicitRepoPath,
+        ghConfig.basePath
+      );
+
+      let githubDeleted = false;
+      let githubMissing = false;
+
+      if (repoPathToDelete) {
+        if (!ghConfig.configured) {
+          if (resRow?.storage_provider === 'github' || !resRow) {
+            return respond(503, {
+              error: 'GitHub Notes storage is not configured (missing GITHUB_NOTES_TOKEN, GITHUB_NOTES_OWNER, or GITHUB_NOTES_REPO).'
+            });
+          }
+        } else {
+          const existing = await fetchGithubJson({
+            owner: ghConfig.owner,
+            repo: ghConfig.repo,
+            branch: ghConfig.branch,
+            repoPath: repoPathToDelete,
+            token: ghConfig.token
+          });
+          const targetSha = existing.sha || (typeof body?.sha === 'string' ? body.sha.trim() : '');
+
+          if (!existing.exists || !targetSha) {
+            githubMissing = true;
+          } else {
+            const encodedPath = encodeGithubPath(repoPathToDelete);
+            const deleteUrl = `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${encodedPath}`;
+            const commitMessage = String(
+              body?.commitMessage ||
+              `Delete chapter notes: ${resRow?.title || repoPathToDelete}`
+            ).slice(0, 180);
+
+            const delResp = await fetch(deleteUrl, {
+              method: 'DELETE',
+              headers: {
+                Accept: 'application/vnd.github+json',
+                Authorization: `Bearer ${ghConfig.token}`,
+                'Content-Type': 'application/json',
+                'User-Agent': 'Zyvra-Notes-Storage',
+                'X-GitHub-Api-Version': '2022-11-28'
+              },
+              body: JSON.stringify({
+                message: commitMessage,
+                sha: targetSha,
+                branch: ghConfig.branch
+              })
+            });
+
+            if (delResp.status === 404) {
+              githubMissing = true;
+            } else {
+              const delData = await delResp.json().catch(() => ({}));
+              if (!delResp.ok) {
+                throw new Error(delData?.message || `Failed to delete chapter notes from GitHub (${delResp.status}).`);
+              }
+              githubDeleted = true;
+            }
+          }
+        }
+      }
+
+      if (resRow?.file_url && !/^https?:\/\//i.test(resRow.file_url) && adminClient?.storage?.from) {
+        try {
+          await adminClient.storage.from('chapter-resources').remove([resRow.file_url]);
+        } catch {
+          // Non-fatal if storage object was already removed
+        }
+      }
+
+      if (resRow?.id) {
+        const { error: delDbErr } = await adminClient
+          .from('chapter_resources')
+          .delete()
+          .eq('id', resRow.id);
+        if (delDbErr) throw delDbErr;
+      }
+
+      return respond(200, {
+        ok: true,
+        deletedResourceId: resRow?.id || null,
+        deletedPath: repoPathToDelete || null,
+        githubDeleted,
+        githubMissing
       });
     }
 

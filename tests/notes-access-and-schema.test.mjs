@@ -223,3 +223,32 @@ test('normalizeStructuredNote parses string root + branches with title/points an
   assert.equal(mm.root.children[1].label, 'सजातीय श्रेणी');
   assert.equal(mm.root.children[1].children[0].label, '-CH2- अंतर');
 });
+
+test('handleNotesGithub: rejects unsupported PUT method with 405 and unauthenticated delete with 401', async () => {
+  const { handleNotesGithub } = await import('../api/_notesGithub.js');
+
+  const putRes = await handleNotesGithub(
+    new Request('https://www.zyvra.me/api/notes-github', { method: 'PUT' })
+  );
+  assert.equal(putRes.status, 405);
+
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevService = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+  try {
+    const unauthDelRes = await handleNotesGithub(
+      new Request('https://www.zyvra.me/api/notes-github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', resourceId: '00000000-0000-0000-0000-000000000001' })
+      })
+    );
+    assert.equal(unauthDelRes.status, 401);
+  } finally {
+    if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevUrl;
+    if (prevService === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevService;
+  }
+});
