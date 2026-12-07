@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Binary, Bookmark, BookOpen, Brain, Calculator, Calendar, CalendarDays,
@@ -433,13 +433,17 @@ export default function StudentToolbox() {
     || (activeTool === AI_GURU_TOOL.id ? AI_GURU_TOOL : null);
   const currentCategoryTitle = currentCategory ? t(currentCategory.titleKey) : '';
   const currentToolTitle = currentTool ? t(currentTool.titleKey) : '';
-  const visibleCategories = CATEGORY_CONFIG.filter((category) => (CATEGORY_TOOLS[category.id] || []).some(isToolVisible));
-  const activeToolPool = searchText
-    ? allTools
-    : (activeCategory ? (CATEGORY_TOOLS[activeCategory] || []) : allTools);
-  const searchResultCount = activeToolPool
-    .filter((tool) => isToolVisible(tool) && matchesToolSearch(tool))
-    .length;
+  const visibleCategories = useMemo(
+    () => CATEGORY_CONFIG.filter((category) => (CATEGORY_TOOLS[category.id] || []).some((tool) => !tool.accessKey || visibleTools[tool.accessKey] !== false)),
+    [visibleTools]
+  );
+  const filteredTools = useMemo(() => {
+    const pool = searchText
+      ? allTools
+      : (activeCategory ? (CATEGORY_TOOLS[activeCategory] || []) : allTools);
+    return pool.filter((tool) => (!tool.accessKey || visibleTools[tool.accessKey] !== false) && matchesToolSearch(tool));
+  }, [searchText, allTools, activeCategory, visibleTools, matchesToolSearch]);
+  const searchResultCount = filteredTools.length;
 
   const renderReasoningHub = () => (
     <section className="space-y-4">
@@ -616,7 +620,7 @@ export default function StudentToolbox() {
   };
 
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-12 text-slate-900 dark:text-slate-100">
       {/* Top Header / Breadcrumb */}
       {currentView === 'active-tool' ? (
         <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl dark:bg-slate-900 bg-white shadow-xs border dark:border-slate-800 border-slate-200 min-w-0">
@@ -736,22 +740,30 @@ export default function StudentToolbox() {
 
               {/* Quick suggestion chips */}
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => openAiGuru('Photosynthesis kya hai?')}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
-                >
-                  <Lightbulb size={14} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                  <span>Photosynthesis kya hai?</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAiGuru('×11 trick sikhao')}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
-                >
-                  <Zap size={14} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
-                  <span>×11 trick sikhao</span>
-                </button>
+                {(() => {
+                  const p1 = language === 'hi' ? 'प्रकाश संश्लेषण क्या है?' : 'Explain Photosynthesis';
+                  const p2 = language === 'hi' ? '×11 की शॉर्टकट ट्रिक' : '×11 multiplication trick';
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openAiGuru(p1)}
+                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                      >
+                        <Lightbulb size={14} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                        <span>{p1}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openAiGuru(p2)}
+                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-slate-700/70 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                      >
+                        <Zap size={14} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                        <span>{p2}</span>
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -781,15 +793,14 @@ export default function StudentToolbox() {
             </span>
           </div>
 
-          {/* 6. Grid — 3 columns, compact cards */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {activeToolPool
-              .filter((tool) => isToolVisible(tool) && matchesToolSearch(tool))
-              .map((tool) => {
+          {/* 6. Grid — 2 columns on mobile (no cramped mid-word clipping), 3 columns on sm+ */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+            {filteredTools.map((tool, index) => {
                 const locked = isToolLocked(tool);
                 const Icon = tool.Icon;
                 const isFav = favorites.includes(tool.id);
                 const categoryId = categoryForTool(tool.id);
+                const isMobileOrphan = filteredTools.length % 2 === 1 && index === filteredTools.length - 1;
 
                 return (
                   <div
@@ -804,7 +815,9 @@ export default function StudentToolbox() {
                         openTool(tool);
                       }
                     }}
-                    className="toolbox-tool-card group relative flex flex-col justify-between rounded-2xl border dark:border-slate-800 border-slate-200/90 dark:bg-slate-900 bg-white p-2.5 sm:p-3 hover:border-indigo-500/50 hover:shadow-md transition-colors cursor-pointer active:scale-[0.98] select-none min-h-[110px] sm:min-h-[125px]"
+                    className={`toolbox-tool-card group relative flex flex-col justify-between rounded-2xl border dark:border-slate-800 border-slate-200/90 dark:bg-slate-900 bg-white p-3 sm:p-3.5 hover:border-indigo-500/50 hover:shadow-md transition-colors cursor-pointer active:scale-[0.98] select-none min-h-[116px] sm:min-h-[126px] ${
+                      isMobileOrphan ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
                   >
                     <div>
                       {/* Soft tinted icon tile (~36px) */}
@@ -818,26 +831,26 @@ export default function StudentToolbox() {
                       </div>
 
                       {/* Title (bold, max 2 lines) */}
-                      <h3 className="mt-2 text-xs sm:text-sm font-bold dark:text-white text-slate-900 line-clamp-2 leading-tight">
+                      <h3 className="mt-2.5 text-xs sm:text-sm font-bold dark:text-white text-slate-900 line-clamp-2 leading-snug">
                         {t(tool.titleKey)}
                       </h3>
                     </div>
 
-                    {/* Bottom row: Free/Pro badge + Heart */}
-                    <div className="flex items-center justify-between gap-1 mt-auto pt-2">
+                    {/* Bottom row: Crisp single-line status/price badge + 44x44 Heart */}
+                    <div className="flex items-center justify-between gap-2 mt-auto pt-2.5">
                       {(!toolboxLoaded && !tool.isFree && tool.accessKey) ? (
-                        <span className="inline-block h-4 w-12 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" aria-hidden="true" />
+                        <span className="inline-block h-5 w-12 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" aria-hidden="true" />
                       ) : locked ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
-                          <LockKeyhole size={10} /> ₹{getToolConfig(tool).price ?? 49}
-                          {getToolConfig(tool).coinUnlock?.enabled ? ` · 🪙${getToolConfig(tool).coinUnlock.mode === TOOL_COIN_MODES.PER_USE ? getToolConfig(tool).coinUnlock.coinsPerUse : getToolConfig(tool).coinUnlock.coins24h}` : ''}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-bold tabular-nums whitespace-nowrap shrink-0">
+                          <LockKeyhole size={10} className="shrink-0" />
+                          <span>₹{getToolConfig(tool).price ?? 49}</span>
                         </span>
                       ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
-                        <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                           Pro
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                           {language === 'hi' ? 'मुफ़्त' : 'Free'}
                         </span>
                       )}
@@ -848,8 +861,9 @@ export default function StudentToolbox() {
                           e.stopPropagation();
                           toggleFavorite(tool.id);
                         }}
+                        onKeyDown={(e) => e.stopPropagation()}
                         aria-label={isFav ? t('tbRemoveFavorite') : t('tbAddFavorite')}
-                        className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-1.5 -my-1.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 transition-all active:scale-[0.98]"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 -my-2 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 transition-all active:scale-[0.98] shrink-0"
                       >
                         <Heart
                           size={16}
@@ -861,7 +875,7 @@ export default function StudentToolbox() {
                 );
               })}
 
-            {activeToolPool.filter((tool) => isToolVisible(tool) && matchesToolSearch(tool)).length === 0 && (
+            {filteredTools.length === 0 && (
               <div className="col-span-full rounded-2xl border border-dashed dark:border-slate-800 border-slate-300 p-8 text-center text-sm text-slate-500">
                 {t('tbNoSearchResults')}
               </div>
