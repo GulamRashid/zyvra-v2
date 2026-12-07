@@ -175,3 +175,51 @@ test('normalizeStructuredNote supports mindmap branch/point/topic/description al
   assert.equal(mm.root.children[0].children[1].note, 'Directly elected');
   assert.equal(mm.root.children[1].children[0].note, '1/3rd retire every 2 years');
 });
+
+test('normalizeStructuredNote parses string root + branches with title/points and title_hi/points_hi', () => {
+  const carbonMapNote = {
+    language: 'bilingual',
+    title: 'Carbon and its Compounds',
+    title_hi: 'कार्बन और इसके यौगिक',
+    blocks: [
+      {
+        type: 'mindmap',
+        title: 'Carbon and its Compounds (Master Map)',
+        title_hi: 'कार्बन और इसके यौगिक (मास्टर मैप)',
+        root: 'Carbon (Z = 6)',
+        root_hi: 'कार्बन (Z = 6)',
+        branches: [
+          {
+            title: 'Covalent Bonding',
+            title_hi: 'सहसंयोजक बंधन',
+            points: ['Electron sharing', 'Tetravalency (4 valence e-)'],
+            points_hi: ['इलेक्ट्रॉन साझेदारी', 'चतुःसंयोजकता']
+          },
+          {
+            title_hi: 'सजातीय श्रेणी',
+            points_hi: ['-CH2- अंतर', 'समान रासायनिक गुण']
+          }
+        ]
+      }
+    ]
+  };
+
+  const { note, errors } = normalizeStructuredNote(carbonMapNote);
+  assert.equal(errors.length, 0);
+  const mm = note.blocks[0];
+  assert.equal(mm.title, 'Carbon and its Compounds (Master Map)');
+  assert.equal(mm.title_hi, 'कार्बन और इसके यौगिक (मास्टर मैप)');
+  assert.equal(mm.root.label, 'Carbon (Z = 6)');
+  assert.equal(mm.root.label_hi, 'कार्बन (Z = 6)');
+  assert.equal(mm.root.children.length, 2);
+
+  assert.equal(mm.root.children[0].label, 'Covalent Bonding');
+  assert.equal(mm.root.children[0].label_hi, 'सहसंयोजक बंधन');
+  assert.equal(mm.root.children[0].children[0].label, 'Electron sharing');
+  assert.equal(mm.root.children[0].children[0].label_hi, 'इलेक्ट्रॉन साझेदारी');
+  assert.equal(mm.root.children[0].children[1].label_hi, 'चतुःसंयोजकता');
+
+  // Hindi-only branch without English points still populates children
+  assert.equal(mm.root.children[1].label, 'सजातीय श्रेणी');
+  assert.equal(mm.root.children[1].children[0].label, '-CH2- अंतर');
+});

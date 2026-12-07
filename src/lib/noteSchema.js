@@ -113,42 +113,48 @@ function normalizeChartBlock(block) {
   };
 }
 
-function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
-  if (!node || depth > maxDepth) return null;
-  if (typeof node === 'string') {
-    const clean = node.trim();
-    return clean ? { label: clean, label_hi: '', note: '', note_hi: '', children: [] } : null;
+function getFirstArray(obj, keys) {
+  if (!obj || typeof obj !== 'object') return [];
+  for (const key of keys) {
+    if (Array.isArray(obj[key])) return obj[key];
   }
-  if (typeof node !== 'object') return null;
+  return [];
+}
 
-  const label_hi = typeof (node.label_hi ?? node.topic_hi ?? node.title_hi ?? node.name_hi) === 'string'
-    ? String(node.label_hi ?? node.topic_hi ?? node.title_hi ?? node.name_hi).trim()
-    : '';
+function normalizeMindmapNode(node, depth = 0, maxDepth = 10, hiPeer = null) {
+  if ((node === null || node === undefined) && (hiPeer === null || hiPeer === undefined)) return null;
+  if (depth > maxDepth) return null;
+
+  if (typeof node === 'string' || (node === null && typeof hiPeer === 'string')) {
+    const clean = String(node ?? hiPeer ?? '').trim();
+    const cleanHi = typeof hiPeer === 'string' ? hiPeer.trim() : '';
+    return clean ? { label: clean, label_hi: cleanHi, note: '', note_hi: '', children: [] } : null;
+  }
+
+  const primary = node && typeof node === 'object' ? node : (hiPeer && typeof hiPeer === 'object' ? hiPeer : null);
+  if (!primary) return null;
+
+  const hiObj = hiPeer && typeof hiPeer === 'object' ? hiPeer : primary;
+  const label_hi_raw =
+    primary.label_hi ?? primary.topic_hi ?? primary.title_hi ?? primary.name_hi ??
+    (hiObj !== primary ? (hiObj.label ?? hiObj.topic ?? hiObj.title ?? hiObj.name ?? '') : '');
+  const label_hi = typeof label_hi_raw === 'string' ? label_hi_raw.trim() : '';
+
   const label = String(
-    node.label ?? node.topic ?? node.central_topic ?? node.name ?? node.title ?? node.text ?? label_hi ?? ''
+    primary.label ?? primary.topic ?? primary.central_topic ?? primary.name ?? primary.title ?? primary.text ?? label_hi ?? ''
   ).trim();
   if (!label) return null;
 
-  const rawChildren = Array.isArray(node.children)
-    ? node.children
-    : Array.isArray(node.branches)
-      ? node.branches
-      : Array.isArray(node.nodes)
-        ? node.nodes
-        : Array.isArray(node.subtopics)
-          ? node.subtopics
-          : Array.isArray(node.points)
-            ? node.points
-            : Array.isArray(node.items)
-              ? node.items
-              : [];
+  const rawChildren = getFirstArray(primary, ['children', 'branches', 'nodes', 'subtopics', 'points', 'items']);
+  const rawChildrenHi = getFirstArray(primary, ['children_hi', 'branches_hi', 'nodes_hi', 'subtopics_hi', 'points_hi', 'items_hi']);
 
-  const children = rawChildren
-    .map((c) => normalizeMindmapNode(c, depth + 1, maxDepth))
+  const effectiveChildren = rawChildren.length > 0 ? rawChildren : rawChildrenHi;
+  const children = effectiveChildren
+    .map((c, idx) => normalizeMindmapNode(c, depth + 1, maxDepth, rawChildrenHi[idx] ?? null))
     .filter(Boolean);
 
-  const rawNote = node.note ?? node.description ?? node.summary ?? node.details ?? node.subtitle ?? '';
-  const rawNoteHi = node.note_hi ?? node.description_hi ?? node.summary_hi ?? node.details_hi ?? node.subtitle_hi ?? '';
+  const rawNote = primary.note ?? primary.description ?? primary.summary ?? primary.details ?? primary.subtitle ?? '';
+  const rawNoteHi = primary.note_hi ?? primary.description_hi ?? primary.summary_hi ?? primary.details_hi ?? primary.subtitle_hi ?? '';
 
   return {
     label,
@@ -157,6 +163,50 @@ function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
     note_hi: typeof rawNoteHi === 'string' ? rawNoteHi.trim() : '',
     children
   };
+}
+
+function buildMindmapRootInput(rawBlock) {
+  const blockChildren = getFirstArray(rawBlock, ['branches', 'children', 'nodes', 'subtopics', 'points', 'items']);
+  const blockChildrenHi = getFirstArray(rawBlock, ['branches_hi', 'children_hi', 'nodes_hi', 'subtopics_hi', 'points_hi', 'items_hi']);
+
+  // Case 1: { type: 'mindmap', root: 'Carbon', root_hi: 'कार्बन', branches: [...] }
+  if (typeof rawBlock.root === 'string' && rawBlock.root.trim()) {
+    return {
+      label: rawBlock.root.trim(),
+      label_hi: typeof rawBlock.root_hi === 'string' ? rawBlock.root_hi.trim() : '',
+      note: typeof rawBlock.note === 'string' ? rawBlock.note.trim() : '',
+      note_hi: typeof rawBlock.note_hi === 'string' ? rawBlock.note_hi.trim() : '',
+      children: blockChildren,
+      children_hi: blockChildrenHi
+    };
+  }
+
+  // Case 2: { type: 'mindmap', root: { label: '...', ... }, branches?: [...] }
+  const objectCandidate = rawBlock.root || rawBlock.tree || rawBlock.data || rawBlock.mindmap;
+  if (objectCandidate && typeof objectCandidate === 'object' && !Array.isArray(objectCandidate)) {
+    const hasOwnChildren = getFirstArray(objectCandidate, ['children', 'branches', 'nodes', 'subtopics', 'points', 'items']).length > 0;
+    if (!hasOwnChildren && (blockChildren.length > 0 || blockChildrenHi.length > 0)) {
+      return {
+        ...objectCandidate,
+        children: blockChildren,
+        children_hi: blockChildrenHi
+      };
+    }
+    return objectCandidate;
+  }
+
+  // Case 3: Direct block-level mindmap fields without `root` wrapper
+  if (
+    blockChildren.length > 0 ||
+    blockChildrenHi.length > 0 ||
+    rawBlock.topic ||
+    rawBlock.central_topic ||
+    rawBlock.label
+  ) {
+    return rawBlock;
+  }
+
+  return null;
 }
 
 function normalizeTableBlock(block) {
@@ -295,16 +345,8 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
         return;
       }
       blocks.push(chart);
-    } else if (type === 'mindmap') {
-      const candidateRoot =
-        rawBlock.root ||
-        rawBlock.tree ||
-        rawBlock.data ||
-        rawBlock.mindmap ||
-        (rawBlock.branches || rawBlock.nodes || rawBlock.children || rawBlock.subtopics || rawBlock.points
-          ? rawBlock
-          : null);
-      const root = normalizeMindmapNode(candidateRoot);
+    } else if (type === 'mindmap' || type === 'mind_map' || type === 'mind-map') {
+      const root = normalizeMindmapNode(buildMindmapRootInput(rawBlock));
       if (!root) {
         errors.push(`Block #${idx + 1} (mindmap) requires a valid "root" node.`);
         return;

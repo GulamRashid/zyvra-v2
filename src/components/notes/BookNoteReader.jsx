@@ -716,7 +716,7 @@ export default function BookNoteReader({
                   className="rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
                 >
                   {mapTitle && <h4 className="text-sm font-black">{mapTitle}</h4>}
-                  <div className="w-full overflow-x-auto pb-1">
+                  <div className="w-full min-w-0 pb-1">
                     <MindmapBranch node={block.root} depth={0} showHindi={showHindi} />
                   </div>
                 </div>
