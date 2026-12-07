@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import BookNoteReader from '../notes/BookNoteReader';
 import { isStructuredNoteResource } from '../../lib/noteSchema';
 import {
+  ArrowLeft,
   Download,
   Expand,
   Minimize,
@@ -247,7 +248,16 @@ export default function PdfReaderModal({ resource, url, onClose }) {
           }`}>
             {/* Title & Badge */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white flex items-center justify-center transition-colors active:scale-95 shrink-0"
+                title="Back"
+                aria-label="Back"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 hidden sm:flex items-center justify-center text-amber-400 shrink-0">
                 <FileText size={16} />
               </div>
               <div className="min-w-0">

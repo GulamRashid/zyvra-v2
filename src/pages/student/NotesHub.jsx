@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -9,7 +9,7 @@ import {
   X
 } from 'lucide-react';
 import { FileTextIcon, FolderOpenIcon } from '@animateicons/react/lucide';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AnimatedLucideIcon from '../../components/common/AnimatedLucideIcon';
 import CheckoutModal from '../../components/common/CheckoutModal';
 import ContentIcon from '../../components/common/ContentIcon';
@@ -21,6 +21,7 @@ import useContentAccess from '../../hooks/useContentAccess';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import { getFolderPath, isPublished, sortContentItems } from '../../lib/content';
 import { getChapterNotesPricing, getFolderNotesPricing } from '../../lib/notesAccess';
+import { buildFolderChain, getNotesParentState, notesStateToParams } from '../../lib/notesNavigation';
 import { isStructuredNoteResource } from '../../lib/noteSchema';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
@@ -52,9 +53,14 @@ export default function NotesHub() {
   const { user, isAdmin } = useAuth();
   const { language } = useThemeLanguage();
 
-  const [selectedExamId, setSelectedExamId] = useState(null);
-  const [folderStack, setFolderStack] = useState([]);
-  const [selectedChapter, setSelectedChapter] = useState(null);
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navStackRef = useRef([]);
+
+  const urlExamId = searchParams.get('exam') || null;
+  const urlFolderId = searchParams.get('folder') || null;
+  const urlChapterId = searchParams.get('chapter') || null;
+
   const [searchQuery, setSearchQuery] = useState('');
 
   const [resources, setResources] = useState([]);
@@ -71,12 +77,53 @@ export default function NotesHub() {
     [exams]
   );
 
-  // Auto-select exam when only 1 published exam exists
+  const selectedChapter = useMemo(() => {
+    if (!urlChapterId) return null;
+    return chapters.find((c) => c.id === urlChapterId && isPublished(c)) || null;
+  }, [urlChapterId, chapters]);
+
+  // Resolve active exam from URL param, selected chapter/folder, or single-exam default
   const activeExam = useMemo(() => {
-    if (selectedExamId) return publishedExams.find((e) => e.id === selectedExamId) || null;
+    if (urlExamId) return publishedExams.find((e) => e.id === urlExamId) || null;
+    if (selectedChapter) {
+      const chFolder = folders.find((f) => f.id === selectedChapter.folder_id);
+      const derivedExamId = selectedChapter.exam_id || chFolder?.exam_id;
+      if (derivedExamId) {
+        return publishedExams.find((e) => e.id === derivedExamId) || null;
+      }
+    }
+    if (urlFolderId) {
+      const folderItem = folders.find((f) => f.id === urlFolderId);
+      if (folderItem?.exam_id) {
+        return publishedExams.find((e) => e.id === folderItem.exam_id) || null;
+      }
+    }
     if (publishedExams.length === 1) return publishedExams[0];
     return null;
-  }, [selectedExamId, publishedExams]);
+  }, [urlExamId, urlFolderId, selectedChapter, folders, publishedExams]);
+
+  const folderStack = useMemo(() => {
+    const targetFolderId = urlFolderId || selectedChapter?.folder_id || null;
+    if (!targetFolderId) return [];
+    const targetFolder = folders.find((f) => f.id === targetFolderId && isPublished(f));
+    return buildFolderChain(targetFolder, folders).filter((f) => f.allow_notes !== false);
+  }, [urlFolderId, selectedChapter, folders]);
+
+  const currentSearchKey = searchParams.toString();
+  useEffect(() => {
+    const stack = navStackRef.current;
+    if (stack.length > 0 && stack[stack.length - 1] === currentSearchKey) {
+      stack.pop();
+    }
+  }, [currentSearchKey]);
+
+  const pushNotesState = useCallback((nextState) => {
+    const nextParams = notesStateToParams(nextState);
+    const nextKey = new URLSearchParams(nextParams).toString();
+    if (nextKey === currentSearchKey) return;
+    navStackRef.current.push(currentSearchKey);
+    setSearchParams(nextParams);
+  }, [currentSearchKey, setSearchParams]);
 
   const currentFolder = folderStack[folderStack.length - 1] || null;
 
@@ -283,44 +330,62 @@ export default function NotesHub() {
     }
   };
 
-  const handleBack = () => {
-    if (selectedChapter) {
-      setSelectedChapter(null);
+  const canGoBack = Boolean(
+    searchQuery.trim() ||
+    selectedChapter ||
+    folderStack.length > 0 ||
+    (urlExamId && publishedExams.length > 1)
+  );
+
+  const handleBack = useCallback(() => {
+    if (searchQuery.trim()) {
+      setSearchQuery('');
       return;
     }
-    if (folderStack.length > 0) {
-      setFolderStack((prev) => prev.slice(0, -1));
+    if (navStackRef.current.length > 0) {
+      navigate(-1);
       return;
     }
-    if (selectedExamId && publishedExams.length > 1) {
-      setSelectedExamId(null);
+    const parentState = getNotesParentState({
+      examId: urlExamId || activeExam?.id || null,
+      folderId: urlFolderId || selectedChapter?.folder_id || null,
+      chapterId: selectedChapter?.id || null,
+      folders,
+      publishedExamCount: publishedExams.length
+    });
+    if (parentState) {
+      setSearchParams(notesStateToParams(parentState), { replace: true });
     }
-  };
+  }, [
+    searchQuery,
+    navigate,
+    urlExamId,
+    activeExam?.id,
+    urlFolderId,
+    selectedChapter,
+    folders,
+    publishedExams.length,
+    setSearchParams
+  ]);
 
   const openFolderFromSearch = (folder) => {
     setSearchQuery('');
-    setSelectedChapter(null);
-    setSelectedExamId(folder.exam_id);
-    const chain = [];
-    let cur = folder;
-    const seen = new Set();
-    while (cur && !seen.has(cur.id)) {
-      seen.add(cur.id);
-      chain.unshift(cur);
-      const pid = cur.parent_folder_id || cur.parent_id;
-      cur = pid ? folders.find((f) => f.id === pid) : null;
-    }
-    setFolderStack(chain);
+    pushNotesState({
+      examId: publishedExams.length > 1 ? folder.exam_id : null,
+      folderId: folder.id,
+      chapterId: null
+    });
   };
 
   const openChapterFromSearch = (chapter) => {
     const parentFolder = folders.find((f) => f.id === chapter.folder_id);
-    if (parentFolder) {
-      openFolderFromSearch(parentFolder);
-    } else {
-      setSearchQuery('');
-    }
-    setSelectedChapter(chapter);
+    const examId = parentFolder?.exam_id || chapter.exam_id || null;
+    setSearchQuery('');
+    pushNotesState({
+      examId: publishedExams.length > 1 ? examId : null,
+      folderId: parentFolder?.id || null,
+      chapterId: chapter.id
+    });
   };
 
   if (loading) return <LoadingSkeleton count={4} />;
@@ -338,7 +403,7 @@ export default function NotesHub() {
           </h1>
         </div>
 
-        {(selectedChapter || folderStack.length > 0 || (selectedExamId && publishedExams.length > 1)) && (
+        {canGoBack && (
           <button
             type="button"
             onClick={handleBack}
@@ -385,7 +450,7 @@ export default function NotesHub() {
             <>
               <button
                 type="button"
-                onClick={() => { setSelectedExamId(null); setFolderStack([]); setSelectedChapter(null); }}
+                onClick={() => pushNotesState({ examId: null, folderId: null, chapterId: null })}
                 className="hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1"
               >
                 {language === 'hi' ? 'सभी परीक्षाएं' : 'All Exams'}
@@ -395,7 +460,11 @@ export default function NotesHub() {
           )}
           <button
             type="button"
-            onClick={() => { setFolderStack([]); setSelectedChapter(null); }}
+            onClick={() => pushNotesState({
+              examId: publishedExams.length > 1 ? activeExam.id : null,
+              folderId: null,
+              chapterId: null
+            })}
             className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1 ${!folderStack.length && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
           >
             {activeExam.title}
@@ -405,7 +474,11 @@ export default function NotesHub() {
               <ChevronRight size={13} />
               <button
                 type="button"
-                onClick={() => { setFolderStack(folderStack.slice(0, idx + 1)); setSelectedChapter(null); }}
+                onClick={() => pushNotesState({
+                  examId: publishedExams.length > 1 ? activeExam.id : null,
+                  folderId: f.id,
+                  chapterId: null
+                })}
                 className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1 ${idx === folderStack.length - 1 && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
               >
                 {f.title}
@@ -494,7 +567,7 @@ export default function NotesHub() {
             <button
               key={exam.id}
               type="button"
-              onClick={() => { setSelectedExamId(exam.id); setFolderStack([]); setSelectedChapter(null); }}
+              onClick={() => pushNotesState({ examId: exam.id, folderId: null, chapterId: null })}
               className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors shadow-xs min-h-[76px]"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -659,7 +732,11 @@ export default function NotesHub() {
                     <button
                       key={folder.id}
                       type="button"
-                      onClick={() => setFolderStack((prev) => [...prev, folder])}
+                      onClick={() => pushNotesState({
+                        examId: publishedExams.length > 1 ? activeExam.id : null,
+                        folderId: folder.id,
+                        chapterId: null
+                      })}
                       className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors shadow-xs min-h-[72px]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -703,7 +780,11 @@ export default function NotesHub() {
                     <button
                       key={chapter.id}
                       type="button"
-                      onClick={() => setSelectedChapter(chapter)}
+                      onClick={() => pushNotesState({
+                        examId: publishedExams.length > 1 ? activeExam.id : null,
+                        folderId: currentFolder?.id || chapter.folder_id || null,
+                        chapterId: chapter.id
+                      })}
                       className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors min-h-[60px]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
