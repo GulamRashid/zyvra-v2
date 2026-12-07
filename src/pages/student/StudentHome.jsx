@@ -417,10 +417,10 @@ export default function StudentHome() {
       )}
 
       {/* ======================================================== */}
-      {/* 3. STACKED VERTICAL EXAM HUB + FOLDER NOTES              */}
+      {/* 3. GRID EXAM HUB + FOLDER NOTES                          */}
       {/* ======================================================== */}
       <section className="space-y-3" aria-label={language === 'hi' ? 'परीक्षा अध्ययन हब' : 'Exam Study Hub'}>
-        <div className="rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 divide-y dark:divide-slate-800 divide-slate-200/80 overflow-hidden shadow-xs">
+        <div className="grid grid-cols-2 gap-3">
           {homeHubItems.map((item) => {
             const Icon = HUB_ICON_MAP[item.icon] || CompassIcon;
             const title = language === 'hi' ? (item.titleHi || item.titleEn) : item.titleEn;
@@ -435,39 +435,40 @@ export default function StudentHome() {
                 onMouseEnter={() => setActiveIconId(`hub:${item.id}`)}
                 onMouseLeave={() => setActiveIconId(null)}
                 onPointerDown={() => setActiveIconId(`hub:${item.id}`)}
-                className="flex items-center justify-between gap-3.5 px-4 py-3.5 min-h-[56px] hover:bg-slate-50/90 dark:hover:bg-slate-800/60 active:bg-slate-100 dark:active:bg-slate-800 transition-colors group"
+                className="rounded-2xl sm:rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/45 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 min-w-0 min-h-[112px] shadow-xs transition-all active:scale-[0.98] group"
               >
-                <div className="w-10 h-10 rounded-2xl bg-indigo-500/12 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <AnimatedLucideIcon
-                    icon={Icon}
-                    size={20}
-                    color="currentColor"
-                    active={isRowActive}
-                  />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h4 className="text-sm font-bold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug truncate">
-                      {title}
-                    </h4>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/12 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <AnimatedLucideIcon
+                      icon={Icon}
+                      size={20}
+                      color="currentColor"
+                      active={isRowActive}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {badge && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                         {badge}
                       </span>
                     )}
+                    <ChevronRight
+                      size={16}
+                      className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all"
+                    />
                   </div>
+                </div>
+
+                <div className="min-w-0">
+                  <h4 className="text-sm font-extrabold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug truncate">
+                    {title}
+                  </h4>
                   {subtitle && (
-                    <p className="text-xs dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
+                    <p className="text-[11px] sm:text-xs dark:text-slate-400 text-slate-500 font-medium line-clamp-2 leading-snug mt-0.5">
                       {subtitle}
                     </p>
                   )}
                 </div>
-
-                <ChevronRight
-                  size={18}
-                  className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0"
-                />
               </Link>
             );
           })}
