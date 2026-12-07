@@ -318,7 +318,7 @@ export default function ChapterDetail() {
     }
 
     const loadAllChapterData = async () => {
-      const [resourceResult, bookmarkResult, testsResult, attemptsResult, practiceList] = await Promise.all([
+      const [resourceResult, bookmarkResult, testsResult, attemptsResult, practiceCountResult] = await Promise.all([
         hasNotes && !isComingSoon
           ? supabase
               .from('chapter_resources')
@@ -345,8 +345,11 @@ export default function ChapterDetail() {
               .limit(100)
           : Promise.resolve({ data: [], error: null }),
         hasPractice && !isComingSoon
-          ? fetchChapterPracticeQuestions().catch(() => [])
-          : Promise.resolve([])
+          ? supabase
+              .from('practice_questions')
+              .select('id', { count: 'exact', head: true })
+              .eq('chapter_id', chapter.id)
+          : Promise.resolve({ count: 0, error: null })
       ]);
 
       if (!active) return;
@@ -412,7 +415,7 @@ export default function ChapterDetail() {
         });
       }
 
-      const nextPractice = Array.isArray(practiceList) ? practiceList : [];
+      const nextPracticeCount = Number(practiceCountResult?.count || 0);
 
       setResources(nextResources);
       setBookmarks(nextBookmarks);
@@ -420,8 +423,7 @@ export default function ChapterDetail() {
       setTestAttempts(countMap);
       setCompletedAttempts(completedMap);
       setResumeAttempts(resumeMap);
-      setPracticeQuestions(nextPractice);
-      setPracticeQuestionsCount(nextPractice.length);
+      setPracticeQuestionsCount(nextPracticeCount);
       setResourcesLoading(false);
       setTestsLoading(false);
 
@@ -432,8 +434,8 @@ export default function ChapterDetail() {
         testAttempts: countMap,
         completedAttempts: completedMap,
         resumeAttempts: resumeMap,
-        practiceQuestions: nextPractice,
-        practiceQuestionsCount: nextPractice.length,
+        practiceQuestions: cached?.practiceQuestions || [],
+        practiceQuestionsCount: nextPracticeCount,
         ts: Date.now()
       });
     };
@@ -446,9 +448,9 @@ export default function ChapterDetail() {
     });
 
     return () => { active = false; };
-  }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id, fetchChapterPracticeQuestions]);
+  }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id]);
 
-  const handleStartPractice = async (subsetQuestions = null, subsetTitle = '') => {
+  const handleStartPractice = async (subsetQuestions = null, subsetTitle = '', chunkIndex = null) => {
     if (isLocked) {
       setNotice(language === 'hi' ? 'अभ्यास अनलॉक करने के लिए कृपया अध्याय खरीदें।' : 'Please unlock this chapter to start question practice.');
       return;
@@ -472,9 +474,12 @@ export default function ChapterDetail() {
         setNotice(t('chapterPracticePending'));
         return;
       }
-      const firstChunk = chunkPracticeQuestions(qs, 10)[0];
-      setActivePracticeSetQuestions(firstChunk ? firstChunk.questions : qs.slice(0, 10));
-      setActivePracticeSetTitle(`${chapter.title} — Set 1`);
+      const chunks = chunkPracticeQuestions(qs, 10);
+      const selectedChunk = Number.isInteger(chunkIndex) && chunks[chunkIndex]
+        ? chunks[chunkIndex]
+        : chunks[0];
+      setActivePracticeSetQuestions(selectedChunk ? selectedChunk.questions : qs.slice(0, 10));
+      setActivePracticeSetTitle(subsetTitle || `${chapter.title} — Set ${(chunkIndex ?? 0) + 1}`);
       setPracticeActive(true);
     } catch (err) {
       console.error('Error starting practice:', err);
@@ -894,10 +899,13 @@ export default function ChapterDetail() {
                       </div>
                     );
                   })
-                ) : practiceChunks.length > 0 ? (
+                ) : (practiceChunks.length > 0 || getPracticeSetChunkCount(practiceQuestionsCount, 10) > 0) ? (
                   <div className="space-y-3">
-                    {practiceChunks.map((chunk, setIdx) => {
-                      const { start, end, questions: setQs } = chunk;
+                    {Array.from({ length: practiceChunks.length || getPracticeSetChunkCount(practiceQuestionsCount, 10) }).map((_, setIdx) => {
+                      const chunk = practiceChunks[setIdx];
+                      const start = chunk ? chunk.start : setIdx * 10;
+                      const end = chunk ? chunk.end : Math.min(practiceQuestionsCount, (setIdx + 1) * 10);
+                      const setQs = chunk ? chunk.questions : null;
                       const setLabel = language === 'hi'
                         ? `अभ्यास सेट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
                         : `Practice Set ${setIdx + 1} (Q ${start + 1}–${end})`;
@@ -914,7 +922,7 @@ export default function ChapterDetail() {
                               <div className="flex items-center gap-3 text-xs dark:text-slate-400 text-slate-600 mt-0.5 flex-wrap">
                                 <span className="flex items-center gap-1">
                                   <CheckCircle2 size={12} className="text-emerald-500" />
-                                  <span>{setQs.length} {t('topicQuestions')}</span>
+                                  <span>{end - start} {t('topicQuestions')}</span>
                                 </span>
                                 <span className="flex items-center gap-1">
                                   <BookOpen size={12} className="text-emerald-500" />
@@ -928,7 +936,7 @@ export default function ChapterDetail() {
                             type="button"
                             className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition-all text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px] shadow-sm border border-indigo-400/20 shrink-0"
                             disabled={practiceLoading}
-                            onClick={() => handleStartPractice(setQs, `${chapter.title} · Set ${setIdx + 1}`)}
+                            onClick={() => handleStartPractice(setQs, `${chapter.title} · Set ${setIdx + 1}`, setIdx)}
                           >
                             {practiceLoading ? <LoaderCircle className="spin" size={15} /> : <Play size={15} />}
                             <span>{t('startPractice')}</span>

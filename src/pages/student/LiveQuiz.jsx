@@ -2334,16 +2334,21 @@ export default function LiveQuiz() {
     };
     stateRef.current.responses = nextResponses;
     setResponses(nextResponses);
-    if (attemptId) {
-      enqueuePendingAnswer(attemptId, {
-        question_id: question.id,
-        target_question_id: question.question_id || question.id,
-        selected_option: nextResponses[question.id]?.selected_option || null,
-        selected_option_id: nextResponses[question.id]?.selected_option_id || null,
-        marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
-      });
-    }
-    saveProgressSnapshot({ responses: nextResponses }, true);
+
+    // Defer localStorage serialization & snapshot sync to microtask so UI updates at 0ms
+    const queueMicro = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
+    queueMicro(() => {
+      if (attemptId) {
+        enqueuePendingAnswer(attemptId, {
+          question_id: question.id,
+          target_question_id: question.question_id || question.id,
+          selected_option: nextResponses[question.id]?.selected_option || null,
+          selected_option_id: nextResponses[question.id]?.selected_option_id || null,
+          marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
+        });
+      }
+      saveProgressSnapshot({ responses: nextResponses }, true);
+    });
 
     // 4. PRACTICE MODE: Fetch Authoritative Evaluation Securely
     const hasAuthoritative = Boolean(normalizeCorrectAnswer(
@@ -2469,16 +2474,21 @@ export default function LiveQuiz() {
     };
     stateRef.current.responses = nextResponses;
     setResponses(nextResponses);
-    if (attemptId) {
-      enqueuePendingAnswer(attemptId, {
-        question_id: question.id,
-        target_question_id: question.question_id || question.id,
-        selected_option: nextResponses[question.id]?.selected_option || null,
-        selected_option_id: nextResponses[question.id]?.selected_option_id || null,
-        marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
-      });
-    }
-    saveProgressSnapshot({ responses: nextResponses }, true);
+
+    // Defer localStorage serialization & snapshot sync to microtask so UI updates at 0ms
+    const queueMicro = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
+    queueMicro(() => {
+      if (attemptId) {
+        enqueuePendingAnswer(attemptId, {
+          question_id: question.id,
+          target_question_id: question.question_id || question.id,
+          selected_option: nextResponses[question.id]?.selected_option || null,
+          selected_option_id: nextResponses[question.id]?.selected_option_id || null,
+          marked_for_review: Boolean(nextResponses[question.id]?.marked_for_review)
+        });
+      }
+      saveProgressSnapshot({ responses: nextResponses }, true);
+    });
 
     if (attemptId && supabase) {
       const clearPayload = {
