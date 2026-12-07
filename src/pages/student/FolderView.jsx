@@ -128,7 +128,7 @@ export default function FolderView() {
       : '/explore';
 
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100">
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100">
       {/* Sticky Breadcrumbs */}
         <nav className="sticky top-0 z-20 -mx-1 px-1 py-2 dark:bg-[#0B1120]/95 bg-[#F8FAFC]/95 backdrop-blur-md flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 overflow-x-auto no-scrollbar">
           <Link

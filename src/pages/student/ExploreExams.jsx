@@ -207,7 +207,7 @@ export default function ExploreExams() {
   return (
     <div
       ref={examsTabSwipeRef}
-      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-900 dark:text-slate-100 overflow-x-hidden"
+      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100 overflow-x-hidden"
       {...examsTabSwipeHandlers}
     >
       {/* Page Heading Banner */}
