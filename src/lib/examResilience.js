@@ -129,8 +129,8 @@ export function isAttemptLeaseOwnedByOther(attemptId, currentTabId, storage = nu
 export function createAttemptTabLease({ attemptId, onLeaseLost, storage = null }) {
   if (!attemptId) return () => {};
   const store = getSafeStorage(storage);
-  const tabId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
-    ? crypto.randomUUID()
+  const tabId = (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function')
+    ? globalThis.crypto.randomUUID()
     : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   const leaseKey = `${ATTEMPT_LEASE_PREFIX}${attemptId}`;
   let released = false;
@@ -145,9 +145,9 @@ export function createAttemptTabLease({ attemptId, onLeaseLost, storage = null }
   writeLease();
 
   let channel = null;
-  if (typeof BroadcastChannel !== 'undefined') {
+  if (typeof globalThis.BroadcastChannel !== 'undefined') {
     try {
-      channel = new BroadcastChannel(leaseKey);
+      channel = new globalThis.BroadcastChannel(leaseKey);
       channel.postMessage({ type: 'CLAIM_LEASE', tabId });
       channel.onmessage = (event) => {
         if (released) return;

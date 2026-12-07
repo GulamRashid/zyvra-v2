@@ -60,8 +60,8 @@ export function AnimatedLottieIcon({
         animRef.current = animInstance;
         setIsLoaded(true);
 
-        if (typeof IntersectionObserver !== 'undefined') {
-          observer = new IntersectionObserver(
+        if (typeof globalThis.IntersectionObserver !== 'undefined') {
+          observer = new globalThis.IntersectionObserver(
             (entries) => {
               const entry = entries[0];
               if (!entry || !animRef.current) return;

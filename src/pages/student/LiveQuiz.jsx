@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -11,7 +11,6 @@ import {
   ChevronRight,
   CircleX,
   Clock3,
-  Flag,
   Grid3X3,
   Info,
   ListChecks,
@@ -23,9 +22,6 @@ import {
   RefreshCw,
   RotateCcw,
   Target,
-  Swords,
-  Maximize2,
-  Minimize2,
   Wifi,
   WifiOff,
   X
@@ -2636,7 +2632,7 @@ export default function LiveQuiz() {
     }
     setToast(nextResponses[question.id].marked_for_review ? 'Question bookmarked for review.' : 'Bookmark removed.');
     window.setTimeout(() => setBookmarkSaving(false), 250);
-  }, [bookmarkSaving, responses, question, saveProgressSnapshot, user?.id, testId, test?.title, language, questionHindi, questionEnglish, optionEntries]);
+  }, [bookmarkSaving, responses, question, saveProgressSnapshot, user?.id, testId, test?.title, language, questionHindi, questionEnglish, optionEntries, attemptId]);
 
   const goTo = useCallback((index) => {
     setCurrentIndex(index);

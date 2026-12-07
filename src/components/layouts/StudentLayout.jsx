@@ -26,7 +26,7 @@ import { recoverOfflineSubmittedBackups } from '../../lib/examResilience';
 const sections = [
   { to: '/', label: 'Home', key: 'home', Icon: Home },
   { to: '/explore', label: 'Explore Exams', key: 'explore', Icon: Compass },
-  { to: '/purchases', label: 'My Courses', key: 'purchases', Icon: GraduationCap },
+  { to: '/purchases', label: 'My Exams', key: 'purchases', Icon: GraduationCap },
   { to: '/tests', label: 'Practice & Tests', key: 'tests', Icon: ClipboardList },
   { to: '/bookmarks', label: 'Saved Bookmarks', key: 'bookmarks', Icon: Bookmark },
   { to: '/analytics', label: 'Performance & Analytics', key: 'analytics', Icon: ChartNoAxesColumn },

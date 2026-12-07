@@ -70,8 +70,8 @@ export default function StudentPurchases() {
     } catch (err) {
       console.warn('Error loading student purchases:', err);
       setError(language === 'hi'
-        ? 'आपके कोर्स और खरीदारी लोड नहीं हो सके। कृपया दोबारा प्रयास करें।'
-        : 'Unable to load your courses & purchases. Please refresh.');
+        ? 'आपकी परीक्षाएं और खरीदारी लोड नहीं हो सकीं। कृपया दोबारा प्रयास करें।'
+        : 'Unable to load your exams & purchases. Please refresh.');
     } finally {
       setLoading(false);
     }
@@ -270,7 +270,7 @@ export default function StudentPurchases() {
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold dark:text-white text-slate-900 tracking-tight">
-              {language === 'hi' ? 'मेरे कोर्सेज (My Courses)' : 'My Enrolled Courses'}
+              {language === 'hi' ? 'मेरी परीक्षाएं (My Exams)' : 'My Enrolled Exams'}
             </h1>
             <p className="text-xs dark:text-slate-400 text-slate-600 font-medium">
               {language === 'hi'
@@ -283,7 +283,7 @@ export default function StudentPurchases() {
             type="button"
             onClick={loadPurchases}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700/60 border-slate-200 text-xs font-bold dark:text-slate-200 text-slate-700 shadow-xs transition-colors shrink-0 active:scale-95"
-            title="Refresh courses"
+            title="Refresh exams"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>{language === 'hi' ? 'रिफ्रेश' : 'Refresh'}</span>
@@ -309,7 +309,7 @@ export default function StudentPurchases() {
             }`}
           >
             <BookOpen size={14} />
-            <span>{language === 'hi' ? 'मेरे कोर्सेज व फोल्डर्स' : 'My Courses & Folders'}</span>
+            <span>{language === 'hi' ? 'मेरी परीक्षाएं व फोल्डर्स' : 'My Exams & Folders'}</span>
             <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === 'courses' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
               {enrolledCount}
             </span>
@@ -400,7 +400,7 @@ export default function StudentPurchases() {
                   className="text-slate-500 hover:text-indigo-600 dark:hover:text-white whitespace-nowrap flex items-center gap-1.5"
                 >
                   <Home size={13} className="shrink-0" />
-                  <span>{language === 'hi' ? 'मेरे कोर्सेज' : 'My Courses'}</span>
+                  <span>{language === 'hi' ? 'मेरी परीक्षाएं' : 'My Exams'}</span>
                 </button>
 
                 {/* Exam Crumb */}
@@ -451,8 +451,8 @@ export default function StudentPurchases() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   language === 'hi'
-                    ? 'अपने कोर्सेज, विषय, सब-फोल्डर या टेस्ट सर्च करें...'
-                    : 'Search subjects, sub-folders, or tests in your enrolled courses...'
+                    ? 'अपनी परीक्षाएं, विषय, सब-फोल्डर या टेस्ट सर्च करें...'
+                    : 'Search subjects, sub-folders, or tests in your enrolled exams...'
                 }
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 text-xs sm:text-sm font-medium dark:text-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 transition-colors shadow-xs"
               />
@@ -600,10 +600,10 @@ export default function StudentPurchases() {
                 <div className="flex items-center justify-between px-1">
                   <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
                     <GraduationCap size={15} className="text-indigo-500" />
-                    <span>{language === 'hi' ? 'आपके नामांकित कोर्सेज' : 'Your Enrolled Courses'}</span>
+                    <span>{language === 'hi' ? 'आपकी नामांकित परीक्षाएं' : 'Your Enrolled Exams'}</span>
                   </h3>
                   <span className="text-[11px] text-emerald-500 font-bold">
-                    ✓ {enrolledCount} {language === 'hi' ? 'कोर्स उपलब्ध' : 'courses ready'}
+                    ✓ {enrolledCount} {language === 'hi' ? 'परीक्षाएं उपलब्ध' : 'exams ready'}
                   </span>
                 </div>
 
@@ -615,12 +615,12 @@ export default function StudentPurchases() {
                     </div>
                     <div className="space-y-1.5">
                       <h3 className="text-base sm:text-lg font-black dark:text-white text-slate-900">
-                        {language === 'hi' ? 'अभी तक कोई कोर्स नहीं खरीदा गया है' : 'No courses enrolled yet'}
+                        {language === 'hi' ? 'अभी तक कोई परीक्षा पैक नहीं खरीदा गया है' : 'No exams enrolled yet'}
                       </h3>
                       <p className="text-xs sm:text-sm dark:text-slate-400 text-slate-600 max-w-md mx-auto">
                         {language === 'hi'
                           ? 'अपनी तैयारी शुरू करने के लिए हमारी परीक्षा और टेस्ट सीरीज चुनें। खरीदने के बाद आपके सभी मुख्य विषय और फोल्डर्स सीधे यहां दिखाई देंगे।'
-                          : 'When you purchase subject folders, exam passes or the All-Access Pass, your course folders will appear directly here for structured 1-tap study.'}
+                          : 'When you purchase subject folders, exam passes or the All-Access Pass, your exam folders will appear directly here for structured 1-tap study.'}
                       </p>
                     </div>
                     <div className="pt-2">
@@ -701,7 +701,7 @@ export default function StudentPurchases() {
                               onClick={() => handleSelectExam(exam)}
                               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95 group-hover:shadow-indigo-500/20"
                             >
-                              <span>{language === 'hi' ? 'कोर्स खोलें' : 'Open Course'}</span>
+                              <span>{language === 'hi' ? 'परीक्षा खोलें' : 'Open Exam'}</span>
                               <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                             </button>
                           </div>
@@ -835,7 +835,7 @@ export default function StudentPurchases() {
                     </div>
                     <div>
                       <span className="text-[10px] uppercase font-black tracking-wider text-indigo-500 block">
-                        {language === 'hi' ? 'चयनित कोर्स' : 'Selected Course'}
+                        {language === 'hi' ? 'चयनित परीक्षा' : 'Selected Exam'}
                       </span>
                       <h2 className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
                         {selectedExam.title}
@@ -1170,7 +1170,7 @@ export default function StudentPurchases() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-black dark:text-white text-slate-900 text-sm">
-                              {order.item_title || order.item_id || 'Course Package'}
+                              {order.item_title || order.item_id || 'Exam Package'}
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${

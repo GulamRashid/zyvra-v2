@@ -164,7 +164,10 @@ export default function StudentToolbox() {
   const [preferenceOwner, setPreferenceOwner] = useState(user?.id || 'guest');
   const searchText = toolSearch.trim().toLocaleLowerCase(language === 'hi' ? 'hi-IN' : 'en-IN');
   const allTools = Object.values(CATEGORY_TOOLS).flat();
-  const matchesToolSearch = (tool) => !searchText || `${t(tool.titleKey)} ${t(tool.subtitleKey)} ${tool.id}`.toLocaleLowerCase(language === 'hi' ? 'hi-IN' : 'en-IN').includes(searchText);
+  const matchesToolSearch = useCallback(
+    (tool) => !searchText || `${t(tool.titleKey)} ${t(tool.subtitleKey)} ${tool.id}`.toLocaleLowerCase(language === 'hi' ? 'hi-IN' : 'en-IN').includes(searchText),
+    [searchText, t, language]
+  );
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [id, ...current]);
   const categoryForTool = (toolId) => Object.entries(CATEGORY_TOOLS).find(([, items]) => items.some((item) => item.id === toolId))?.[0] || null;
   useEffect(() => {

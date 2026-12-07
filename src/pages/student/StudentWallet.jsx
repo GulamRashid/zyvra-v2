@@ -225,7 +225,7 @@ export default function StudentWallet() {
         </h1>
         <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-600 font-medium mt-0.5">
           {isHindi
-            ? 'अभ्यास से कमाए गए कॉइन्स देखें और कोर्स व टूल्स पर छूट पाएँ।'
+            ? 'अभ्यास से कमाए गए कॉइन्स देखें और परीक्षा पैक व टूल्स पर छूट पाएँ।'
             : 'Track the coins you earn through learning and spend on your next study path.'}
         </p>
       </div>
@@ -358,7 +358,7 @@ export default function StudentWallet() {
                 </strong>
                 <small className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   {isHindi
-                    ? 'योग्य कोर्स और टूल्स पर 10 कॉइन्स = ₹1 की तुरंत छूट पाएँ।'
+                    ? 'योग्य परीक्षा पैक और टूल्स पर 10 कॉइन्स = ₹1 की तुरंत छूट पाएँ।'
                     : '10 coins = ₹1 discount on eligible purchases.'}
                 </small>
               </div>
@@ -377,7 +377,7 @@ export default function StudentWallet() {
               className="w-full py-2.5 px-3 rounded-xl dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-200 text-slate-800 flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
               to="/explore"
             >
-              <span>{isHindi ? 'कोर्स पर उपयोग करें' : 'Redeem on Courses'}</span>
+              <span>{isHindi ? 'परीक्षाओं पर उपयोग करें' : 'Redeem on Exams'}</span>
             </Link>
           </div>
         </section>

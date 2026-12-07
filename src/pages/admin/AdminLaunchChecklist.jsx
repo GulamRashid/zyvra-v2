@@ -42,7 +42,7 @@ export default function AdminLaunchChecklist() {
         supabase.from('coin_wallets').select('balance'),
         supabase.from('coin_transactions').select('*', { count: 'exact', head: true }),
         supabase.from('payment_orders').select('id, amount, status').eq('status', 'pending'),
-        supabase.from('daily_questions').select('id, active_date').eq('active_date', todayIST),
+        supabase.from('daily_challenges').select('id, target_date').eq('target_date', todayIST),
         supabase.from('promotional_banners').select('id, title, is_active, text_color, overlay_opacity, alt_text').eq('is_active', true),
         supabase.from('profiles').select('id, full_name, email, mobile, created_at').limit(1000)
       ]);

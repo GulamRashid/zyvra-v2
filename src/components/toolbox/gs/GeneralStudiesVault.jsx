@@ -77,7 +77,7 @@ export default function GeneralStudiesVault() {
     };
   }, [activeSubject, sectionsBySubject]);
 
-  const currentSections = sectionsBySubject[activeSubject] || [];
+  const currentSections = useMemo(() => sectionsBySubject[activeSubject] || [], [sectionsBySubject, activeSubject]);
 
   const toggleStar = (itemId) => {
     setStarredIds((prev) => {

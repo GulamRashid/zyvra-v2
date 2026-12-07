@@ -318,7 +318,7 @@ export default function ChapterDetail() {
     }
 
     const loadAllChapterData = async () => {
-      const [resourceResult, bookmarkResult, testsResult, attemptsResult, practiceCountResult] = await Promise.all([
+      const [resourceResult, bookmarkResult, testsResult, attemptsResult] = await Promise.all([
         hasNotes && !isComingSoon
           ? supabase
               .from('chapter_resources')
@@ -343,13 +343,7 @@ export default function ChapterDetail() {
               .eq('user_id', user.id)
               .order('created_at', { ascending: false })
               .limit(100)
-          : Promise.resolve({ data: [], error: null }),
-        hasPractice && !isComingSoon
-          ? supabase
-              .from('practice_questions')
-              .select('id', { count: 'exact', head: true })
-              .eq('chapter_id', chapter.id)
-          : Promise.resolve({ count: 0, error: null })
+          : Promise.resolve({ data: [], error: null })
       ]);
 
       if (!active) return;
@@ -415,7 +409,7 @@ export default function ChapterDetail() {
         });
       }
 
-      const nextPracticeCount = Number(practiceCountResult?.count || 0);
+      const hasPracticeTests = availableTests.some((t) => t.solution_mode === 'immediate');
 
       setResources(nextResources);
       setBookmarks(nextBookmarks);
@@ -423,9 +417,27 @@ export default function ChapterDetail() {
       setTestAttempts(countMap);
       setCompletedAttempts(completedMap);
       setResumeAttempts(resumeMap);
-      setPracticeQuestionsCount(nextPracticeCount);
       setResourcesLoading(false);
       setTestsLoading(false);
+
+      let nextPractice = cached?.practiceQuestions || [];
+      let nextPracticeCount = Number(cached?.practiceQuestionsCount || nextPractice.length || 0);
+
+      // Only load chapter-level practice questions fallback when no immediate Practice Set tests exist
+      if (hasPractice && !isComingSoon && !hasPracticeTests) {
+        try {
+          const loadedPractice = await fetchChapterPracticeQuestions();
+          if (!active) return;
+          if (Array.isArray(loadedPractice)) {
+            nextPractice = loadedPractice;
+            nextPracticeCount = loadedPractice.length;
+            setPracticeQuestions(nextPractice);
+            setPracticeQuestionsCount(nextPracticeCount);
+          }
+        } catch (e) {
+          console.warn('Practice questions fallback note:', e);
+        }
+      }
 
       chapterDetailCache.set(cacheKey, {
         resources: nextResources,
@@ -434,7 +446,7 @@ export default function ChapterDetail() {
         testAttempts: countMap,
         completedAttempts: completedMap,
         resumeAttempts: resumeMap,
-        practiceQuestions: cached?.practiceQuestions || [],
+        practiceQuestions: nextPractice,
         practiceQuestionsCount: nextPracticeCount,
         ts: Date.now()
       });
@@ -448,7 +460,7 @@ export default function ChapterDetail() {
     });
 
     return () => { active = false; };
-  }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id]);
+  }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id, fetchChapterPracticeQuestions]);
 
   const handleStartPractice = async (subsetQuestions = null, subsetTitle = '', chunkIndex = null) => {
     if (isLocked) {
