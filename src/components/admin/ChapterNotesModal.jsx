@@ -10,6 +10,7 @@ import { getContentErrorMessage, sanitizeDocumentInputUrl, slugify } from '../..
 import {
   createSampleStructuredNote,
   isStructuredNoteResource,
+  normalizeChapterResourceType,
   normalizeStructuredNote
 } from '../../lib/noteSchema';
 import { normalizeNotesAccessMode } from '../../lib/notesAccess';
@@ -344,7 +345,7 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
       const payload = {
         chapter_id: chapter.id,
         title: title.trim(),
-        resource_type: 'structured_json',
+        resource_type: normalizeChapterResourceType('structured_json', 'notes'),
         note_format: 'structured_json',
         storage_provider: 'github',
         file_url: result.jsdelivrUrl || result.rawUrl,
@@ -394,7 +395,7 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
       const payload = {
         chapter_id: chapter.id,
         title: title.trim(),
-        resource_type: externalType,
+        resource_type: normalizeChapterResourceType(externalType, 'pdf'),
         note_format: isJson ? 'structured_json' : 'pdf',
         storage_provider: isJson ? 'url' : 'url',
         file_url: cleanUrl,

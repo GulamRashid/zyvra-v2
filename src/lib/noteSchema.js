@@ -331,6 +331,26 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
   };
 }
 
+export const ALLOWED_CHAPTER_RESOURCE_TYPES = Object.freeze([
+  'pdf',
+  'formula_sheet',
+  'revision_sheet',
+  'notes',
+  'structured_json',
+  'json_notes',
+  'book_notes',
+  'doc',
+  'document',
+  'video',
+  'link'
+]);
+
+export function normalizeChapterResourceType(type, fallback = 'pdf') {
+  const clean = String(type || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (ALLOWED_CHAPTER_RESOURCE_TYPES.includes(clean)) return clean;
+  return fallback;
+}
+
 export function isStructuredNoteResource(resource, url = '') {
   const fmt = String(resource?.note_format || '').toLowerCase();
   const rType = String(resource?.resource_type || '').toLowerCase();

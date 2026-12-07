@@ -18,6 +18,7 @@ const normalizeResourceType = (type) => {
   const clean = String(type || '').trim().toLowerCase();
   if (clean === 'formula sheet' || clean === 'formula-sheet' || clean === 'formula_sheet') return 'formula_sheet';
   if (clean === 'revision sheet' || clean === 'revision-sheet' || clean === 'revision_sheet') return 'revision_sheet';
+  if (clean === 'structured_json' || clean === 'json_notes' || clean === 'book_notes') return 'structured_json';
   if (clean === 'notes') return 'notes';
   return 'pdf';
 };
@@ -26,7 +27,8 @@ const formatResourceType = (type) => ({
   pdf: 'PDF',
   formula_sheet: 'Formula Sheet',
   revision_sheet: 'Revision Sheet',
-  notes: 'Notes'
+  notes: 'Notes',
+  structured_json: 'Structured Book Note'
 }[String(type || '').toLowerCase()] || type || 'PDF');
 
 const normalizePricingMode = (mode) => {

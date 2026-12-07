@@ -6,8 +6,10 @@ import {
   isTestsUnlockedStrict
 } from '../src/lib/notesAccess.js';
 import {
+  ALLOWED_CHAPTER_RESOURCE_TYPES,
   createSampleStructuredNote,
   isStructuredNoteResource,
+  normalizeChapterResourceType,
   normalizeStructuredNote,
   sanitizeSvgMarkup
 } from '../src/lib/noteSchema.js';
@@ -130,4 +132,11 @@ test('normalizeStructuredNote supports Hindi-only blocks and preserves bilingual
   assert.deepEqual(note.blocks[3].headers_hi, ['शासक', 'विशेषता']);
   assert.deepEqual(note.blocks[4].labels_hi, ['2023', '2024']);
   assert.equal(note.blocks[5].root.note_hi, 'केंद्रीकृत शासन');
+});
+
+test('normalizeChapterResourceType normalizes structured_json and legacy types to DB-allowed values', () => {
+  assert.equal(ALLOWED_CHAPTER_RESOURCE_TYPES.includes('structured_json'), true);
+  assert.equal(normalizeChapterResourceType('structured_json'), 'structured_json');
+  assert.equal(normalizeChapterResourceType('Formula Sheet'), 'formula_sheet');
+  assert.equal(normalizeChapterResourceType('unknown_custom_type', 'notes'), 'notes');
 });
