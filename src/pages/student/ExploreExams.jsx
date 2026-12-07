@@ -218,35 +218,6 @@ export default function ExploreExams() {
       className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100 overflow-x-hidden"
       {...examsTabSwipeHandlers}
     >
-      {/* Page Heading Banner */}
-        <div className="rounded-3xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 text-sm">
-                <GraduationCap size={16} />
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                {language === 'hi' ? 'पाठ्यक्रम एक्सप्लोरर' : 'Syllabus Explorer'}
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold dark:text-white text-slate-900 tracking-tight">
-              {language === 'hi' ? 'परीक्षाएं और पाठ्यक्रम' : 'Explore Exams'}
-            </h1>
-            <p className="text-xs dark:text-slate-400 text-slate-600 font-medium">
-              {language === 'hi' ? 'अपनी परीक्षा चुनें और विषयवार नोट्स व टेस्ट सीरीज एक्सप्लोर करें।' : 'Choose an exam to view its syllabus, chapters and test series.'}
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 text-xs font-bold dark:text-indigo-300 text-indigo-700 shrink-0">
-            <GraduationCap size={15} />
-            <span>
-              {loading
-                ? (language === 'hi' ? 'लोड हो रहा है…' : 'Loading…')
-                : `${visibleExams.length} ${language === 'hi' ? 'परीक्षाएं उपलब्ध' : visibleExams.length === 1 ? 'Exam' : 'Exams'}`}
-            </span>
-          </div>
-        </div>
-
         {/* Segmented Tabs: Only shown when user has at least 1 purchased/unlocked exam */}
         {hasPurchasedExams && (
           <div className="flex items-center gap-1.5 p-1 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs">
@@ -306,49 +277,6 @@ export default function ExploreExams() {
           </label>
         </div>
 
-        {/* Category Filters */}
-        {categories.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" aria-label="Filter by exam category">
-            {categories.map((item) => {
-              const isSelected = selectedCategory === item.name;
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => setSelectedCategory(item.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[44px] ${
-                    isSelected
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
-                  }`}
-                >
-                  <span>{item.name}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                    isSelected ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'
-                  }`}>
-                    {item.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {error && (
-          <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold">
-            {error}
-          </div>
-        )}
-
-        {loading && <LoadingSkeleton variant="cards" count={6} />}
-
-        {!loading && !error && !visibleExams.length && (
-          <div className="p-8 rounded-3xl dark:bg-slate-900 bg-white shadow-xs border dark:border-slate-800 border-slate-200 text-center space-y-2">
-            <BookOpen size={28} className="mx-auto text-indigo-500 opacity-60" />
-            <strong className="block text-sm dark:text-white text-slate-900">No exams available matching your search.</strong>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Try a different keyword or view all exams.</span>
-          </div>
-        )}
-
         {/* Full Pass Active Compact Status */}
         {effectiveHasFullPass && !search.trim() && (
           <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2">
@@ -359,7 +287,7 @@ export default function ExploreExams() {
           </div>
         )}
 
-        {/* All-Access Platform Full Pass Banner (Shown in Explore view for non-Full-Pass users) */}
+        {/* All-Access Platform Full Pass Banner (Shown below search bar for non-Full-Pass users) */}
         {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && fullPassConfig.show_banner !== false && !search.trim() && !effectiveHasFullPass && (
           fullPassConfig.banner_image_url && !bannerImageFailed ? (
             <button
@@ -443,6 +371,49 @@ export default function ExploreExams() {
               </div>
             </div>
           )
+        )}
+
+        {/* Category Filters */}
+        {categories.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" aria-label="Filter by exam category">
+            {categories.map((item) => {
+              const isSelected = selectedCategory === item.name;
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => setSelectedCategory(item.name)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[44px] ${
+                    isSelected
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  <span>{item.name}</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    isSelected ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'
+                  }`}>
+                    {item.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {error && (
+          <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border dark:border-rose-500/30 border-rose-200 text-rose-600 dark:text-rose-300 text-xs font-bold">
+            {error}
+          </div>
+        )}
+
+        {loading && <LoadingSkeleton variant="cards" count={6} />}
+
+        {!loading && !error && !visibleExams.length && (
+          <div className="p-8 rounded-3xl dark:bg-slate-900 bg-white shadow-xs border dark:border-slate-800 border-slate-200 text-center space-y-2">
+            <BookOpen size={28} className="mx-auto text-indigo-500 opacity-60" />
+            <strong className="block text-sm dark:text-white text-slate-900">No exams available matching your search.</strong>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Try a different keyword or view all exams.</span>
+          </div>
         )}
 
         {/* Exams List (Compact High-Clarity Rows) */}
