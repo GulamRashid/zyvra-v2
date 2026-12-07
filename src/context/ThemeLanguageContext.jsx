@@ -684,9 +684,12 @@ export function ThemeLanguageProvider({ children }) {
       document.body.classList.toggle('dark', !light);
       root.classList.toggle('light', light);
       root.classList.toggle('dark', !light);
+      root.style.backgroundColor = '';
+      document.body.style.backgroundColor = '';
       root.style.colorScheme = light ? 'light' : 'dark';
-      const themeColor = document.querySelector('meta[name="theme-color"]');
-      themeColor?.setAttribute('content', light ? '#F8FAFC' : '#0B1120');
+      document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+        meta.setAttribute('content', light ? '#F8FAFC' : '#0B1120');
+      });
     };
     applyTheme();
     system.addEventListener?.('change', applyTheme);

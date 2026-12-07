@@ -38,10 +38,10 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
  */
 export default function PdfReaderModal({ resource, url, onClose }) {
   useModalBack(true, onClose, 'pdf-reader');
-  const { theme: appTheme } = useThemeLanguage();
+  const { resolvedTheme } = useThemeLanguage();
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
-  const [readingTheme, setReadingTheme] = useState(() => (appTheme === 'dark' ? 'dark' : 'light')); // 'light' | 'dark' | 'sepia'
+  const [readingTheme, setReadingTheme] = useState(() => (resolvedTheme === 'dark' ? 'dark' : 'light')); // 'light' | 'dark' | 'sepia'
   const [fullscreen, setFullscreen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [engine, setEngine] = useState('auto'); // 'auto' | 'gdocs' | 'direct'

@@ -14,7 +14,9 @@
   --panel-glass: rgba(30, 41, 59, 0.85);
   --text: #F8FAFC;
   --muted: #94A3B8;
+  --text-muted: #94A3B8;
   --line: rgba(99, 102, 241, 0.18);
+  --border-color: rgba(148, 163, 184, 0.16);
   --line-active: rgba(99, 102, 241, 0.38);
   --green: #10B981;
   --gold: #F59E0B;
@@ -84,7 +86,9 @@ html:not(.dark) body.light {
   --text: #0F172A; /* Slate 900: primary headings/titles */
   --body-text: #334155; /* Slate 700: subtitles and body text */
   --muted: #64748B; /* Slate 500: metadata, breadcrumbs, tags */
+  --text-muted: #64748B;
   --line: rgba(99, 102, 241, 0.18); /* subtle indigo border */
+  --border-color: rgba(15, 23, 42, 0.12);
   --line-active: rgba(99, 102, 241, 0.45);
   --green: #10B981; /* Electric Emerald */
   --gold: #F59E0B; /* Bright Amber */
@@ -124,15 +128,11 @@ body.light {
   color: #334155;
 }
 
-/* Light mode primary headings and titles: #0F172A (Slate 900) */
-body.light h1:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light h2:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light h3:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light h4:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light h5:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light h6:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light strong:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
-body.light b:not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *),
+/* Light mode primary headings and titles: #0F172A (Slate 900) with low specificity so explicit utility classes win */
+body.light :where(h1, h2, h3, h4, h5, h6, strong, b):not([role="dialog"] *):not(.dark-dialog *):not(.modal-dialog *):not(.hero-carousel-banner *):not(.wallet-hero *) {
+  color: #0F172A;
+}
+
 body.light .card-heading h3,
 body.light .section-heading h2,
 body.light .quiz-question-text,
@@ -167,8 +167,11 @@ body.light .streak-badge strong {
   color: #0F172A;
 }
 
-/* Light mode subtitles and body text: #334155 */
-body.light p,
+/* Light mode subtitles and body text: #334155 (low specificity for plain <p>) */
+body.light :where(p) {
+  color: #334155;
+}
+
 body.light .subtitle,
 body.light .page-heading p,
 body.light .welcome-row > div:first-child > p,
