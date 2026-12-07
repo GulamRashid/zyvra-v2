@@ -2,36 +2,14 @@ import { isPublished, sortContentItems } from './content.js';
 
 export const DEFAULT_HOME_HUB_ITEMS = [
   {
-    id: 'practice_sets',
-    titleEn: 'Practice Sets',
-    titleHi: 'अध्याय अभ्यास',
-    subtitleEn: 'Chapter-wise exam practice',
-    subtitleHi: 'विषयवार परीक्षा अभ्यास',
-    path: '/tests?tab=chapters',
-    icon: 'GraduationCap',
-    order: 1,
-    enabled: true
-  },
-  {
-    id: 'mock_tests',
-    titleEn: 'Mock Exams',
-    titleHi: 'मॉक परीक्षाएं',
-    subtitleEn: 'Timed exam mocks',
-    subtitleHi: 'फुल परीक्षाएं व टाइमर',
-    path: '/tests?tab=tests',
-    icon: 'Target',
-    order: 2,
-    enabled: true
-  },
-  {
-    id: 'exams_gateway',
+    id: 'explore_exams',
     titleEn: 'Explore Exams',
     titleHi: 'परीक्षाएं देखें',
-    subtitleEn: 'All exam syllabus & packs',
-    subtitleHi: 'सभी परीक्षाओं का सिलेबस',
+    subtitleEn: 'Browse all exam syllabus & test packs',
+    subtitleHi: 'सभी परीक्षाओं का सिलेबस व टेस्ट पैक',
     path: '/explore',
     icon: 'Compass',
-    order: 3,
+    order: 2,
     enabled: true
   },
   {
@@ -39,21 +17,10 @@ export const DEFAULT_HOME_HUB_ITEMS = [
     titleEn: 'Notes',
     titleHi: 'नोट्स',
     subtitleEn: 'Folder-wise exam notes & PDFs',
-    subtitleHi: 'फोल्डर-वार नोट्स एवं PDF',
+    subtitleHi: 'फोल्डर-वार परीक्षा नोट्स एवं PDF',
     path: '/notes',
     icon: 'FileText',
-    order: 4,
-    enabled: true
-  },
-  {
-    id: 'toolbox',
-    titleEn: 'Study Toolbox',
-    titleHi: 'स्टडी टूल्स',
-    subtitleEn: 'AI Guru, flashcards & timer',
-    subtitleHi: 'AI गुरु, फ्लैशकार्ड व टाइमर',
-    path: '/toolbox',
-    icon: 'Wrench',
-    order: 5,
+    order: 3,
     enabled: true
   }
 ];
@@ -111,43 +78,40 @@ export function resolveEnrolledExams({ exams = [], folders = [], grants = [], is
 }
 
 /**
- * Build the config-driven Home Hub item list.
- * Supports admin overrides & custom items from platform_settings (`home_hub_config`)
- * while dynamically switching `exams_gateway` between "My Exams" and "Explore Exams".
+ * Build the config-driven Home Hub vertical row list:
+ * - If student has >= 1 enrolled exam: My Exams (order 1), Explore Exams (order 2), Notes (order 3)
+ * - If student has 0 enrolled exams: Explore Exams (order 2), Notes (order 3)
+ * - Supports admin overrides & custom rows from platform_settings (`home_hub_config`)
  */
 export function resolveHomeHubItems({ enrolledExams = [], adminConfig = null } = {}) {
   const enrolledCount = Array.isArray(enrolledExams) ? enrolledExams.length : 0;
-  const baseItems = DEFAULT_HOME_HUB_ITEMS.map((item) => {
-    if (item.id !== 'exams_gateway') return { ...item };
 
-    if (enrolledCount > 0) {
-      return {
-        ...item,
-        titleEn: 'My Exams',
-        titleHi: 'मेरी परीक्षाएं',
-        subtitleEn: `${enrolledCount} ${enrolledCount === 1 ? 'exam unlocked' : 'exams unlocked'}`,
-        subtitleHi: `${enrolledCount} ${enrolledCount === 1 ? 'परीक्षा अनलॉक' : 'परीक्षाएं अनलॉक'}`,
-        path: '/purchases',
-        icon: 'BookOpen',
-        badgeEn: `${enrolledCount} Active`,
-        badgeHi: `${enrolledCount} सक्रिय`
-      };
-    }
-
-    return {
-      ...item,
-      titleEn: 'Explore Exams',
-      titleHi: 'परीक्षाएं देखें',
-      subtitleEn: 'All exam syllabus & packs',
-      subtitleHi: 'सभी परीक्षाओं का सिलेबस',
-      path: '/explore',
-      icon: 'Compass'
-    };
-  });
+  const baseItems = [
+    ...(enrolledCount > 0
+      ? [
+          {
+            id: 'my_exams',
+            titleEn: 'My Exams',
+            titleHi: 'मेरी परीक्षाएं',
+            subtitleEn: `${enrolledCount} ${enrolledCount === 1 ? 'exam unlocked' : 'exams unlocked'}`,
+            subtitleHi: `${enrolledCount} ${enrolledCount === 1 ? 'परीक्षा अनलॉक' : 'परीक्षाएं अनलॉक'}`,
+            path: '/purchases',
+            icon: 'BookOpen',
+            order: 1,
+            enabled: true,
+            badgeEn: `${enrolledCount} Active`,
+            badgeHi: `${enrolledCount} सक्रिय`
+          }
+        ]
+      : []),
+    ...DEFAULT_HOME_HUB_ITEMS.map((item) => ({ ...item }))
+  ];
 
   const adminItems = Array.isArray(adminConfig?.items) ? adminConfig.items : [];
   if (!adminItems.length) {
-    return baseItems.filter((item) => item.enabled !== false).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+    return baseItems
+      .filter((item) => item.enabled !== false)
+      .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
   }
 
   const mergedMap = new Map(baseItems.map((item) => [item.id, item]));
@@ -158,7 +122,6 @@ export function resolveHomeHubItems({ enrolledExams = [], adminConfig = null } =
       mergedMap.set(custom.id, {
         ...existing,
         ...custom,
-        // Keep dynamic My Exams / Explore Exams path & label unless admin explicitly overrides
         titleEn: custom.titleEn || existing.titleEn,
         titleHi: custom.titleHi || existing.titleHi,
         subtitleEn: custom.subtitleEn || existing.subtitleEn,

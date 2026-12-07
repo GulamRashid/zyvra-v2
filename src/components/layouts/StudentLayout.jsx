@@ -1,10 +1,12 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Bell, ChartNoAxesColumn, ChevronRight, ClipboardList,
+  ChartNoAxesColumn, ChevronRight, ClipboardList,
   Compass, Home, Menu, Settings, Wrench, X,
   Shield, LogOut, Flame, Bookmark, GraduationCap, Zap
 } from 'lucide-react';
+import { BellRingIcon } from '@animateicons/react/lucide';
+import AnimatedLucideIcon from '../common/AnimatedLucideIcon';
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
@@ -383,9 +385,13 @@ export default function StudentLayout() {
               aria-label={t('notifications')}
               to="/notifications"
             >
-              <Bell size={16} />
+              <AnimatedLucideIcon
+                icon={BellRingIcon}
+                size={18}
+                color={unreadNotificationsCount > 0 ? '#f45b48' : 'currentColor'}
+              />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400" />
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#f45b48]" />
               )}
             </NavLink>
 

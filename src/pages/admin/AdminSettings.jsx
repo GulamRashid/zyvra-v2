@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { History, Plus, RefreshCw, Save, Settings2, Shield, Users } from 'lucide-react';
 import SettingsPreview from './SettingsPreview';
+import HomeHubManagerCard from '../../components/admin/HomeHubManagerCard';
 import TestCoinsToggleCard from '../../components/admin/TestCoinsToggleCard';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import { useAuth } from '../../context/AuthContext';
@@ -234,6 +235,7 @@ export default function AdminSettings() {
 
       {activeTab === 'settings' && (
         <div className="space-y-6">
+          <HomeHubManagerCard />
           <TestCoinsToggleCard />
           <SettingsPreview />
         </div>

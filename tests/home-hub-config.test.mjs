@@ -40,39 +40,34 @@ test('resolveEnrolledExams resolves direct exam grants and folder grants to pare
   assert.equal(result[0].id, 'exam-2');
 });
 
-test('resolveHomeHubItems shows Explore Exams when no exams are purchased and includes Notes', () => {
+test('resolveHomeHubItems shows Explore Exams first then Notes when no exams are purchased', () => {
   const items = resolveHomeHubItems({ enrolledExams: [] });
-  const examItem = items.find((i) => i.id === 'exams_gateway');
-  const notesItem = items.find((i) => i.id === 'notes');
-
-  assert.equal(examItem.titleEn, 'Explore Exams');
-  assert.equal(examItem.path, '/explore');
-  assert.equal(notesItem.titleEn, 'Notes');
-  assert.equal(notesItem.path, '/notes');
+  assert.deepEqual(items.map((i) => i.id), ['explore_exams', 'notes']);
+  assert.equal(items[0].titleEn, 'Explore Exams');
+  assert.equal(items[0].path, '/explore');
+  assert.equal(items[1].titleEn, 'Notes');
+  assert.equal(items[1].path, '/notes');
   assert.equal(items.some((i) => /course/i.test(`${i.titleEn} ${i.subtitleEn}`)), false);
 });
 
-test('resolveHomeHubItems switches to My Exams when student has purchased exams and supports admin custom items', () => {
+test('resolveHomeHubItems shows My Exams at top, then Explore Exams, then Notes when enrolled, and supports admin custom rows', () => {
   const items = resolveHomeHubItems({
     enrolledExams: [exams[0]],
     adminConfig: {
       items: [
-        { id: 'toolbox', enabled: false },
         {
           id: 'current_affairs',
           titleEn: 'Current Affairs',
           titleHi: 'करेंट अफेयर्स',
           subtitleEn: 'Daily exam digest',
           path: '/explore',
-          order: 6
+          order: 4
         }
       ]
     }
   });
 
-  const examItem = items.find((i) => i.id === 'exams_gateway');
-  assert.equal(examItem.titleEn, 'My Exams');
-  assert.equal(examItem.path, '/purchases');
-  assert.equal(items.some((i) => i.id === 'toolbox'), false);
-  assert.equal(items.some((i) => i.id === 'current_affairs'), true);
+  assert.deepEqual(items.map((i) => i.id), ['my_exams', 'explore_exams', 'notes', 'current_affairs']);
+  assert.equal(items[0].titleEn, 'My Exams');
+  assert.equal(items[0].path, '/purchases');
 });

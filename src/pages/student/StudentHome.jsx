@@ -1,24 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
   BookOpen,
   ChevronRight,
-  Compass,
-  FileText,
-  GraduationCap,
-  Sparkles,
-  Target,
-  Trophy,
-  WalletCards,
-  Wrench,
   X,
   Zap
 } from 'lucide-react';
+import {
+  BookmarkIcon,
+  BookOpenIcon,
+  CompassIcon,
+  FileTextIcon,
+  GraduationCapIcon,
+  SparklesIcon,
+  TargetIcon,
+  TrophyIcon,
+  WalletCardsIcon,
+  WrenchIcon
+} from '@animateicons/react/lucide';
 import { Link } from 'react-router-dom';
 import OnboardingModal from './OnboardingModal';
 import HeroCarousel from '../../components/student/HeroCarousel';
 import ShareAndEarnCard from '../../components/common/ShareAndEarnCard';
+import AnimatedLucideIcon from '../../components/common/AnimatedLucideIcon';
 import ContentIcon from '../../components/common/ContentIcon';
 import useModalBack from '../../hooks/useModalBack';
 import { useAuth } from '../../context/AuthContext';
@@ -33,15 +37,15 @@ import { resolveEnrolledExams, resolveHomeHubItems } from '../../lib/homeHubConf
 import { getRecommendedPractice } from '../../lib/recommendations';
 
 const HUB_ICON_MAP = {
-  GraduationCap,
-  Target,
-  Compass,
-  BookOpen,
-  FileText,
-  Wrench,
-  Sparkles,
-  Bookmark,
-  Trophy
+  GraduationCap: GraduationCapIcon,
+  Target: TargetIcon,
+  Compass: CompassIcon,
+  BookOpen: BookOpenIcon,
+  FileText: FileTextIcon,
+  Wrench: WrenchIcon,
+  Sparkles: SparklesIcon,
+  Bookmark: BookmarkIcon,
+  Trophy: TrophyIcon
 };
 
 // Quick Utility 4-Tile Row with bilingual support
@@ -52,8 +56,8 @@ const quickActionTiles = [
     titleHi: 'लीडरबोर्ड',
     subtitle: 'Top ranks',
     path: '/analytics',
-    icon: Trophy,
-    color: 'text-amber-500'
+    icon: TrophyIcon,
+    color: 'text-amber-600 dark:text-amber-400'
   },
   {
     id: 'bookmarks',
@@ -61,8 +65,8 @@ const quickActionTiles = [
     titleHi: 'बुकमार्क्स',
     subtitle: 'Saved questions',
     path: '/bookmarks',
-    icon: Bookmark,
-    color: 'text-indigo-500'
+    icon: BookmarkIcon,
+    color: 'text-indigo-600 dark:text-indigo-400'
   },
   {
     id: 'wallet',
@@ -70,8 +74,8 @@ const quickActionTiles = [
     titleHi: 'सिक्के / वॉलेट',
     subtitle: 'Your coins',
     path: '/wallet',
-    icon: WalletCards,
-    color: 'text-emerald-500'
+    icon: WalletCardsIcon,
+    color: 'text-emerald-600 dark:text-emerald-400'
   },
   {
     id: 'ai-guru',
@@ -79,8 +83,8 @@ const quickActionTiles = [
     titleHi: 'AI गुरु डाउट',
     subtitle: 'Instant doubts',
     path: '/toolbox',
-    icon: Sparkles,
-    color: 'text-amber-500'
+    icon: SparklesIcon,
+    color: 'text-amber-600 dark:text-amber-400'
   }
 ];
 
@@ -125,6 +129,7 @@ export default function StudentHome() {
     }
   });
   const [homeHubAdminConfig, setHomeHubAdminConfig] = useState(null);
+  const [activeIconId, setActiveIconId] = useState(null);
   useModalBack(inviteModalOpen, () => setInviteModalOpen(false), 'referral-invite');
 
   useEffect(() => {
@@ -420,54 +425,66 @@ export default function StudentHome() {
       )}
 
       {/* ======================================================== */}
-      {/* 3. SCALABLE EXAM HUB + FOLDER NOTES (CONFIG-DRIVEN)      */}
+      {/* 3. STACKED VERTICAL EXAM HUB + FOLDER NOTES              */}
       {/* ======================================================== */}
-      <section className="space-y-3" aria-label={language === 'hi' ? 'अध्ययन हब' : 'Exam Study Hub'}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+      <section className="space-y-3" aria-label={language === 'hi' ? 'परीक्षा अध्ययन हब' : 'Exam Study Hub'}>
+        <div className="rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 divide-y dark:divide-slate-800 divide-slate-200/80 overflow-hidden shadow-xs">
           {homeHubItems.map((item) => {
-            const Icon = HUB_ICON_MAP[item.icon] || Compass;
+            const Icon = HUB_ICON_MAP[item.icon] || CompassIcon;
             const title = language === 'hi' ? (item.titleHi || item.titleEn) : item.titleEn;
             const subtitle = language === 'hi' ? (item.subtitleHi || item.subtitleEn) : item.subtitleEn;
             const badge = language === 'hi' ? item.badgeHi : item.badgeEn;
+            const isRowActive = activeIconId === `hub:${item.id}`;
 
             return (
               <Link
                 key={item.id}
                 to={item.path}
-                className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/60 flex flex-col justify-between gap-3 transition-colors active:scale-[0.98] shadow-xs group min-h-[108px]"
+                onMouseEnter={() => setActiveIconId(`hub:${item.id}`)}
+                onMouseLeave={() => setActiveIconId(null)}
+                onPointerDown={() => setActiveIconId(`hub:${item.id}`)}
+                className="flex items-center justify-between gap-3.5 px-4 py-3.5 min-h-[56px] hover:bg-slate-50/90 dark:hover:bg-slate-800/60 active:bg-slate-100 dark:active:bg-slate-800 transition-colors group"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <Icon size={20} />
-                  </div>
-                  <div className="flex items-center gap-1.5 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-500/12 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <AnimatedLucideIcon
+                    icon={Icon}
+                    size={20}
+                    color="currentColor"
+                    active={isRowActive}
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h4 className="text-sm font-bold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug truncate">
+                      {title}
+                    </h4>
                     {badge && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 truncate">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
                         {badge}
                       </span>
                     )}
-                    <ArrowRight size={14} className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
                   </div>
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight truncate">
-                    {title}
-                  </h4>
                   {subtitle && (
-                    <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
+                    <p className="text-xs dark:text-slate-400 text-slate-500 font-medium truncate mt-0.5">
                       {subtitle}
                     </p>
                   )}
                 </div>
+
+                <ChevronRight
+                  size={18}
+                  className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all shrink-0"
+                />
               </Link>
             );
           })}
         </div>
 
-        {/* Quick access to purchased/enrolled exams when student has >= 1 */}
+        {/* Direct quick-access exam chips when student has >= 1 purchased/enrolled exam */}
         {enrolledExams.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
               {language === 'hi' ? 'मेरी परीक्षाएं:' : 'My Exams:'}
             </span>
             {enrolledExams.map((exam) => (
@@ -490,14 +507,23 @@ export default function StudentHome() {
       <section className="grid grid-cols-4 gap-2 sm:gap-3">
         {quickActionTiles.map((tile) => {
           const Icon = tile.icon;
+          const isTileActive = activeIconId === `tile:${tile.id}`;
           return (
             <Link
               key={tile.id}
               to={tile.path}
+              onMouseEnter={() => setActiveIconId(`tile:${tile.id}`)}
+              onMouseLeave={() => setActiveIconId(null)}
+              onPointerDown={() => setActiveIconId(`tile:${tile.id}`)}
               className="flex flex-col items-center justify-center p-2.5 sm:p-3 min-h-[58px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-1 shrink-0 dark:bg-slate-800/80 bg-slate-100">
-                <Icon size={16} className={tile.color} />
+              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-1 shrink-0 dark:bg-slate-800/80 bg-slate-100 ${tile.color}`}>
+                <AnimatedLucideIcon
+                  icon={Icon}
+                  size={17}
+                  color="currentColor"
+                  active={isTileActive}
+                />
               </div>
               <span className="text-[10px] sm:text-xs font-bold dark:text-slate-200 text-slate-800 tracking-tight leading-tight truncate max-w-full">
                 {language === 'hi' ? tile.titleHi : tile.titleEn}

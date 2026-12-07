@@ -3,14 +3,15 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronRight,
-  FileText,
-  Folder,
-  FolderOpen,
   LockKeyhole,
   Search,
+  Unlock,
   X
 } from 'lucide-react';
+import { FileTextIcon, FolderOpenIcon } from '@animateicons/react/lucide';
 import { Link } from 'react-router-dom';
+import AnimatedLucideIcon from '../../components/common/AnimatedLucideIcon';
+import CheckoutModal from '../../components/common/CheckoutModal';
 import ContentIcon from '../../components/common/ContentIcon';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import PdfReaderModal from '../../components/common/PdfReaderModal';
@@ -18,9 +19,31 @@ import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentAccess from '../../hooks/useContentAccess';
 import useContentCatalog from '../../hooks/useContentCatalog';
-import { getChapterAccess, isPublished, sortContentItems } from '../../lib/content';
+import { getChapterAccess, getFolderPricing, isFolderUnlocked, isPublished, sortContentItems } from '../../lib/content';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
+
+function AccessBadge({ isPaid, isUnlocked, price, language }) {
+  if (!isPaid) {
+    return (
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+        {language === 'hi' ? 'मुफ़्त' : 'Free'}
+      </span>
+    );
+  }
+  if (isUnlocked) {
+    return (
+      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+        {language === 'hi' ? 'अनलॉक' : 'Unlocked'}
+      </span>
+    );
+  }
+  return (
+    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 tabular-nums">
+      {price > 0 ? `₹${price}` : (language === 'hi' ? 'पेड' : 'Paid')}
+    </span>
+  );
+}
 
 export default function NotesHub() {
   const { exams, folders, chapters, loading, error } = useContentCatalog();
@@ -38,6 +61,8 @@ export default function NotesHub() {
   const [reader, setReader] = useState(null);
   const [readerLoading, setReaderLoading] = useState('');
   const [notice, setNotice] = useState('');
+  const [checkoutItem, setCheckoutItem] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const publishedExams = useMemo(
     () => sortContentItems(exams.filter(isPublished)),
@@ -53,7 +78,6 @@ export default function NotesHub() {
 
   const currentFolder = folderStack[folderStack.length - 1] || null;
 
-  // Folders in activeExam that allow notes
   const examNotesFolders = useMemo(() => {
     if (!activeExam) return [];
     return sortContentItems(
@@ -101,26 +125,92 @@ export default function NotesHub() {
     return { folders: matchedFolders, chapters: matchedChapters };
   }, [searchQuery, folders, chapters]);
 
-  // Access check for selectedChapter
-  const accessTarget = useMemo(() => {
-    if (!selectedChapter) return [];
-    const parentFolder = folders.find((f) => f.id === selectedChapter.folder_id);
-    const chapterAccess = getChapterAccess(selectedChapter, parentFolder, exams.find((e) => e.id === parentFolder?.exam_id));
-    if (!chapterAccess.paid) return [];
-    return [{ type: 'chapter', id: selectedChapter.id, paid: true }];
-  }, [selectedChapter, folders, exams]);
+  // Access checks for activeExam, folderStack, visibleFolders, visibleChapters, and selectedChapter
+  const examPrice = Number(activeExam?.price || 0);
+  const examIsPaid = Boolean(
+    activeExam && (
+      examPrice > 0 ||
+      activeExam.access_mode === 'paid-own' ||
+      activeExam.access_mode === 'paid_own' ||
+      activeExam.pricing_mode === 'paid-own' ||
+      activeExam.pricing_mode === 'paid_own'
+    )
+  );
 
-  const { accessByKey } = useContentAccess(accessTarget, user, supabase);
+  const accessItems = useMemo(() => {
+    const items = [];
+    if (activeExam && examIsPaid) items.push({ type: 'exam', id: activeExam.id, paid: true });
+    folderStack.forEach((f) => {
+      const p = getFolderPricing(f, folders);
+      if (p.amount > 0) items.push({ type: 'folder', id: f.id, paid: true });
+    });
+    visibleFolders.forEach((f) => {
+      const p = getFolderPricing(f, folders);
+      if (p.amount > 0) items.push({ type: 'folder', id: f.id, paid: true });
+    });
+    visibleChapters.forEach((c) => {
+      const parentF = folders.find((f) => f.id === c.folder_id);
+      const ca = getChapterAccess(c, parentF, folders);
+      if (ca.amount > 0) items.push({ type: 'chapter', id: c.id, paid: true });
+    });
+    if (selectedChapter) {
+      const parentF = folders.find((f) => f.id === selectedChapter.folder_id);
+      const ca = getChapterAccess(selectedChapter, parentF, folders);
+      if (ca.amount > 0) items.push({ type: 'chapter', id: selectedChapter.id, paid: true });
+    }
+    return items;
+  }, [activeExam, examIsPaid, folderStack, visibleFolders, visibleChapters, selectedChapter, folders]);
 
-  const isChapterUnlocked = useMemo(() => {
-    if (!selectedChapter) return false;
-    if (isAdmin) return true;
-    const parentFolder = folders.find((f) => f.id === selectedChapter.folder_id);
-    const parentExam = exams.find((e) => e.id === parentFolder?.exam_id);
-    const chapterAccess = getChapterAccess(selectedChapter, parentFolder, parentExam);
-    if (!chapterAccess.paid) return true;
-    return Boolean(accessByKey[`chapter:${selectedChapter.id}`]);
-  }, [selectedChapter, isAdmin, folders, exams, accessByKey]);
+  const { accessByKey } = useContentAccess(accessItems, user, supabase, refreshKey);
+
+  const purchasedFolderIds = useMemo(
+    () =>
+      Object.entries(accessByKey)
+        .filter(([key, granted]) => granted === true && key.startsWith('folder:'))
+        .map(([key]) => key.replace('folder:', '')),
+    [accessByKey]
+  );
+
+  const hasPurchasedExam = isAdmin || (examIsPaid && accessByKey[`exam:${activeExam?.id}`] === true);
+
+  const checkFolderUnlocked = (folder) => {
+    if (isAdmin || hasPurchasedExam) return true;
+    const p = getFolderPricing(folder, folders);
+    if (p.amount <= 0) return true;
+    return isFolderUnlocked(folder.id, folders, purchasedFolderIds) || accessByKey[`folder:${folder.id}`] === true;
+  };
+
+  const checkChapterUnlocked = (chapter) => {
+    if (isAdmin || hasPurchasedExam) return true;
+    const parentF = folders.find((f) => f.id === chapter.folder_id);
+    const ca = getChapterAccess(chapter, parentF, folders);
+    if (ca.amount <= 0) return true;
+    return (
+      accessByKey[`chapter:${chapter.id}`] === true ||
+      (parentF ? checkFolderUnlocked(parentF) : false)
+    );
+  };
+
+  const getChapterUnlockTarget = (chapter) => {
+    const parentF = folders.find((f) => f.id === chapter.folder_id);
+    const ca = getChapterAccess(chapter, parentF, folders);
+    if (ca.source === 'folder' && ca.ownerFolder) {
+      return {
+        item_type: 'folder',
+        item_id: ca.ownerFolder.id,
+        title: ca.ownerFolder.title,
+        price: ca.amount
+      };
+    }
+    return {
+      item_type: 'chapter',
+      item_id: chapter.id,
+      title: chapter.title,
+      price: ca.amount
+    };
+  };
+
+  const isSelectedChapterUnlocked = selectedChapter ? checkChapterUnlocked(selectedChapter) : false;
 
   // Load chapter_resources when a chapter is selected
   useEffect(() => {
@@ -156,9 +246,13 @@ export default function NotesHub() {
   }, [selectedChapter?.id]);
 
   const openResource = async (resource) => {
-    const canRead = isChapterUnlocked || resource.is_free_preview;
+    const canRead = isSelectedChapterUnlocked || resource.is_free_preview;
     if (!canRead) {
-      setNotice(language === 'hi' ? 'इस नोट को पढ़ने के लिए अध्याय या परीक्षा अनलॉक करें।' : 'Unlock this chapter or exam to read this note.');
+      if (selectedChapter) {
+        setCheckoutItem(getChapterUnlockTarget(selectedChapter));
+      } else {
+        setNotice(language === 'hi' ? 'इस नोट को पढ़ने के लिए अध्याय या परीक्षा अनलॉक करें।' : 'Unlock this chapter or exam to read this note.');
+      }
       return;
     }
     if (!supabase) return;
@@ -345,7 +439,7 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <Folder size={17} />
+                        <AnimatedLucideIcon icon={FolderOpenIcon} size={17} color="currentColor" />
                       </div>
                       <span className="text-sm font-bold dark:text-white text-slate-900 truncate">{folder.title}</span>
                     </div>
@@ -371,7 +465,7 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <FileText size={17} />
+                        <AnimatedLucideIcon icon={FileTextIcon} size={17} color="currentColor" />
                       </div>
                       <div className="min-w-0">
                         <span className="text-sm font-bold dark:text-white text-slate-900 truncate block">{chapter.title}</span>
@@ -421,20 +515,46 @@ export default function NotesHub() {
       ) : selectedChapter ? (
         /* Level 3: Chapter Notes & PDFs */
         <div className="space-y-3">
-          <div className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 flex items-center justify-between gap-3">
+          <div className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-base font-black dark:text-white text-slate-900 truncate">{selectedChapter.title}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-black dark:text-white text-slate-900 truncate">{selectedChapter.title}</h2>
+                {(() => {
+                  const parentF = folders.find((f) => f.id === selectedChapter.folder_id);
+                  const ca = getChapterAccess(selectedChapter, parentF, folders);
+                  return (
+                    <AccessBadge
+                      isPaid={ca.amount > 0}
+                      isUnlocked={isSelectedChapterUnlocked}
+                      price={ca.amount}
+                      language={language}
+                    />
+                  );
+                })()}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {language === 'hi' ? 'अध्याय नोट्स एवं अध्ययन सामग्री' : 'Chapter notes & study handouts'}
               </p>
             </div>
-            <Link
-              to={`/chapter/${selectedChapter.id}`}
-              className="px-3.5 py-2 min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0"
-            >
-              <span>{language === 'hi' ? 'पूरा अध्याय' : 'Full Chapter'}</span>
-              <ChevronRight size={13} />
-            </Link>
+            <div className="flex items-center gap-2">
+              {!isSelectedChapterUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => setCheckoutItem(getChapterUnlockTarget(selectedChapter))}
+                  className="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shrink-0"
+                >
+                  <Unlock size={13} />
+                  <span>{language === 'hi' ? 'नोट्स अनलॉक करें' : 'Unlock Notes'}</span>
+                </button>
+              )}
+              <Link
+                to={`/chapter/${selectedChapter.id}`}
+                className="px-3.5 py-2 min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0"
+              >
+                <span>{language === 'hi' ? 'पूरा अध्याय' : 'Full Chapter'}</span>
+                <ChevronRight size={13} />
+              </Link>
+            </div>
           </div>
 
           {notice && (
@@ -451,7 +571,9 @@ export default function NotesHub() {
             </div>
           ) : resources.length === 0 ? (
             <div className="p-6 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 text-center space-y-1">
-              <FileText size={24} className="mx-auto text-slate-400" />
+              <div className="flex justify-center text-slate-400">
+                <AnimatedLucideIcon icon={FileTextIcon} size={24} color="currentColor" />
+              </div>
               <p className="text-sm font-bold dark:text-white text-slate-900">
                 {language === 'hi' ? 'इस अध्याय में अभी कोई नोट्स प्रकाशित नहीं हैं' : 'No published notes in this chapter yet'}
               </p>
@@ -459,7 +581,7 @@ export default function NotesHub() {
           ) : (
             <div className="space-y-2.5">
               {resources.map((resource) => {
-                const canRead = isChapterUnlocked || resource.is_free_preview;
+                const canRead = isSelectedChapterUnlocked || resource.is_free_preview;
                 return (
                   <div
                     key={resource.id}
@@ -467,12 +589,19 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <FileText size={18} />
+                        <AnimatedLucideIcon icon={FileTextIcon} size={18} color="currentColor" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{resource.title}</h3>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{resource.title}</h3>
+                          {resource.is_free_preview && !isSelectedChapterUnlocked && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                              {language === 'hi' ? 'मुफ़्त प्रीव्यू' : 'Free Preview'}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {[resource.resource_type || 'PDF', resource.page_count ? `${resource.page_count} pages` : null, resource.is_free_preview ? 'Free Preview' : null]
+                          {[resource.resource_type || 'PDF', resource.page_count ? `${resource.page_count} pages` : null]
                             .filter(Boolean)
                             .join(' · ')}
                         </p>
@@ -486,7 +615,7 @@ export default function NotesHub() {
                       className={`px-4 py-2 min-h-[44px] rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition-colors ${
                         canRead
                           ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                          : 'dark:bg-slate-800 bg-slate-100 text-slate-600 dark:text-slate-300 border dark:border-slate-700 border-slate-200'
+                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                       }`}
                     >
                       {!canRead && <LockKeyhole size={13} />}
@@ -495,7 +624,7 @@ export default function NotesHub() {
                           ? (language === 'hi' ? 'खुल रहा है...' : 'Opening...')
                           : canRead
                             ? (language === 'hi' ? 'नोट्स पढ़ें' : 'Read Note')
-                            : (language === 'hi' ? 'लॉक है' : 'Locked')}
+                            : (language === 'hi' ? 'अनलॉक करें' : 'Unlock')}
                       </span>
                     </button>
                   </div>
@@ -513,27 +642,39 @@ export default function NotesHub() {
                 {language === 'hi' ? 'विषय फोल्डर' : 'Subject Folders'}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {visibleFolders.map((folder) => (
-                  <button
-                    key={folder.id}
-                    type="button"
-                    onClick={() => setFolderStack((prev) => [...prev, folder])}
-                    className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors shadow-xs min-h-[72px]"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <FolderOpen size={18} />
+                {visibleFolders.map((folder) => {
+                  const pricing = getFolderPricing(folder, folders);
+                  const unlocked = checkFolderUnlocked(folder);
+                  return (
+                    <button
+                      key={folder.id}
+                      type="button"
+                      onClick={() => setFolderStack((prev) => [...prev, folder])}
+                      className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors shadow-xs min-h-[72px]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                          <AnimatedLucideIcon icon={FolderOpenIcon} size={18} color="currentColor" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-black dark:text-white text-slate-900 truncate">{folder.title}</h3>
+                            <AccessBadge
+                              isPaid={pricing.amount > 0}
+                              isUnlocked={unlocked}
+                              price={pricing.amount}
+                              language={language}
+                            />
+                          </div>
+                          {folder.description && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{folder.description}</p>
+                          )}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-black dark:text-white text-slate-900 truncate">{folder.title}</h3>
-                        {folder.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{folder.description}</p>
-                        )}
-                      </div>
-                    </div>
-                    <ChevronRight size={16} className="text-slate-400 shrink-0" />
-                  </button>
-                ))}
+                      <ChevronRight size={16} className="text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -544,27 +685,40 @@ export default function NotesHub() {
                 {language === 'hi' ? 'अध्याय नोट्स' : 'Chapter Notes'}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {visibleChapters.map((chapter) => (
-                  <button
-                    key={chapter.id}
-                    type="button"
-                    onClick={() => setSelectedChapter(chapter)}
-                    className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors min-h-[60px]"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <BookOpen size={16} />
+                {visibleChapters.map((chapter) => {
+                  const parentF = folders.find((f) => f.id === chapter.folder_id);
+                  const ca = getChapterAccess(chapter, parentF, folders);
+                  const unlocked = checkChapterUnlocked(chapter);
+                  return (
+                    <button
+                      key={chapter.id}
+                      type="button"
+                      onClick={() => setSelectedChapter(chapter)}
+                      className="p-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-indigo-500/50 flex items-center justify-between gap-3 text-left transition-colors min-h-[60px]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                          <BookOpen size={16} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{chapter.title}</h3>
+                            <AccessBadge
+                              isPaid={ca.amount > 0}
+                              isUnlocked={unlocked}
+                              price={ca.amount}
+                              language={language}
+                            />
+                          </div>
+                          {chapter.subject && (
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{chapter.subject}</p>
+                          )}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{chapter.title}</h3>
-                        {chapter.subject && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{chapter.subject}</p>
-                        )}
-                      </div>
-                    </div>
-                    <ChevronRight size={15} className="text-slate-400 shrink-0" />
-                  </button>
-                ))}
+                      <ChevronRight size={15} className="text-slate-400 shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -578,6 +732,16 @@ export default function NotesHub() {
       )}
 
       {reader && <PdfReaderModal resource={reader.resource} url={reader.url} onClose={() => setReader(null)} />}
+      {checkoutItem && (
+        <CheckoutModal
+          item={checkoutItem}
+          onClose={() => setCheckoutItem(null)}
+          onSuccess={() => {
+            setCheckoutItem(null);
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
