@@ -180,7 +180,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
       <div className="w-full overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full min-w-[300px] h-auto block"
+          className="w-full max-w-full h-auto block"
           role="img"
           aria-label={title || 'Chart'}
         >
@@ -286,8 +286,8 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
   const nodeNote = showHindi && node.note_hi ? node.note_hi : node.note;
 
   return (
-    <div className={depth > 0 ? 'pl-3 sm:pl-4 border-l-2 border-indigo-400/35 ml-2 space-y-2' : 'space-y-2'}>
-      <div className="flex items-start gap-2">
+    <div className={depth > 0 ? 'pl-3 sm:pl-4 border-l-2 border-indigo-400/35 ml-2 space-y-2 min-w-0' : 'space-y-2 min-w-0'}>
+      <div className="zyvra-print-avoid-break flex items-start gap-2 min-w-0">
         {hasChildren ? (
           <button
             type="button"
@@ -302,7 +302,7 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
         )}
 
         <div
-          className={`px-3 py-2 rounded-xl border text-xs sm:text-sm ${
+          className={`min-w-0 max-w-full break-words px-3 py-2 rounded-xl border text-xs sm:text-sm ${
             depth === 0
               ? 'bg-indigo-600 text-white border-indigo-500 font-black shadow-xs'
               : depth === 1
@@ -310,9 +310,9 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
                 : 'bg-slate-500/5 border-slate-300/60 dark:border-slate-700 font-medium'
           }`}
         >
-          <div>{label}</div>
+          <div className="break-words">{label}</div>
           {nodeNote && (
-            <div className={`text-[11px] mt-0.5 ${depth === 0 ? 'text-indigo-100' : 'opacity-75 font-normal'}`}>
+            <div className={`text-[11px] mt-0.5 break-words ${depth === 0 ? 'text-indigo-100' : 'opacity-75 font-normal'}`}>
               {nodeNote}
             </div>
           )}
@@ -320,7 +320,7 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
       </div>
 
       {hasChildren && (
-        <div className={`space-y-2 ${expanded ? 'block' : 'hidden print:block'}`}>
+        <div className={`zyvra-mindmap-children space-y-2 ${expanded ? 'block' : 'hidden print:block'}`}>
           {node.children.map((child, idx) => (
             <MindmapBranch key={idx} node={child} depth={depth + 1} showHindi={showHindi} />
           ))}
@@ -713,7 +713,7 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
+                  className="rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
                 >
                   {mapTitle && <h4 className="text-sm font-black">{mapTitle}</h4>}
                   <div className="w-full overflow-x-auto pb-1">

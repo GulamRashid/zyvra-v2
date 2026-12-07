@@ -140,3 +140,38 @@ test('normalizeChapterResourceType normalizes structured_json and legacy types t
   assert.equal(normalizeChapterResourceType('Formula Sheet'), 'formula_sheet');
   assert.equal(normalizeChapterResourceType('unknown_custom_type', 'notes'), 'notes');
 });
+
+test('normalizeStructuredNote supports mindmap branch/point/topic/description aliases', () => {
+  const aliasNote = {
+    title: 'Polity Mindmap',
+    blocks: [
+      {
+        type: 'mindmap',
+        title: 'Parliament',
+        topic: 'Union Legislature',
+        topic_hi: 'संघीय विधायिका',
+        description: 'Article 79',
+        branches: [
+          {
+            name: 'Lok Sabha',
+            points: ['Lower House', { title: 'Max 550 seats', subtitle: 'Directly elected' }]
+          },
+          {
+            name: 'Rajya Sabha',
+            subtopics: [{ label: 'Permanent House', details: '1/3rd retire every 2 years' }]
+          }
+        ]
+      }
+    ]
+  };
+
+  const { note, errors } = normalizeStructuredNote(aliasNote);
+  assert.equal(errors.length, 0);
+  const mm = note.blocks[0];
+  assert.equal(mm.root.label, 'Union Legislature');
+  assert.equal(mm.root.label_hi, 'संघीय विधायिका');
+  assert.equal(mm.root.note, 'Article 79');
+  assert.equal(mm.root.children.length, 2);
+  assert.equal(mm.root.children[0].children[1].note, 'Directly elected');
+  assert.equal(mm.root.children[1].children[0].note, '1/3rd retire every 2 years');
+});

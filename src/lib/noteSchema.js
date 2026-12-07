@@ -116,23 +116,45 @@ function normalizeChartBlock(block) {
 function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
   if (!node || depth > maxDepth) return null;
   if (typeof node === 'string') {
-    return { label: node.trim(), label_hi: '', note: '', note_hi: '', children: [] };
+    const clean = node.trim();
+    return clean ? { label: clean, label_hi: '', note: '', note_hi: '', children: [] } : null;
   }
   if (typeof node !== 'object') return null;
 
-  const label_hi = typeof node.label_hi === 'string' ? node.label_hi.trim() : '';
-  const label = String(node.label || node.title || node.text || label_hi || '').trim();
+  const label_hi = typeof (node.label_hi ?? node.topic_hi ?? node.title_hi ?? node.name_hi) === 'string'
+    ? String(node.label_hi ?? node.topic_hi ?? node.title_hi ?? node.name_hi).trim()
+    : '';
+  const label = String(
+    node.label ?? node.topic ?? node.central_topic ?? node.name ?? node.title ?? node.text ?? label_hi ?? ''
+  ).trim();
   if (!label) return null;
 
-  const children = Array.isArray(node.children)
-    ? node.children.map((c) => normalizeMindmapNode(c, depth + 1, maxDepth)).filter(Boolean)
-    : [];
+  const rawChildren = Array.isArray(node.children)
+    ? node.children
+    : Array.isArray(node.branches)
+      ? node.branches
+      : Array.isArray(node.nodes)
+        ? node.nodes
+        : Array.isArray(node.subtopics)
+          ? node.subtopics
+          : Array.isArray(node.points)
+            ? node.points
+            : Array.isArray(node.items)
+              ? node.items
+              : [];
+
+  const children = rawChildren
+    .map((c) => normalizeMindmapNode(c, depth + 1, maxDepth))
+    .filter(Boolean);
+
+  const rawNote = node.note ?? node.description ?? node.summary ?? node.details ?? node.subtitle ?? '';
+  const rawNoteHi = node.note_hi ?? node.description_hi ?? node.summary_hi ?? node.details_hi ?? node.subtitle_hi ?? '';
 
   return {
     label,
     label_hi,
-    note: typeof node.note === 'string' ? node.note.trim() : '',
-    note_hi: typeof node.note_hi === 'string' ? node.note_hi.trim() : '',
+    note: typeof rawNote === 'string' ? rawNote.trim() : '',
+    note_hi: typeof rawNoteHi === 'string' ? rawNoteHi.trim() : '',
     children
   };
 }
@@ -274,7 +296,15 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
       }
       blocks.push(chart);
     } else if (type === 'mindmap') {
-      const root = normalizeMindmapNode(rawBlock.root || rawBlock.tree || rawBlock.data);
+      const candidateRoot =
+        rawBlock.root ||
+        rawBlock.tree ||
+        rawBlock.data ||
+        rawBlock.mindmap ||
+        (rawBlock.branches || rawBlock.nodes || rawBlock.children || rawBlock.subtopics || rawBlock.points
+          ? rawBlock
+          : null);
+      const root = normalizeMindmapNode(candidateRoot);
       if (!root) {
         errors.push(`Block #${idx + 1} (mindmap) requires a valid "root" node.`);
         return;

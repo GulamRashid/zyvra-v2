@@ -4911,6 +4911,19 @@ body.light .practice-explanation-card {
   .zyvra-print-article thead {
     display: table-header-group !important;
   }
+
+  .zyvra-mindmap-children {
+    display: block !important;
+  }
+
+  .zyvra-print-article .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .zyvra-print-article svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
 }
 
 /* ======================================================== */
