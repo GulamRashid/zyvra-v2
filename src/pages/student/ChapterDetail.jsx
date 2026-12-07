@@ -31,6 +31,9 @@ import { formatMinutes, formatQuestions } from '../../lib/formatters';
 import { recordStudyActivity } from '../../lib/streak';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+// In-memory cache for instant repeat visits to ChapterDetail with background refresh
+const chapterDetailCache = new Map();
+
 export default function ChapterDetail() {
   const { chapterId } = useParams();
   const location = useLocation();
@@ -229,42 +232,6 @@ export default function ChapterDetail() {
     }
   }, [chapter?.id, chapter?.title, folder?.title, exam?.title, user?.id]);
 
-  useEffect(() => {
-    let active = true;
-    const loadResources = async () => {
-      setResourcesLoading(true);
-      setResourcesError('');
-      if (!supabase || !chapter?.id || !hasNotes || isComingSoon) {
-        setResources([]);
-        setBookmarks([]);
-        if (!supabase && chapter?.id && hasNotes) setResourcesError('Connect to Zyvra to load chapter resources.');
-        setResourcesLoading(false);
-        return;
-      }
-      const [resourceResult, bookmarkResult] = await Promise.all([
-        supabase.from('chapter_resources').select('id,chapter_id,title,resource_type,file_size,page_count,is_downloadable,is_free_preview,status,display_order').eq('chapter_id', chapter.id),
-        user ? supabase.from('student_bookmarks').select('*').eq('user_id', user.id).eq('chapter_id', chapter.id) : Promise.resolve({ data: [], error: null })
-      ]);
-      if (resourceResult.error) throw resourceResult.error;
-      if (bookmarkResult.error) {
-        console.warn('Unable to load bookmarks:', bookmarkResult.error.message);
-      }
-      if (!active) return;
-      setResources((resourceResult.data || [])
-        .filter((resource) => !['archived', 'draft', 'unpublished'].includes(String(resource.status || '').toLowerCase()))
-        .sort((left, right) => Number(left.display_order || 0) - Number(right.display_order || 0)));
-      setBookmarks(bookmarkResult.data || []);
-      setResourcesLoading(false);
-    };
-    loadResources().catch((loadError) => {
-      if (active) {
-        setResourcesError(getFriendlyErrorMessage(loadError, 'Unable to load chapter resources.'));
-        setResourcesLoading(false);
-      }
-    });
-    return () => { active = false; };
-  }, [chapter?.id, hasNotes, isComingSoon, user]);
-
   const fetchChapterPracticeQuestions = useCallback(async () => {
     if (!supabase || !chapter?.id) return [];
 
@@ -307,19 +274,179 @@ export default function ChapterDetail() {
     return (Array.isArray(rows) ? rows : []).map(sanitizeLiveQuestion);
   }, [chapter?.id]);
 
+  // Consolidated parallel fetch (resources, bookmarks, tests, attempts, practice summary) + in-memory cache
   useEffect(() => {
     let active = true;
-    if (!supabase || !chapter?.id || !hasPractice || isComingSoon) return;
-    fetchChapterPracticeQuestions()
-      .then((qs) => {
-        if (active) {
-          setPracticeQuestionsCount(qs.length);
-          setPracticeQuestions(qs);
+    if (!chapter?.id) {
+      setResources([]);
+      setBookmarks([]);
+      setChapterTests([]);
+      setTestAttempts({});
+      setResumeAttempts({});
+      setCompletedAttempts({});
+      setResourcesLoading(false);
+      setTestsLoading(false);
+      return () => { active = false; };
+    }
+
+    const cacheKey = `${chapter.id}:${user?.id || 'anon'}`;
+    const cached = chapterDetailCache.get(cacheKey);
+    if (cached) {
+      setResources(cached.resources || []);
+      setBookmarks(cached.bookmarks || []);
+      setChapterTests(cached.chapterTests || []);
+      setTestAttempts(cached.testAttempts || {});
+      setResumeAttempts(cached.resumeAttempts || {});
+      setCompletedAttempts(cached.completedAttempts || {});
+      setPracticeQuestions(cached.practiceQuestions || []);
+      setPracticeQuestionsCount(cached.practiceQuestionsCount || 0);
+      setResourcesLoading(false);
+      setTestsLoading(false);
+    } else {
+      setResourcesLoading(Boolean(hasNotes && !isComingSoon));
+      setTestsLoading(Boolean(hasTests));
+    }
+    setResourcesError('');
+    setTestsError('');
+
+    if (!supabase) {
+      if (hasNotes && !isComingSoon) setResourcesError('Connect to Zyvra to load chapter resources.');
+      if (hasTests) setTestsError('Connect to Zyvra to load chapter tests.');
+      setResourcesLoading(false);
+      setTestsLoading(false);
+      return () => { active = false; };
+    }
+
+    const loadAllChapterData = async () => {
+      const [resourceResult, bookmarkResult, testsResult, attemptsResult, practiceList] = await Promise.all([
+        hasNotes && !isComingSoon
+          ? supabase
+              .from('chapter_resources')
+              .select('id,chapter_id,title,resource_type,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
+              .eq('chapter_id', chapter.id)
+          : Promise.resolve({ data: [], error: null }),
+        user?.id && hasNotes && !isComingSoon
+          ? supabase.from('student_bookmarks').select('id,chapter_id,resource_id,user_id').eq('user_id', user.id).eq('chapter_id', chapter.id)
+          : Promise.resolve({ data: [], error: null }),
+        hasTests
+          ? supabase
+              .from('tests')
+              .select('id,title,instructions,pattern,duration_minutes,attempt_limit,coin_reward_enabled,status,solution_mode,is_free')
+              .eq('chapter_id', chapter.id)
+              .in('status', ['published', 'live', 'available'])
+              .order('created_at', { ascending: true })
+          : Promise.resolve({ data: [], error: null }),
+        user?.id && hasTests
+          ? supabase
+              .from('test_attempts')
+              .select('id,test_id,status,completed_at,remaining_seconds,current_question_index,state_json,updated_at,created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(100)
+          : Promise.resolve({ data: [], error: null }),
+        hasPractice && !isComingSoon
+          ? fetchChapterPracticeQuestions().catch(() => [])
+          : Promise.resolve([])
+      ]);
+
+      if (!active) return;
+
+      if (resourceResult.error) {
+        setResourcesError(getFriendlyErrorMessage(resourceResult.error, 'Unable to load chapter resources.'));
+      }
+      if (bookmarkResult.error) {
+        console.warn('Unable to load bookmarks:', bookmarkResult.error.message);
+      }
+      if (testsResult.error) {
+        setTestsError(getFriendlyErrorMessage(testsResult.error, 'Unable to load tests for this chapter.'));
+      }
+
+      const nextResources = (resourceResult.data || [])
+        .filter((resource) => !['archived', 'draft', 'unpublished'].includes(String(resource.status || '').toLowerCase()))
+        .sort((left, right) => Number(left.display_order || 0) - Number(right.display_order || 0));
+      const nextBookmarks = bookmarkResult.data || [];
+      const availableTests = Array.isArray(testsResult.data) ? testsResult.data : [];
+
+      const countMap = {};
+      const completedMap = {};
+      const resumeMap = {};
+      const testIdSet = new Set(availableTests.map((t) => t.id));
+      availableTests.forEach((t) => { countMap[t.id] = 0; });
+
+      const userAttempts = (attemptsResult.data || []).filter((row) => testIdSet.has(row.test_id));
+      userAttempts.forEach((row) => {
+        countMap[row.test_id] = (countMap[row.test_id] || 0) + 1;
+        const isDone = Boolean(
+          row.completed_at || ['completed', 'submitted', 'graded', 'finished'].includes(String(row.status || '').toLowerCase())
+        );
+        if (isDone && !completedMap[row.test_id]) {
+          completedMap[row.test_id] = row;
         }
-      })
-      .catch((e) => console.warn('Practice questions prefetch note:', e));
+      });
+
+      if (user?.id && availableTests.length > 0) {
+        const pausedRows = userAttempts
+          .filter((a) => !a.completed_at && ['paused', 'in_progress'].includes(String(a.status || '').toLowerCase()))
+          .sort((a, b) => new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime());
+
+        availableTests.forEach((test) => {
+          const dbAttempt = pausedRows.find((a) => a.test_id === test.id);
+          let localSnapshot = null;
+          try {
+            const raw = localStorage.getItem(`zyvra_test_progress_${user.id}_${test.id}`)
+              || localStorage.getItem(`zyvra-paused-attempt-${user.id}-${test.id}`);
+            if (raw) localSnapshot = JSON.parse(raw);
+          } catch { /* ignore invalid local snapshot */ }
+
+          if (dbAttempt || localSnapshot) {
+            const remSecs = localSnapshot?.remainingSeconds ?? dbAttempt?.remaining_seconds ?? (Number(test.duration_minutes || 60) * 60);
+            const rawAns = localSnapshot?.answers || localSnapshot?.responses || dbAttempt?.state_json?.responses || dbAttempt?.state_json?.answers || {};
+            const answeredCount = Object.values(rawAns).filter((a) => (typeof a === 'object' ? a?.selected_option : a)).length;
+            resumeMap[test.id] = {
+              attemptId: dbAttempt?.id || localSnapshot?.attemptId,
+              remainingSeconds: remSecs,
+              answeredCount,
+              currentIndex: localSnapshot?.currentIndex ?? dbAttempt?.current_question_index ?? 0
+            };
+          }
+        });
+      }
+
+      const nextPractice = Array.isArray(practiceList) ? practiceList : [];
+
+      setResources(nextResources);
+      setBookmarks(nextBookmarks);
+      setChapterTests(availableTests);
+      setTestAttempts(countMap);
+      setCompletedAttempts(completedMap);
+      setResumeAttempts(resumeMap);
+      setPracticeQuestions(nextPractice);
+      setPracticeQuestionsCount(nextPractice.length);
+      setResourcesLoading(false);
+      setTestsLoading(false);
+
+      chapterDetailCache.set(cacheKey, {
+        resources: nextResources,
+        bookmarks: nextBookmarks,
+        chapterTests: availableTests,
+        testAttempts: countMap,
+        completedAttempts: completedMap,
+        resumeAttempts: resumeMap,
+        practiceQuestions: nextPractice,
+        practiceQuestionsCount: nextPractice.length,
+        ts: Date.now()
+      });
+    };
+
+    loadAllChapterData().catch((err) => {
+      if (!active) return;
+      console.warn('ChapterDetail load error:', err);
+      setResourcesLoading(false);
+      setTestsLoading(false);
+    });
+
     return () => { active = false; };
-  }, [chapter?.id, hasPractice, isComingSoon, fetchChapterPracticeQuestions]);
+  }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id, fetchChapterPracticeQuestions]);
 
   const handleStartPractice = async (subsetQuestions = null, subsetTitle = '') => {
     if (isLocked) {
@@ -416,99 +543,6 @@ export default function ChapterDetail() {
     }
   };
 
-  useEffect(() => {
-    let active = true;
-    setTestsError('');
-    const loadTests = async () => {
-      if (!supabase || !chapter?.id || !hasTests) {
-        setChapterTests([]);
-        setTestAttempts({});
-        setResumeAttempts({});
-        setCompletedAttempts({});
-        if (!supabase && chapter?.id && hasTests) setTestsError('Connect to Zyvra to load chapter tests.');
-        setTestsLoading(false);
-        return;
-      }
-      const { data, error: loadError } = await supabase.from('tests')
-        .select('id,title,instructions,pattern,duration_minutes,attempt_limit,coin_reward_enabled,status,solution_mode,is_free')
-        .eq('chapter_id', chapter.id)
-        .in('status', ['published', 'live', 'available'])
-        .order('created_at', { ascending: true });
-      if (loadError) throw loadError;
-      if (!active) return;
-      const availableTests = data || [];
-      setChapterTests(availableTests);
-      if (user?.id && availableTests.length) {
-        const testIds = availableTests.map((test) => test.id);
-        const [attemptsCountResult, pausedAttemptsResult] = await Promise.all([
-          supabase.from('test_attempts')
-            .select('id, test_id, status, completed_at')
-            .eq('user_id', user.id)
-            .in('test_id', testIds)
-            .order('created_at', { ascending: false }),
-          supabase.from('test_attempts')
-            .select('id, test_id, status, remaining_seconds, current_question_index, state_json, updated_at')
-            .eq('user_id', user.id)
-            .in('test_id', testIds)
-            .in('status', ['paused', 'in_progress'])
-            .is('completed_at', null)
-            .order('updated_at', { ascending: false })
-        ]);
-        if (attemptsCountResult.error) throw attemptsCountResult.error;
-
-        const countMap = {};
-        const completedMap = {};
-        testIds.forEach((id) => { countMap[id] = 0; });
-        (attemptsCountResult.data || []).forEach((row) => {
-          countMap[row.test_id] = (countMap[row.test_id] || 0) + 1;
-          const isDone = Boolean(
-            row.completed_at || ['completed', 'submitted', 'graded', 'finished'].includes(String(row.status || '').toLowerCase())
-          );
-          if (isDone && !completedMap[row.test_id]) {
-            completedMap[row.test_id] = row;
-          }
-        });
-        if (active) {
-          setTestAttempts(countMap);
-          setCompletedAttempts(completedMap);
-        }
-
-        const pausedRows = pausedAttemptsResult?.data || [];
-        const resumeMap = {};
-        availableTests.forEach((test) => {
-          const dbAttempt = pausedRows.find((a) => a.test_id === test.id);
-          let localSnapshot = null;
-          try {
-            const raw = localStorage.getItem(`zyvra_test_progress_${user.id}_${test.id}`)
-              || localStorage.getItem(`zyvra-paused-attempt-${user.id}-${test.id}`);
-            if (raw) localSnapshot = JSON.parse(raw);
-          } catch { /* ignore invalid local snapshot */ }
-
-          if (dbAttempt || localSnapshot) {
-            const remSecs = localSnapshot?.remainingSeconds ?? dbAttempt?.remaining_seconds ?? (Number(test.duration_minutes || 60) * 60);
-            const rawAns = localSnapshot?.answers || localSnapshot?.responses || dbAttempt?.state_json?.responses || dbAttempt?.state_json?.answers || {};
-            const answeredCount = Object.values(rawAns).filter((a) => (typeof a === 'object' ? a?.selected_option : a)).length;
-            resumeMap[test.id] = {
-              attemptId: dbAttempt?.id || localSnapshot?.attemptId,
-              remainingSeconds: remSecs,
-              answeredCount,
-              currentIndex: localSnapshot?.currentIndex ?? dbAttempt?.current_question_index ?? 0
-            };
-          }
-        });
-        if (active) setResumeAttempts(resumeMap);
-      }
-      if (active) setTestsLoading(false);
-    };
-    loadTests().catch((loadError) => {
-      if (active) {
-        setTestsError(getFriendlyErrorMessage(loadError, 'Unable to load tests for this chapter.'));
-        setTestsLoading(false);
-      }
-    });
-    return () => { active = false; };
-  }, [chapter?.id, hasTests, user?.id]);
-
   return (
     <div
       ref={chapterTabSwipeRef}
@@ -579,24 +613,24 @@ export default function ChapterDetail() {
           <>
             {/* Chapter Hero Section with Focus Tech Theme */}
             <section className="relative overflow-hidden rounded-3xl dark:bg-gradient-to-br dark:from-[#1E293B] dark:to-[#0B1120] bg-gradient-to-br from-indigo-50/90 via-slate-50 to-white border dark:border-indigo-500/25 border-slate-200 p-4 sm:p-6 shadow-sm space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl dark:bg-indigo-950/80 bg-white border dark:border-indigo-500/30 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shadow-xs">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl dark:bg-indigo-950/80 bg-white border dark:border-indigo-500/30 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shadow-xs shrink-0">
                     <BookOpen size={18} />
                   </div>
-                  <span className="text-xs font-bold dark:text-indigo-300 text-indigo-800">
-                    {exam.title} • {folder.title}
+                  <span className="text-xs font-bold dark:text-indigo-300 text-indigo-800 truncate">
+                    {exam.title} · {folder.title}
                   </span>
                 </div>
 
                 {accessLoading ? (
-                  <span className="inline-block h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800 opacity-60" aria-hidden="true" />
+                  <span className="inline-block h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800 opacity-60 shrink-0" aria-hidden="true" />
                 ) : (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap ${
                       isLocked
-                        ? 'bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/40'
-                        : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                        ? 'bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                        : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
                     }`}
                   >
                     {isLocked ? t('paidAccess') : t('freeToExplore')}

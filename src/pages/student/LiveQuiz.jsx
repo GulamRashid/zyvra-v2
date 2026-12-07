@@ -2359,64 +2359,67 @@ export default function LiveQuiz() {
         return next;
       });
 
-      try {
-        let res = null;
-        if (attemptId) {
-          const { data: rpcAnswerData, error: rpcAnswerErr } = await supabase.rpc('submit_question_answer', {
-            p_attempt_id: attemptId,
-            p_question_id: targetQId,
-            p_selected_option: resolvedUuid ? null : normalizedOpt,
-            p_selected_option_ids: resolvedUuid ? [resolvedUuid] : null
-          });
-          if (!rpcAnswerErr && rpcAnswerData?.allowed) {
-            res = rpcAnswerData;
+      // Run authoritative evaluation in background without blocking immediate UI state
+      void (async () => {
+        try {
+          let res = null;
+          if (attemptId) {
+            const { data: rpcAnswerData, error: rpcAnswerErr } = await supabase.rpc('submit_question_answer', {
+              p_attempt_id: attemptId,
+              p_question_id: targetQId,
+              p_selected_option: resolvedUuid ? null : normalizedOpt,
+              p_selected_option_ids: resolvedUuid ? [resolvedUuid] : null
+            });
+            if (!rpcAnswerErr && rpcAnswerData?.allowed) {
+              res = rpcAnswerData;
+            }
           }
-        }
 
-        if (!res) {
-          const { data: rpcData, error: rpcError } = await supabase.rpc('get_single_question_feedback', {
-            p_test_id: testId,
-            p_question_id: targetQId,
-            p_selected_option: resolvedUuid ? null : normalizedOpt,
-            p_selected_option_id: resolvedUuid
-          });
-          if (!rpcError && rpcData?.allowed) {
-            res = rpcData;
-          } else if (rpcError) {
-            throw rpcError;
+          if (!res) {
+            const { data: rpcData, error: rpcError } = await supabase.rpc('get_single_question_feedback', {
+              p_test_id: testId,
+              p_question_id: targetQId,
+              p_selected_option: resolvedUuid ? null : normalizedOpt,
+              p_selected_option_id: resolvedUuid
+            });
+            if (!rpcError && rpcData?.allowed) {
+              res = rpcData;
+            } else if (rpcError) {
+              throw rpcError;
+            }
           }
-        }
 
-        if (res?.allowed) {
-          const ans = normalizeCorrectAnswer(res.correct_answer, question.options);
-          if (res.correct_option_id) {
-            question.correct_option_id = res.correct_option_id;
+          if (res?.allowed) {
+            const ans = normalizeCorrectAnswer(res.correct_answer, question.options);
+            if (res.correct_option_id) {
+              question.correct_option_id = res.correct_option_id;
+            }
+            if (ans) {
+              question.correct_answer = ans;
+              question.correct_option = ans;
+              question.answer = ans;
+              if (res.explanation) question.explanation = res.explanation;
+              if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
+              if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
+              setQuestions((prev) => [...prev]);
+            }
+          } else {
+            console.warn('[LiveQuiz:answer] Feedback RPC did not return an allowed answer:', res);
           }
-          if (ans) {
-            question.correct_answer = ans;
-            question.correct_option = ans;
-            question.answer = ans;
-            if (res.explanation) question.explanation = res.explanation;
-            if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
-            if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
-            setQuestions((prev) => [...prev]);
-          }
-        } else {
-          console.warn('[LiveQuiz:answer] Feedback RPC did not return an allowed answer:', res);
+        } catch (err) {
+          console.warn('[LiveQuiz:answer] Error evaluating answer:', err);
+          setEvaluationErrors((prev) => ({
+            ...prev,
+            [qId]: 'Unable to fetch evaluation. Your answer is safely locked.'
+          }));
+        } finally {
+          setEvaluatingQuestionIds((prev) => {
+            const next = new Set(prev);
+            next.delete(qId);
+            return next;
+          });
         }
-      } catch (err) {
-        console.warn('[LiveQuiz:answer] Error evaluating answer:', err);
-        setEvaluationErrors((prev) => ({
-          ...prev,
-          [qId]: 'Unable to fetch evaluation. Your answer is safely locked.'
-        }));
-      } finally {
-        setEvaluatingQuestionIds((prev) => {
-          const next = new Set(prev);
-          next.delete(qId);
-          return next;
-        });
-      }
+      })();
     } else if (attemptId && supabase) {
       // Test Mode (or immediate with known answer): record updated answer to backend or offline queue
       const pendingPayload = {
@@ -3262,7 +3265,7 @@ export default function LiveQuiz() {
           {toast}
         </div>
       )}
-      {antiCheatWarning && (
+      {antiCheatWarning && !paletteOpen && (
         <div
           className="fixed top-16 sm:top-20 inset-x-3 sm:inset-x-auto sm:right-4 sm:max-w-md z-30 pointer-events-auto rounded-2xl border border-amber-400/50 bg-amber-50/95 dark:bg-amber-950/95 backdrop-blur-md px-4 py-3 pr-12 text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-100 shadow-lg"
           role="alert"

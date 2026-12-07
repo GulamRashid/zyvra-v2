@@ -19,13 +19,13 @@ function AccessBadge({ label }) {
   const isPurchased = lower.includes('purchased') || (label || '').includes('अनलॉक');
   const isComing = lower.includes('coming');
 
-  let badgeClasses = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+  let badgeClasses = 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 font-bold';
   if (isPurchased) {
-    badgeClasses = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold';
+    badgeClasses = 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 font-bold';
   } else if (isPaid) {
-    badgeClasses = 'bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-400/30 font-bold';
+    badgeClasses = 'bg-amber-400/20 text-amber-900 dark:text-amber-300 border border-amber-500/40 font-bold';
   } else if (isComing) {
-    badgeClasses = 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 font-bold';
+    badgeClasses = 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold';
   }
 
   return (
@@ -192,40 +192,36 @@ export default function FolderView() {
 
         {!loading && !error && folder && exam && hierarchyPublished && (
           <>
-            {/* Folder Hero Banner with Minimalist Theme */}
-            <section className="relative overflow-hidden rounded-2xl dark:bg-[#1E293B]/70 bg-white border dark:border-slate-800 border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-2.5">
+            {/* Compact Folder Summary Header */}
+            <section className="relative overflow-hidden rounded-2xl dark:bg-[#1E293B]/80 bg-white border dark:border-slate-800 border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-2">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0">
-                  <ContentIcon icon={folder.icon_url || folder.icon} title={folder.title} className="w-5 h-5 text-indigo-500 dark:text-indigo-400" fallback={FolderOpen} />
+                <div className="w-9 h-9 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                  <ContentIcon icon={folder.icon_url || folder.icon} title={folder.title} className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fallback={FolderOpen} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
-                    {exam.title} / {language === 'hi' ? 'पाठ्यक्रम' : 'Syllabus'}
+                  <div className="text-[10px] uppercase font-extrabold text-indigo-600 dark:text-indigo-400 tracking-wider truncate">
+                    {exam.title} · {language === 'hi' ? 'परीक्षा पाठ्यक्रम' : 'Exam Syllabus'}
                   </div>
-                  <h1 className="text-base sm:text-xl font-bold dark:text-white text-slate-900 tracking-tight truncate">
+                  <h1 className="text-base sm:text-lg font-extrabold dark:text-white text-slate-900 tracking-tight truncate">
                     {folder.title}
                   </h1>
                 </div>
+                <AccessBadge label={pricing.amount ? (accessLoading ? (language === 'hi' ? 'जाँच…' : 'Checking…') : isCurrentFolderUnlocked ? (language === 'hi' ? 'अनलॉक' : 'Unlocked') : pricing.label) : (language === 'hi' ? 'मुफ़्त' : 'Free')} />
               </div>
 
-              <p className="text-xs sm:text-sm dark:text-slate-300 text-slate-600 font-medium">
-                {folder.description || (language === 'hi' ? 'इस अध्ययन विषय के अध्यायों और टॉपिक्स का अभ्यास करें।' : 'Explore the topics and chapters in this learning section.')}
-              </p>
-
-              <div className="flex items-center gap-2 flex-wrap pt-0.5 text-xs">
-                <AccessBadge label={pricing.amount ? (accessLoading ? (language === 'hi' ? 'जाँच जारी है…' : 'Checking…') : isCurrentFolderUnlocked ? (language === 'hi' ? 'अनलॉक किया हुआ' : 'Purchased') : pricing.label) : (language === 'hi' ? 'मुफ़्त' : 'Free')} />
+              <div className="flex items-center gap-3 flex-wrap text-xs text-slate-600 dark:text-slate-300 font-semibold">
                 {childFolders.length > 0 && (
-                  <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
-                    <Folder size={12} /> {childFolders.length} {language === 'hi' ? 'विषय' : (childFolders.length === 1 ? 'subject' : 'subjects')}
+                  <span className="inline-flex items-center gap-1">
+                    <Folder size={12} className="text-indigo-500 dark:text-indigo-400" /> {childFolders.length} {language === 'hi' ? 'उप-फोल्डर' : (childFolders.length === 1 ? 'sub-folder' : 'sub-folders')}
                   </span>
                 )}
                 {(totalNestedChapters > 0 || childFolders.length === 0) && (
-                  <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
-                    <BookOpen size={12} /> {totalNestedChapters} {language === 'hi' ? 'अध्याय' : (totalNestedChapters === 1 ? 'chapter' : 'chapters')}
+                  <span className="inline-flex items-center gap-1">
+                    <BookOpen size={12} className="text-indigo-500 dark:text-indigo-400" /> {totalNestedChapters} {language === 'hi' ? 'अध्याय' : (totalNestedChapters === 1 ? 'chapter' : 'chapters')}
                   </span>
                 )}
                 {folderTests.length > 0 && (
-                  <span className="flex items-center gap-1 text-amber-500 font-medium">
+                  <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
                     <Clock3 size={12} /> {folderTests.length} {language === 'hi' ? 'मॉक टेस्ट' : 'mock tests'}
                   </span>
                 )}
@@ -317,70 +313,74 @@ export default function FolderView() {
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {childFolders.map((child) => {
+                <div className="space-y-2">
+                  {childFolders.map((child, idx) => {
                     const childPricing = getFolderPricing(child, folders);
                     const isInheritedPricing = Boolean(childPricing.source && childPricing.source.id !== child.id);
                     const count = chapters.filter((chapter) => chapter.folder_id === child.id && isPublished(chapter)).length;
                     const childStatus = ['coming-soon', 'coming_soon'].includes(String(child.status || '').toLowerCase());
                     const isChildUnlocked = isCurrentFolderUnlocked || childPricing.amount <= 0 || isFolderUnlocked(child.id, folders, purchasedFolderIds) || accessByKey[`folder:${child.id}`] === true;
+                    const numLabel = String(idx + 1).padStart(2, '0');
 
                     return (
                       <article
                         key={child.id}
-                        className={`p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border transition-all active:scale-[0.98] flex flex-col justify-between space-y-2 group ${
+                        className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl dark:bg-[#1E293B]/80 bg-white shadow-xs border transition-colors ${
                           isChildUnlocked
                             ? 'dark:border-emerald-500/25 border-emerald-200/80 hover:border-emerald-500/50'
-                            : 'dark:border-slate-800 border-slate-200/80 hover:border-amber-500/40'
+                            : 'dark:border-slate-800 border-slate-200 hover:border-amber-500/40'
                         }`}
                       >
-                        <Link to={`/folder/${child.id}`} className="flex items-start justify-between gap-2.5">
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5">
-                              <ContentIcon icon={child.icon_url || child.icon} title={child.title} className="w-4 h-4 text-indigo-500 dark:text-indigo-400" fallback={Folder} />
+                        <div className="flex items-center justify-between gap-2.5">
+                          <Link to={`/folder/${child.id}`} className="flex items-center gap-2.5 min-w-0 flex-1 min-h-[44px] group">
+                            <span className="w-7 h-7 rounded-lg bg-slate-200/85 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black tabular-nums text-slate-800 dark:text-slate-100 flex items-center justify-center shrink-0">
+                              {numLabel}
+                            </span>
+                            <div className="w-8 h-8 rounded-xl dark:bg-slate-800/90 bg-slate-100 border dark:border-slate-700 border-slate-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                              <ContentIcon icon={child.icon_url || child.icon} title={child.title} className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fallback={Folder} />
                             </div>
-                            <div className="min-w-0">
-                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block group-hover:text-indigo-400 transition-colors">
+                            <div className="min-w-0 flex-1">
+                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                                 {child.title}
                               </strong>
-                              <span className="text-[11px] dark:text-slate-400 text-slate-500 block leading-snug break-words mt-0.5">
-                                {child.description || `${count} ${language === 'hi' ? 'अध्याय' : 'chapters'}`}
+                              <span className="text-[11px] dark:text-slate-300 text-slate-600 block truncate">
+                                {`${count} ${language === 'hi' ? 'अध्याय' : count === 1 ? 'chapter' : 'chapters'}`}
                               </span>
                             </div>
-                          </div>
+                          </Link>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0">
                             <AccessBadge
                               label={
                                 childStatus
-                                  ? 'Coming Soon'
+                                  ? (language === 'hi' ? 'जल्द आ रहा' : 'Coming Soon')
                                   : childPricing.amount
                                   ? (accessLoading
                                     ? 'Checking…'
                                     : isChildUnlocked
-                                    ? (language === 'hi' ? 'अनलॉक' : 'Purchased')
+                                    ? (language === 'hi' ? 'अनलॉक' : 'Unlocked')
                                     : isInheritedPricing
-                                    ? (language === 'hi' ? `${folder.title} में शामिल` : `Included in ${folder.title}`)
-                                    : 'Paid')
+                                    ? (language === 'hi' ? `${folder.title} में शामिल` : `Included`)
+                                    : `₹${childPricing.amount}`)
                                   : (language === 'hi' ? 'मुफ़्त' : 'Free')
                               }
                             />
-                            <ChevronRight size={14} className="text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                            {childPricing.amount > 0 && !isInheritedPricing && !accessLoading && !accessError && !isChildUnlocked ? (
+                              <button
+                                type="button"
+                                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[40px] transition-all active:scale-[0.98]"
+                                onClick={() => setCheckoutItem({ itemType: 'folder', itemId: child.id, itemTitle: child.title, tier: 'Folder Bundle', basePrice: childPricing.amount })}
+                              >
+                                <span>{language === 'hi' ? 'खरीदें' : 'Buy'}</span>
+                                <ArrowRight size={12} />
+                              </button>
+                            ) : (
+                              <Link to={`/folder/${child.id}`} aria-label={`Open ${child.title}`} className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-indigo-500">
+                                <ChevronRight size={15} />
+                              </Link>
+                            )}
                           </div>
-                        </Link>
-
-                        {childPricing.amount > 0 && !isInheritedPricing && !accessLoading && !accessError && !isChildUnlocked && (
-                          <div className="pt-2 border-t dark:border-slate-800/80 border-slate-100 flex justify-end">
-                            <button
-                              type="button"
-                              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-xs flex items-center gap-1 min-h-[44px] transition-all active:scale-[0.98]"
-                              onClick={() => setCheckoutItem({ itemType: 'folder', itemId: child.id, itemTitle: child.title, tier: 'Folder Bundle', basePrice: childPricing.amount })}
-                            >
-                              <span>Buy bundle · ₹{childPricing.amount.toLocaleString('en-IN')}</span>
-                              <ArrowRight size={13} />
-                            </button>
-                          </div>
-                        )}
+                        </div>
                       </article>
                     );
                   })}
@@ -455,40 +455,41 @@ export default function FolderView() {
                 </div>
 
                 <div className="space-y-2">
-                  {folderChapters.map((chapter) => {
+                  {folderChapters.map((chapter, idx) => {
                     const access = getChapterAccess(chapter, folder, folders);
                     const isChapterUnlocked = isCurrentFolderUnlocked || access.amount <= 0 || accessByKey[`chapter:${chapter.id}`] === true;
+                    const numLabel = String(idx + 1).padStart(2, '0');
 
                     return (
                       <article
                         key={chapter.id}
-                        className={`p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border transition-all active:scale-[0.98] space-y-2 group ${
+                        className={`px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl dark:bg-[#1E293B]/80 bg-white shadow-xs border transition-colors ${
                           isChapterUnlocked
                             ? 'dark:border-emerald-500/25 border-emerald-200/80 hover:border-emerald-500/50'
-                            : 'dark:border-slate-800 border-slate-200/80 hover:border-amber-500/40'
+                            : 'dark:border-slate-800 border-slate-200 hover:border-amber-500/40'
                         }`}
                       >
-                        <Link to={`/chapter/${chapter.id}`} className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0">
-                              <BookOpen size={16} />
-                            </div>
+                        <Link to={`/chapter/${chapter.id}`} className="flex items-center justify-between gap-3 min-h-[44px] group">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-7 h-7 rounded-lg bg-slate-200/85 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black tabular-nums text-slate-800 dark:text-slate-100 flex items-center justify-center shrink-0">
+                              {numLabel}
+                            </span>
                             <div className="min-w-0">
-                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate group-hover:text-indigo-400 transition-colors">
+                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                                 {chapter.title}
                               </strong>
 
-                              <div className="text-[11px] dark:text-slate-400 text-slate-500 flex items-center gap-1.5 mt-0.5">
-                                <span className="font-semibold text-indigo-500 dark:text-indigo-400">{chapter.subject || 'General'}</span>
-                                <span>•</span>
+                              <div className="text-[11px] dark:text-slate-300 text-slate-600 flex items-center gap-1.5 mt-0.5">
+                                <span className="font-semibold text-indigo-600 dark:text-indigo-400">{chapter.subject || 'General'}</span>
+                                <span>·</span>
                                 <span><Clock3 size={11} className="inline mr-0.5" />{chapter.estimated_study_time_minutes || 20} min</span>
                               </div>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <AccessBadge label={access.amount > 0 ? (accessLoading ? (language === 'hi' ? 'जाँच जारी है…' : 'Checking…') : isChapterUnlocked ? (language === 'hi' ? 'अनलॉक किया हुआ' : 'Purchased') : access.label) : (language === 'hi' ? 'मुफ़्त' : 'Free')} />
-                            <ArrowRight size={14} className="text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                            <AccessBadge label={access.amount > 0 ? (accessLoading ? (language === 'hi' ? 'जाँच…' : 'Checking…') : isChapterUnlocked ? (language === 'hi' ? 'अनलॉक' : 'Unlocked') : access.label) : (language === 'hi' ? 'मुफ़्त' : 'Free')} />
+                            <ChevronRight size={15} className="text-slate-500 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                           </div>
                         </Link>
 

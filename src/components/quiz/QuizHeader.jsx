@@ -114,17 +114,17 @@ const QuizHeader = memo(function QuizHeader({
         </div>
       )}
 
-      <div className="quiz-header-top-row">
-        <div className="quiz-header-brand-wrap">
-          <Link to={returnTo || '/tests'} className="quiz-brand-compact" title="Exit to tests">
+      <div className="quiz-header-top-row flex items-center justify-between gap-2 min-w-0">
+        <div className="quiz-header-brand-wrap flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+          <Link to={returnTo || '/tests'} className="quiz-brand-compact shrink-0" title="Exit to tests">
             <img src="/logo-192.png" alt="Zyvra" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shadow-xs flex-shrink-0" />
           </Link>
-          <div className="quiz-title-truncated">
-            <strong title={testTitle}>{testTitle || 'Test Mode'}</strong>
+          <div className="quiz-title-truncated min-w-0 flex-1">
+            <strong title={testTitle} className="truncate block">{testTitle || 'Test Mode'}</strong>
           </div>
         </div>
 
-        <div className="quiz-header-actions-compact">
+        <div className="quiz-header-actions-compact flex items-center gap-1.5 shrink-0">
           <div className="hidden sm:flex items-center rounded-lg border dark:border-slate-700/60 border-slate-200 bg-slate-50 dark:bg-slate-800/80 p-0.5 text-[11px] font-extrabold" title="Adjust text size">
             {['sm', 'md', 'lg'].map((sz) => (
               <button
@@ -169,7 +169,7 @@ const QuizHeader = memo(function QuizHeader({
             <Pause size={15} />
           </button>
 
-          <div className="native-language-toggle compact-lang-toggle" role="group" aria-label="Test language">
+          <div className="native-language-toggle compact-lang-toggle shrink-0" role="group" aria-label="Test language">
             <button
               type="button"
               className={language === 'en' ? 'active' : ''}
@@ -190,7 +190,7 @@ const QuizHeader = memo(function QuizHeader({
 
           <button
             type="button"
-            className="px-2.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 text-[11px] font-bold min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+            className="px-2.5 py-1.5 rounded-xl border dark:border-slate-700 border-slate-300 text-[11px] font-bold min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0 whitespace-nowrap"
             onClick={cycleQuizTheme}
             title={`Reading theme: ${quizTheme} (tap to switch)`}
             aria-label={`Switch reading theme (current: ${quizTheme})`}

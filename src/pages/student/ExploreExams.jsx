@@ -415,79 +415,70 @@ export default function ExploreExams() {
           </div>
         )}
 
-        {/* Exams Grid (Modern Minimalism) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {visibleExams.map((exam) => {
+        {/* Exams List (Compact High-Clarity Rows) */}
+        <div className="space-y-2.5">
+          {visibleExams.map((exam, index) => {
             const examFolders = folders.filter((folder) => folder.exam_id === exam.id && isPublished(folder));
             const folderIds = new Set(examFolders.map((folder) => folder.id));
             const examChapters = chapters.filter((chapter) => folderIds.has(chapter.folder_id) && isPublished(chapter));
             const chapterCount = examChapters.length;
             const freeCount = examChapters.filter((chapter) => chapter.access_mode === 'free').length;
+            const numLabel = String(index + 1).padStart(2, '0');
 
             return (
               <Link
                 key={exam.id}
                 to={`/explore/${encodeURIComponent(exam.slug || exam.id)}`}
-                className="group rounded-2xl dark:border-slate-800 border-slate-200/90 dark:bg-slate-900/60 bg-white hover:border-indigo-500/40 hover:shadow-xs transition-colors p-4 flex flex-col justify-between space-y-3 text-left border"
+                className="group rounded-2xl dark:border-slate-800 border-slate-200 dark:bg-[#1E293B]/80 bg-white hover:border-indigo-500/50 transition-colors px-3.5 py-3 sm:px-4 sm:py-3.5 min-h-[64px] flex items-center justify-between gap-3 text-left border shadow-xs active:scale-[0.99]"
               >
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-100 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
-                    <ContentIcon icon={exam.icon_url || exam.icon} className="w-5 h-5 text-indigo-500" fallback={GraduationCap} />
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span className="w-7 h-7 rounded-lg bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-black tabular-nums text-slate-800 dark:text-slate-100 flex items-center justify-center shrink-0">
+                    {numLabel}
+                  </span>
+
+                  <div className="w-9 h-9 rounded-xl dark:bg-indigo-500/15 bg-indigo-50 border dark:border-indigo-500/25 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <ContentIcon icon={exam.icon_url || exam.icon} className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fallback={GraduationCap} />
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-col items-start gap-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
-                          {getExamCategory(exam)}
-                        </span>
-                        {myExamIds.has(exam.id) && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
-                            {language === 'hi' ? 'अनलॉक ✓' : 'Unlocked ✓'}
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="text-sm sm:text-base font-bold dark:text-white text-slate-900 tracking-tight leading-snug group-hover:text-indigo-500 transition-colors">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h2 className="text-sm font-extrabold dark:text-white text-slate-900 tracking-tight truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                         {exam.title}
                       </h2>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
+                        {getExamCategory(exam)}
+                      </span>
+                      {myExamIds.has(exam.id) && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 shrink-0">
+                          {language === 'hi' ? 'अनलॉक ✓' : 'Unlocked ✓'}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="text-xs dark:text-slate-400 text-slate-500 font-medium mt-0.5 leading-relaxed">
-                      {exam.description || 'A structured learning path with topics, practice and tests to help you prepare.'}
-                    </p>
-
-                    {/* Free Materials Highlight Pill */}
-                    {freeCount > 0 && (
-                      <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
-                        <Sparkles size={11} className="text-emerald-500 shrink-0" />
-                        <span>
-                          {language === 'hi'
-                            ? `${freeCount} फ्री टेस्ट्स व नोट्स`
-                            : `${freeCount} Free Tests & Notes`}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold dark:text-slate-300 text-slate-600 mt-0.5">
+                      <span className="inline-flex items-center gap-1">
+                        <Folder size={11} className="text-indigo-500 dark:text-indigo-400" />
+                        <span>{examFolders.length} {language === 'hi' ? 'फोल्डर' : examFolders.length === 1 ? 'folder' : 'folders'}</span>
+                      </span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen size={11} className="text-indigo-500 dark:text-indigo-400" />
+                        <span>{chapterCount} {language === 'hi' ? 'अध्याय' : chapterCount === 1 ? 'chapter' : 'chapters'}</span>
+                      </span>
+                      {freeCount > 0 && (
+                        <>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold">
+                            <Sparkles size={11} className="shrink-0" />
+                            <span>{language === 'hi' ? `${freeCount} मुफ़्त` : `${freeCount} Free`}</span>
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t dark:border-slate-800/80 border-slate-100 flex items-center justify-between text-xs">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium dark:text-slate-400 text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Folder size={12} className="text-indigo-400" />
-                      <span>{examFolders.length} {language === 'hi' ? 'विषय' : examFolders.length === 1 ? 'folder' : 'folders'}</span>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <BookOpen size={12} className="text-indigo-400" />
-                      <span>{chapterCount} {language === 'hi' ? 'अध्याय' : chapterCount === 1 ? 'chapter' : 'chapters'}</span>
-                    </span>
-                  </div>
-
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition-transform shrink-0">
-                    <span>{language === 'hi' ? 'सिलेबस देखें' : 'View Syllabus'}</span>
-                    <ArrowRight size={13} />
-                  </span>
-                </div>
+                <ArrowRight size={16} className="text-slate-500 dark:text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all shrink-0" />
               </Link>
             );
           })}
