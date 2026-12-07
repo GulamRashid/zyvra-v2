@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
+import { handleNotesGithub } from './_notesGithub.js';
 
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_USER = 20;
@@ -57,7 +58,17 @@ async function upsertSettingCleanly(adminClient, settingKey, payload, userId, no
   if (insertError) throw insertError;
 }
 
+function isNotesGithubRequest(req) {
+  const url = typeof req?.url === 'string' ? req.url : '';
+  const routeParam = typeof req?.query?.route === 'string' ? req.query.route : '';
+  return routeParam === 'notes-github' || url.includes('notes-github') || url.includes('route=notes-github');
+}
+
 export async function handleSaveToolboxSettings(req, res) {
+  if (isNotesGithubRequest(req)) {
+    return handleNotesGithub(req, res);
+  }
+
   const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
   const respond = (status, payload) => {
     if (isWebStandard) {
@@ -82,6 +93,20 @@ export async function handleSaveToolboxSettings(req, res) {
   }
 
   try {
+    const body = await parseRequestBody(req);
+    if (body?.route === 'notes-github') {
+      if (isWebStandard) {
+        const cloned = new Request(req.url, {
+          method: req.method,
+          headers: req.headers,
+          body: JSON.stringify(body)
+        });
+        return handleNotesGithub(cloned);
+      }
+      req.body = body;
+      return handleNotesGithub(req, res);
+    }
+
     const accessToken = getBearerToken(req);
     if (!accessToken) {
       return respond(401, { error: 'Authentication required.' });
@@ -122,7 +147,6 @@ export async function handleSaveToolboxSettings(req, res) {
       return respond(403, { error: 'Admin privileges required to update toolbox settings.' });
     }
 
-    const body = await parseRequestBody(req);
     const { study_toolbox_config: toolsConfig, toolbox_pricing: pricingConfig } = body || {};
 
     if (!Array.isArray(toolsConfig) || !pricingConfig || typeof pricingConfig !== 'object') {
@@ -143,6 +167,16 @@ export async function handleSaveToolboxSettings(req, res) {
 }
 
 export default handleSaveToolboxSettings;
+
+export async function GET(request) {
+  if (isNotesGithubRequest(request)) {
+    return handleNotesGithub(request);
+  }
+  return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
+    status: 405,
+    headers: { 'Content-Type': 'application/json', Allow: 'POST' }
+  });
+}
 
 export async function POST(request) {
   return handleSaveToolboxSettings(request);

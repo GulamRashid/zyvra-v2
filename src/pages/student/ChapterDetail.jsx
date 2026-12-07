@@ -30,6 +30,8 @@ import { getFriendlyErrorMessage } from '../../lib/errors';
 import { formatMinutes, formatQuestions } from '../../lib/formatters';
 import { recordStudyActivity } from '../../lib/streak';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getChapterNotesPricing } from '../../lib/notesAccess';
+import { isStructuredNoteResource } from '../../lib/noteSchema';
 
 // In-memory cache for instant repeat visits to ChapterDetail with background refresh
 const chapterDetailCache = new Map();
@@ -38,7 +40,7 @@ export default function ChapterDetail() {
   const { chapterId } = useParams();
   const location = useLocation();
   const { exams, folders, chapters, loading, error } = useContentCatalog();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { t, language } = useThemeLanguage();
   const [activeTab, setActiveTab] = useState('practice');
   const [notice, setNotice] = useState('');
@@ -81,14 +83,19 @@ export default function ChapterDetail() {
   const folderPath = useMemo(() => (folder ? getFolderPath(folder, folders) : []), [folder, folders]);
   const hierarchyPublished = folderPath.every(isPublished);
   const access = getChapterAccess(chapter, folder, folders);
+  const notesPricing = useMemo(
+    () => getChapterNotesPricing(chapter, folder, folders, exam),
+    [chapter, folder, folders, exam]
+  );
   const examPrice = Number(exam?.price || 0);
   const examIsPaid = examPrice > 0 || exam?.access_mode === 'paid-own' || exam?.access_mode === 'paid_own' || exam?.pricing_mode === 'paid-own' || exam?.pricing_mode === 'paid_own';
 
   const accessItems = useMemo(() => [
     ...(exam && examIsPaid ? [{ type: 'exam', id: exam.id, paid: true }] : []),
     ...folderPath.filter((p) => getFolderPricing(p, folders).amount > 0).map((p) => ({ type: 'folder', id: p.id, paid: true })),
-    ...(access.amount > 0 && chapter ? [{ type: 'chapter', id: chapter.id, paid: true }] : [])
-  ], [exam, examIsPaid, folderPath, access.amount, chapter, folders]);
+    ...(access.amount > 0 && chapter ? [{ type: 'chapter', id: chapter.id, paid: true }] : []),
+    ...(chapter && !notesPricing.isFree ? [{ type: 'chapter_notes', id: chapter.id, paid: true }] : [])
+  ], [exam, examIsPaid, folderPath, access.amount, chapter, folders, notesPricing.isFree]);
 
   const { accessByKey, loading: accessLoading, error: accessError } = useContentAccess(accessItems, user, supabase, accessRefreshKey);
 
@@ -100,8 +107,16 @@ export default function ChapterDetail() {
 
   const hasPurchasedExam = examIsPaid && accessByKey[`exam:${exam?.id}`] === true;
   const hasParentFolderAccess = hasPurchasedExam || (folder ? isFolderUnlocked(folder.id, folders, purchasedFolderIds) : false);
-  const isUnlocked = hasParentFolderAccess || access.amount <= 0 || accessByKey[`chapter:${chapter?.id}`] === true;
+  // Strict isolation: only Exam/Folder/Chapter/FullPass test grants unlock Practice & Mock Tests (Notes purchases never unlock tests)
+  const isUnlocked = Boolean(isAdmin || hasParentFolderAccess || access.amount <= 0 || accessByKey[`chapter:${chapter?.id}`] === true);
   const isLocked = !isUnlocked;
+  // Strict isolation: Exam buyers do NOT auto-get paid Notes unless separately purchased, explicitly included, free, or Full Pass with Notes enabled
+  const isNotesUnlocked = Boolean(
+    isAdmin ||
+    notesPricing.isFree ||
+    accessByKey[`chapter_notes:${chapter?.id}`] === true ||
+    (notesPricing.includedWithExam && isUnlocked)
+  );
   const visiblePracticeSets = useMemo(
     () => getChapterVisiblePracticeSets(practiceSets, isLocked),
     [practiceSets, isLocked]
@@ -322,7 +337,7 @@ export default function ChapterDetail() {
         hasNotes && !isComingSoon
           ? supabase
               .from('chapter_resources')
-              .select('id,chapter_id,title,resource_type,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
+              .select('id,chapter_id,title,resource_type,note_format,storage_provider,block_count,metadata,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
               .eq('chapter_id', chapter.id)
           : Promise.resolve({ data: [], error: null }),
         user?.id && hasNotes && !isComingSoon
@@ -534,25 +549,56 @@ export default function ChapterDetail() {
   };
 
   const openResource = async (resource) => {
+    const canRead = Boolean(resource?.is_free_preview || isNotesUnlocked);
+    if (!canRead) {
+      if (notesPricing.checkoutTarget) {
+        setCheckoutItem(notesPricing.checkoutTarget);
+      } else {
+        setNotice(
+          language === 'hi'
+            ? 'ये नोट्स अलग से अनलॉक करने होंगे — परीक्षा टेस्ट पास में पेड नोट्स शामिल नहीं हैं।'
+            : 'Chapter Notes are licensed separately from Exam tests. Unlock Notes or upgrade to a Full Pass with Notes enabled.'
+        );
+      }
+      return;
+    }
+
     setReaderLoading(resource.id);
     setNotice('');
     try {
-      const { data: file, error: fileError } = await supabase.from('chapter_resources')
-        .select('file_url')
-        .eq('id', resource.id)
-        .single();
-      if (fileError) throw fileError;
-      const fileUrl = file.file_url;
-      if (!fileUrl) throw new Error('This resource does not have a document URL yet.');
+      let authPayload = null;
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_authorized_chapter_resource_url', {
+        p_resource_id: resource.id
+      });
+      if (!rpcErr && rpcData) {
+        if (rpcData.allowed === false) {
+          throw new Error(rpcData.error || 'Notes access is locked for this resource.');
+        }
+        authPayload = rpcData;
+      } else {
+        const { data: file, error: fileError } = await supabase
+          .from('chapter_resources')
+          .select('file_url, raw_url, github_path, storage_provider, note_format, metadata')
+          .eq('id', resource.id)
+          .single();
+        if (fileError) throw fileError;
+        authPayload = file;
+      }
+
+      const mergedResource = { ...resource, ...authPayload };
+      const fileUrl = authPayload?.raw_url || authPayload?.file_url || '';
+      if (!fileUrl && !authPayload?.github_path) {
+        throw new Error('This resource does not have a document URL yet.');
+      }
       let url = fileUrl;
-      if (!/^https?:\/\//i.test(fileUrl)) {
+      if (url && !/^https?:\/\//i.test(url)) {
         const { data, error: urlError } = await supabase.storage
           .from('chapter-resources')
-          .createSignedUrl(fileUrl, 300);
+          .createSignedUrl(url, 300);
         if (urlError) throw urlError;
         url = data.signedUrl;
       }
-      setReader({ resource, url });
+      setReader({ resource: mergedResource, url });
     } catch (openError) {
       setNotice(getFriendlyErrorMessage(openError, 'Unable to open this document.'));
     } finally {
@@ -752,7 +798,7 @@ export default function ChapterDetail() {
             )}
 
             {/* Paywall Banner if Locked */}
-            {isLocked && !accessLoading && !accessError && (
+            {activeTab !== 'notes' && isLocked && !accessLoading && !accessError && (
               <section className="p-4 sm:p-5 rounded-2xl dark:bg-gradient-to-r dark:from-amber-950/40 dark:to-slate-800/60 bg-amber-50/90 border dark:border-amber-500/30 border-amber-300/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-500 shrink-0">
@@ -1113,6 +1159,44 @@ export default function ChapterDetail() {
             {/* Tab 3: Notes & PDFs */}
             {activeTab === 'notes' && (
               <section className="space-y-3">
+                {!isNotesUnlocked && !accessLoading && !accessError && (
+                  <div className="p-4 sm:p-5 rounded-2xl dark:bg-gradient-to-r dark:from-indigo-950/50 dark:to-slate-800/70 bg-indigo-50/90 border dark:border-indigo-500/30 border-indigo-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-500 dark:text-indigo-300 shrink-0">
+                        <LockKeyhole size={18} />
+                      </div>
+                      <div>
+                        <strong className="text-sm font-black dark:text-white text-slate-900 block">
+                          {notesPricing.checkoutTarget
+                            ? (language === 'hi' ? `नोट्स अनलॉक · ₹${notesPricing.checkoutTarget.basePrice.toLocaleString('en-IN')}` : `Unlock Notes · ₹${notesPricing.checkoutTarget.basePrice.toLocaleString('en-IN')}`)
+                            : (language === 'hi' ? 'प्रीमियम अध्याय नोट्स' : 'Premium Chapter Notes')}
+                        </strong>
+                        <span className="text-xs text-slate-600 dark:text-slate-300 font-medium block">
+                          {language === 'hi'
+                            ? 'नोट्स एक्सेस परीक्षा टेस्ट से अलग है — केवल नोट्स पढ़ने और PDF प्रिंट करने के लिए अनलॉक करें।'
+                            : 'Notes access is separate from Exam tests — unlocks structured book reader & branded PDF print.'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {notesPricing.checkoutTarget && (
+                      <button
+                        type="button"
+                        className="w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-xs flex items-center justify-center gap-1.5 min-h-[44px] transition-colors shrink-0"
+                        disabled={!user || accessLoading}
+                        onClick={() => setCheckoutItem(notesPricing.checkoutTarget)}
+                      >
+                        <span>
+                          {language === 'hi'
+                            ? `नोट्स खरीदें · ₹${notesPricing.checkoutTarget.basePrice}`
+                            : `Buy Notes · ₹${notesPricing.checkoutTarget.basePrice}`}
+                        </span>
+                        <ArrowRight size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between px-1">
                   <div>
                     <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
@@ -1139,8 +1223,8 @@ export default function ChapterDetail() {
                   resources.map((resource) => {
                     const bookmarked = bookmarks.some((bookmark) => bookmark.resource_id === resource.id);
                     const isPreview = Boolean(resource.is_free_preview);
-                    const isDownloadable = Boolean(resource.is_downloadable);
-                    const canRead = isPreview || (isDownloadable && !isLocked);
+                    const isBookNote = isStructuredNoteResource(resource);
+                    const canRead = Boolean(isPreview || isNotesUnlocked);
 
                     return (
                       <article
@@ -1149,17 +1233,23 @@ export default function ChapterDetail() {
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-9 h-9 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                            <FileText size={18} />
+                            {isBookNote ? <BookOpen size={18} /> : <FileText size={18} />}
                           </div>
                           <div className="min-w-0">
                             <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                               {resource.title}
                             </strong>
-                            <div className="text-sm dark:text-slate-400 text-slate-500 flex items-center gap-2">
+                            <div className="text-xs sm:text-sm dark:text-slate-400 text-slate-500 flex items-center gap-2 flex-wrap">
+                              {isBookNote && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                                  {language === 'hi' ? 'बुक नोट्स' : 'Interactive Note'}
+                                </span>
+                              )}
+                              {resource.block_count > 0 && <span>{resource.block_count} blocks</span>}
                               {resource.file_size && <span>{resource.file_size}</span>}
                               {resource.page_count && <span>{resource.page_count} {t('pages')}</span>}
                               <span className={canRead ? 'text-emerald-500 dark:text-emerald-400 font-bold' : 'text-amber-500 font-bold'}>
-                                {isPreview ? t('freePreview') : canRead ? t('downloadAllowed') : t('locked')}
+                                {isPreview ? t('freePreview') : canRead ? (language === 'hi' ? 'अनलॉक' : 'Unlocked') : t('locked')}
                               </span>
                             </div>
                           </div>
@@ -1181,13 +1271,23 @@ export default function ChapterDetail() {
                             className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1 min-h-[44px] ${
                               canRead
                                 ? 'bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white shadow-xs'
-                                : 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300'
+                                : notesPricing.checkoutTarget
+                                  ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                                  : 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300'
                             }`}
-                            disabled={!canRead || readerLoading === resource.id}
+                            disabled={readerLoading === resource.id || (!canRead && !notesPricing.checkoutTarget)}
                             onClick={() => openResource(resource)}
                           >
                             {!canRead ? <LockKeyhole size={13} /> : <BookOpen size={13} />}
-                            <span>{readerLoading === resource.id ? t('opening') : canRead ? t('readDocument') : t('locked')}</span>
+                            <span>
+                              {readerLoading === resource.id
+                                ? t('opening')
+                                : canRead
+                                  ? t('readDocument')
+                                  : notesPricing.checkoutTarget
+                                    ? (language === 'hi' ? `₹${notesPricing.checkoutTarget.basePrice} अनलॉक` : `Unlock ₹${notesPricing.checkoutTarget.basePrice}`)
+                                    : t('locked')}
+                            </span>
                           </button>
                         </div>
                       </article>

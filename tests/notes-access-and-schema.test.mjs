@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getChapterNotesPricing,
+  isChapterNotesUnlocked,
+  isTestsUnlockedStrict
+} from '../src/lib/notesAccess.js';
+import {
+  createSampleStructuredNote,
+  isStructuredNoteResource,
+  normalizeStructuredNote,
+  sanitizeSvgMarkup
+} from '../src/lib/noteSchema.js';
+
+test('Exam-only buyer does NOT get paid/inherited Chapter Notes unless included or separately purchased', () => {
+  const exam = { id: 'e1', title: 'BPSC Prelims', access_mode: 'paid_own', price: 499, notes_access_mode: 'inherit', notes_price: 149 };
+  const folder = { id: 'f1', exam_id: 'e1', title: 'History', pricing_mode: 'inherit', price: 0, notes_access_mode: 'inherit', notes_price: 0 };
+  const chapter = { id: 'c1', folder_id: 'f1', title: 'Ancient India', access_mode: 'inherit', price: 0, notes_access_mode: 'inherit', notes_price: 49 };
+
+  const pricing = getChapterNotesPricing(chapter, folder, [folder], exam);
+  assert.equal(pricing.isFree, false);
+  assert.equal(pricing.includedWithExam, false);
+  assert.equal(pricing.requiresSeparatePurchase, true);
+  assert.deepEqual(pricing.checkoutTarget, {
+    itemType: 'chapter_notes',
+    itemId: 'c1',
+    itemTitle: 'Ancient India — Notes',
+    tier: 'Chapter Notes',
+    basePrice: 49
+  });
+
+  // Exam buyer only: hasContentAccess = true, NO notes grant
+  const unlockedForExamBuyer = isChapterNotesUnlocked({
+    hasContentAccess: true,
+    pricing
+  });
+  assert.equal(unlockedForExamBuyer, false);
+
+  // Separately purchased notes unlocks Notes ONLY
+  const unlockedForNotesBuyer = isChapterNotesUnlocked({
+    hasDirectChapterNotes: true,
+    pricing
+  });
+  assert.equal(unlockedForNotesBuyer, true);
+});
+
+test('Notes-only buyer CANNOT access paid tests / practice sets', () => {
+  // User has ONLY notes purchases (no exam/folder/chapter/full_pass grants)
+  const testsAccess = isTestsUnlockedStrict({
+    isFreeContent: false,
+    hasFullPassForExam: false,
+    hasExamPass: false,
+    hasFolderPass: false,
+    hasChapterPass: false
+  });
+  assert.equal(testsAccess, false);
+});
+
+test('Full Pass holder gets notes ONLY when include_notes_in_full_pass is enabled', () => {
+  const exam = { id: 'e1', title: 'BPSC', access_mode: 'paid_own', price: 499, notes_access_mode: 'paid_own', notes_price: 199 };
+  const folder = { id: 'f1', exam_id: 'e1', title: 'Polity', pricing_mode: 'inherit', notes_access_mode: 'inherit', notes_price: 0 };
+  const chapter = { id: 'c1', folder_id: 'f1', title: 'Parliament', access_mode: 'inherit', notes_access_mode: 'inherit', notes_price: 0 };
+
+  const pricing = getChapterNotesPricing(chapter, folder, [folder], exam);
+  assert.equal(pricing.checkoutTarget?.itemType, 'exam_notes');
+  assert.equal(pricing.checkoutTarget?.basePrice, 199);
+
+  // Full Pass WITHOUT include_notes_in_full_pass
+  assert.equal(
+    isChapterNotesUnlocked({ hasFullPass: true, fullPassIncludeNotes: false, pricing }),
+    false
+  );
+
+  // Full Pass WITH include_notes_in_full_pass
+  assert.equal(
+    isChapterNotesUnlocked({ hasFullPass: true, fullPassIncludeNotes: true, pricing }),
+    true
+  );
+});
+
+test('sanitizeSvgMarkup strips XSS script, foreignObject, and inline event handlers while ensuring viewBox', () => {
+  const dirty = '<svg width="400" height="200" onload="alert(1)"><script>fetch("x")</script><foreignObject><b>x</b></foreignObject><circle onclick="evil()" cx="50" cy="50" r="20"/><a xlink:href="javascript:alert(2)"><text>Click</text></a></svg>';
+  const clean = sanitizeSvgMarkup(dirty);
+  assert.doesNotMatch(clean, /<script/i);
+  assert.doesNotMatch(clean, /<foreignObject/i);
+  assert.doesNotMatch(clean, /\sonload=/i);
+  assert.doesNotMatch(clean, /\sonclick=/i);
+  assert.doesNotMatch(clean, /javascript:/i);
+  assert.match(clean, /viewBox="0 0 400 200"/);
+  assert.match(clean, /<circle/);
+});
+
+test('normalizeStructuredNote validates sample blocks and identifies structured JSON resources', () => {
+  const sample = createSampleStructuredNote({ examTitle: 'BPSC 71st', chapterTitle: 'Mauryan Empire' });
+  const { note, errors } = normalizeStructuredNote(sample);
+  assert.equal(errors.length, 0);
+  assert.equal(note.blocks.length, 7);
+  assert.deepEqual(
+    note.blocks.map((b) => b.type),
+    ['heading', 'paragraph', 'bullets', 'table', 'chart', 'mindmap', 'svg']
+  );
+
+  assert.equal(isStructuredNoteResource({ note_format: 'structured_json' }, ''), true);
+  assert.equal(isStructuredNoteResource({ resource_type: 'pdf' }, 'https://cdn.jsdelivr.net/gh/u/r@main/notes/e/c.json'), true);
+  assert.equal(isStructuredNoteResource({ resource_type: 'pdf' }, 'https://example.com/file.pdf'), false);
+});

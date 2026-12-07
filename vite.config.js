@@ -14,6 +14,24 @@ function devApiPlugin() {
     name: 'dev-api-middleware',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
+        if (req.url && req.url.startsWith('/api/notes-github')) {
+          try {
+            const { handleNotesGithub } = await import('./api/_notesGithub.js');
+            const chunks = [];
+            for await (const chunk of req) chunks.push(chunk);
+            if (chunks.length > 0) {
+              req.body = Buffer.concat(chunks).toString('utf8');
+            }
+            await handleNotesGithub(req, res);
+            return;
+          } catch (err) {
+            console.error('Dev notes-github middleware error:', err);
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: err.message }));
+            return;
+          }
+        }
         if (req.url && req.url.startsWith('/api/tts')) {
           try {
             const { default: ttsHandler } = await import('./api/tts.js');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgePercent,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -75,6 +76,8 @@ export default function PricingManager() {
   const [formValidity, setFormValidity] = useState('lifetime');
   const [formValidityDays, setFormValidityDays] = useState(30);
   const [formInherit, setFormInherit] = useState(true);
+  const [formNotesAccessMode, setFormNotesAccessMode] = useState('inherit');
+  const [formNotesPrice, setFormNotesPrice] = useState(0);
 
   // Status & modal states
   const [saving, setSaving] = useState(false);
@@ -127,6 +130,7 @@ export default function PricingManager() {
     banner_image_url: '',
     cta_text: '',
     include_all: true,
+    include_notes_in_full_pass: false,
     included_exam_ids: [],
     included_tool_ids: ['mistake-notebook', 'flashcards', 'math-shortcuts', 'formula-sheet', 'polity-articles', 'risk-simulator']
   });
@@ -186,6 +190,7 @@ export default function PricingManager() {
               banner_image_url: typeof val.banner_image_url === 'string' ? val.banner_image_url : '',
               cta_text: typeof val.cta_text === 'string' ? val.cta_text : '',
               include_all: val.include_all !== undefined ? Boolean(val.include_all) : true,
+              include_notes_in_full_pass: val.include_notes_in_full_pass !== undefined ? Boolean(val.include_notes_in_full_pass) : false,
               included_exam_ids: Array.isArray(val.included_exam_ids) ? val.included_exam_ids : [],
               included_tool_ids: Array.isArray(val.included_tool_ids) ? val.included_tool_ids : prev.included_tool_ids
             }));
@@ -452,7 +457,10 @@ export default function PricingManager() {
     setFormValidity(effectivePricing.validity || 'lifetime');
     setFormValidityDays(effectivePricing.validityDays ?? 30);
     setFormInherit(effectivePricing.inheritToChildren ?? true);
-  }, [effectivePricing, selectedItemId]);
+    const raw = currentSelectedItem?.raw || {};
+    setFormNotesAccessMode(String(raw.notes_access_mode || 'inherit').toLowerCase());
+    setFormNotesPrice(Number(raw.notes_price || 0));
+  }, [effectivePricing, selectedItemId, currentSelectedItem]);
 
   // Calculate final discounted price
   const finalPrice = useMemo(() => {
@@ -503,31 +511,40 @@ export default function PricingManager() {
       // 1. Update the real DB record in Supabase
       const itemType = currentSelectedItem.type;
       if (itemType === 'folder') {
+        const cleanNotesPrice = ['free', 'included'].includes(formNotesAccessMode) ? 0 : Math.max(0, Number(formNotesPrice) || 0);
         const { error } = await supabase
           .from('folders')
           .update({
             pricing_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
             price: finalPrice,
-            effective_price: finalPrice
+            effective_price: finalPrice,
+            notes_access_mode: formNotesAccessMode,
+            notes_price: cleanNotesPrice
           })
           .eq('id', selectedItemId);
         if (error) throw error;
       } else if (itemType === 'chapter') {
+        const cleanNotesPrice = ['free', 'included'].includes(formNotesAccessMode) ? 0 : Math.max(0, Number(formNotesPrice) || 0);
         const { error } = await supabase
           .from('chapters')
           .update({
             access_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
             price: finalPrice,
-            custom_price: finalPrice
+            custom_price: finalPrice,
+            notes_access_mode: formNotesAccessMode,
+            notes_price: cleanNotesPrice
           })
           .eq('id', selectedItemId);
         if (error) throw error;
       } else if (itemType === 'exam') {
+        const cleanNotesPrice = ['free', 'included'].includes(formNotesAccessMode) ? 0 : Math.max(0, Number(formNotesPrice) || 0);
         const { error } = await supabase
           .from('exams')
           .update({
             access_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
-            price: finalPrice
+            price: finalPrice,
+            notes_access_mode: formNotesAccessMode,
+            notes_price: cleanNotesPrice
           })
           .eq('id', selectedItemId);
         if (error) throw error;
@@ -589,6 +606,7 @@ export default function PricingManager() {
         banner_image_url: (fullPassConfig.banner_image_url || '').trim(),
         cta_text: (fullPassConfig.cta_text || '').trim(),
         include_all: Boolean(fullPassConfig.include_all),
+        include_notes_in_full_pass: Boolean(fullPassConfig.include_notes_in_full_pass),
         included_exam_ids: fullPassConfig.include_all ? allExamIds : (fullPassConfig.included_exam_ids || []),
         included_tool_ids: fullPassConfig.included_tool_ids || []
       };
@@ -1428,6 +1446,52 @@ export default function PricingManager() {
                 />
               </div>
             </div>
+
+            {/* Separate Notes Licensing & Pricing (Exam/Folder/Chapter Notes) */}
+            {['exam', 'folder', 'chapter'].includes(selectedItemType) && (
+              <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-200">
+                    Separate Notes Licensing ({selectedItemType} notes)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="pricing-notes-mode" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      Notes Access Rule
+                    </label>
+                    <select
+                      id="pricing-notes-mode"
+                      value={formNotesAccessMode}
+                      onChange={(e) => setFormNotesAccessMode(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
+                    >
+                      <option value="inherit">Inherit (Not included in Paid Exam)</option>
+                      <option value="paid_own">Separate Paid Notes (₹)</option>
+                      <option value="free">Free Notes for Everyone</option>
+                      <option value="included">Include with Exam / Pass</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="pricing-notes-price" className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                      Separate Notes Price (₹)
+                    </label>
+                    <input
+                      id="pricing-notes-price"
+                      type="number"
+                      min="0"
+                      disabled={formNotesAccessMode === 'free' || formNotesAccessMode === 'included'}
+                      value={formNotesPrice}
+                      onChange={(e) => setFormNotesPrice(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-black text-xs disabled:opacity-50"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                  Exam/Folder test buyers will NOT unlock Paid Notes unless &ldquo;Include with Exam&rdquo; is chosen or they buy Notes separately / hold Full Pass with Notes enabled.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Action Footer */}
@@ -1940,6 +2004,32 @@ export default function PricingManager() {
                       })
                     )}
                   </div>
+                </div>
+              </div>
+
+              {/* Card 2.5: Full Pass Notes Inclusion Toggle */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1E293B]/70 border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                      <BookOpen size={15} className="text-indigo-500 dark:text-indigo-400" />
+                      <span>Include Notes in Full Pass (`include_notes_in_full_pass`)</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      When enabled, Full Pass holders unlock all Chapter &amp; Exam Notes for included exams. When disabled, Full Pass unlocks Tests &amp; Practice only.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(fullPassConfig.include_notes_in_full_pass)}
+                      onChange={(e) => setFullPassConfig((prev) => ({ ...prev, include_notes_in_full_pass: e.target.checked }))}
+                      className="accent-indigo-600 w-5 h-5"
+                    />
+                    <span className="text-xs font-black text-slate-800 dark:text-slate-200">
+                      {fullPassConfig.include_notes_in_full_pass ? 'Enabled' : 'Disabled'}
+                    </span>
+                  </label>
                 </div>
               </div>
 

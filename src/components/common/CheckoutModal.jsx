@@ -167,6 +167,9 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       throw new Error(result?.error || 'The payment service did not confirm this purchase.');
     }
     await refreshAccount();
+    try {
+      sessionStorage.removeItem(`zyvra_cached_grants_${user.id}`);
+    } catch { /* ignore storage errors */ }
     setComplete(true);
     await onCompleted?.(result);
   };
@@ -332,7 +335,11 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                     ? language === 'hi'
                       ? 'फ़ोल्डर और इसके सभी सब-फ़ोल्डर व अध्याय अनलॉक होंगे'
                       : 'Unlocks this folder and all sub-folders & chapters inside it'
-                    : tier}
+                    : ['chapter_notes', 'folder_notes', 'exam_notes'].includes(itemType)
+                      ? language === 'hi'
+                        ? 'केवल नोट्स पढ़ें व प्रिंट करें (पेड टेस्ट शामिल नहीं हैं)'
+                        : 'Notes read & print access only (paid tests not included)'
+                      : tier}
                 </span>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-black dark:bg-indigo-500/20 bg-indigo-100 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 shrink-0">

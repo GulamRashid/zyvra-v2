@@ -4779,19 +4779,125 @@ body.light .practice-explanation-card {
 }
 
 /* ======================================================== */
-/* High-Density Printable Exam-Eve Cheat Sheet Format       */
+/* High-Density Printable Exam-Eve Cheat Sheet & Notes PDF  */
 /* ======================================================== */
+.zyvra-print-only {
+  display: none;
+}
+
 @media print {
-  header, nav, aside, button, .no-print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 16mm 12mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header, nav, aside, button, footer, .no-print {
     display: none !important;
   }
-  body, #root, main, div {
+
+  body.zyvra-printing-note #root {
+    display: none !important;
+  }
+
+  body, #root, main {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #0f172a !important;
     box-shadow: none !important;
   }
-  * {
-    border-color: #d1d5db !important;
+
+  .zyvra-note-portal-backdrop,
+  .zyvra-note-portal-dialog,
+  .zyvra-note-portal-canvas {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .zyvra-print-sheet {
+    position: relative !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    min-height: auto !important;
+  }
+
+  .zyvra-print-only {
+    display: flex !important;
+  }
+
+  .zyvra-print-brand-header {
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #4f46e5;
+    position: relative;
+    z-index: 2;
+  }
+
+  .zyvra-print-brand-footer {
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 8px;
+    border-top: 1px solid #cbd5e1;
+    font-size: 10px;
+    color: #475569;
+    position: relative;
+    z-index: 2;
+  }
+
+  .zyvra-print-watermark {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    z-index: 0 !important;
+  }
+
+  .zyvra-watermark-grid {
+    position: absolute;
+    inset: -30%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 72px 48px;
+    align-items: center;
+    justify-items: center;
+    transform: rotate(-28deg);
+  }
+
+  .zyvra-watermark-grid span {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: rgba(79, 70, 229, 0.065) !important;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .zyvra-print-article {
+    max-width: none !important;
+    padding: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  .zyvra-print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 

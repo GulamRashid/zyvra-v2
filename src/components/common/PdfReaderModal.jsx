@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import BookNoteReader from '../notes/BookNoteReader';
+import { isStructuredNoteResource } from '../../lib/noteSchema';
 import {
   Download,
   Expand,
@@ -188,9 +191,26 @@ export default function PdfReaderModal({ resource, url, onClose }) {
     return {};
   };
 
-  return (
+  const isStructuredNote = useMemo(() => isStructuredNoteResource(resource, url), [resource, url]);
+
+  const handlePrintNote = () => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    document.body.classList.add('zyvra-printing-note');
+    const cleanup = () => document.body.classList.remove('zyvra-printing-note');
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+    window.setTimeout(cleanup, 1800);
+  };
+
+  useEffect(() => {
+    if (isStructuredNote) {
+      setLoading(false);
+    }
+  }, [isStructuredNote]);
+
+  const modalMarkup = (
     <div
-      className="fixed inset-0 z-[100] flex flex-col bg-slate-950/95 backdrop-blur-md overflow-hidden overscroll-contain animate-in fade-in duration-200"
+      className="zyvra-note-portal-backdrop fixed inset-0 z-[100] flex flex-col bg-slate-950/95 backdrop-blur-md overflow-hidden overscroll-contain animate-in fade-in duration-200"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -201,8 +221,10 @@ export default function PdfReaderModal({ resource, url, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`Document reader: ${resource?.title || 'Notes'}`}
-        className="w-full h-full flex flex-col bg-slate-900 text-white select-none relative overscroll-contain"
-        onContextMenu={(e) => e.preventDefault()}
+        className={`zyvra-note-portal-dialog w-full h-full flex flex-col bg-slate-900 text-white relative overscroll-contain ${isStructuredNote ? 'select-text' : 'select-none'}`}
+        onContextMenu={(e) => {
+          if (!isStructuredNote) e.preventDefault();
+        }}
       >
         {/* Toast Notification */}
         {toastMessage && (
@@ -213,7 +235,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
 
         {/* Top Header / Toolbar */}
         {!zenMode && (
-          <header className={`shrink-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 transition-colors ${
+          <header className={`no-print shrink-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur-md px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 transition-colors ${
             isLandscape ? 'min-h-[44px]' : 'min-h-[56px]'
           }`}>
             {/* Title & Badge */}
@@ -266,15 +288,17 @@ export default function PdfReaderModal({ resource, url, onClose }) {
               </div>
 
               {/* Rotate Document / Screen */}
-              <button
-                type="button"
-                onClick={handleRotateToggle}
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-amber-400 flex items-center justify-center transition-colors active:scale-95"
-                title="Rotate Screen / Document 90° (Screen ghumayein)"
-                aria-label="Rotate Screen"
-              >
-                <RotateCw size={15} />
-              </button>
+              {!isStructuredNote && (
+                <button
+                  type="button"
+                  onClick={handleRotateToggle}
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-amber-400 flex items-center justify-center transition-colors active:scale-95"
+                  title="Rotate Screen / Document 90° (Screen ghumayein)"
+                  aria-label="Rotate Screen"
+                >
+                  <RotateCw size={15} />
+                </button>
+              )}
 
               {/* Theme Toggle (Day / Night / Sepia) */}
               <button
@@ -293,8 +317,8 @@ export default function PdfReaderModal({ resource, url, onClose }) {
                 )}
               </button>
 
-              {/* Engine Switcher (Only if non-Google-Drive PDF) */}
-              {!docMeta.isGoogleDrive && (
+              {/* Engine Switcher (Only if PDF and non-Google-Drive) */}
+              {!isStructuredNote && !docMeta.isGoogleDrive && (
                 <button
                   type="button"
                   onClick={() => {
@@ -370,7 +394,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
 
         {/* Zen Mode Floating Restore Button */}
         {zenMode && (
-          <div className="absolute top-3 right-3 z-40 flex items-center gap-2">
+          <div className="no-print absolute top-3 right-3 z-40 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setZenMode(false)}
@@ -391,8 +415,8 @@ export default function PdfReaderModal({ resource, url, onClose }) {
         )}
 
         {/* Landscape advice pill on initial portrait mobile */}
-        {!isLandscape && !zenMode && (
-          <div className="sm:hidden px-3 py-1 bg-indigo-950/80 border-b border-indigo-900/50 flex items-center justify-between text-[11px] text-indigo-200">
+        {!isStructuredNote && !isLandscape && !zenMode && (
+          <div className="no-print sm:hidden px-3 py-1 bg-indigo-950/80 border-b border-indigo-900/50 flex items-center justify-between text-[11px] text-indigo-200">
             <span className="flex items-center gap-1.5 truncate">
               <Lightbulb size={13} className="shrink-0 text-amber-300" />
               <span>Screen rotate karein for full-screen landscape view</span>
@@ -408,71 +432,98 @@ export default function PdfReaderModal({ resource, url, onClose }) {
           </div>
         )}
 
-        {/* PDF Reader Canvas Area */}
+        {/* Document / Book Reader Canvas Area */}
         <div
-          className="relative flex-1 w-full h-full overflow-auto bg-slate-950 flex items-center justify-center p-0"
-          style={{
-            backgroundColor: readingTheme === 'dark' ? '#090d16' : readingTheme === 'sepia' ? '#f4ecd8' : '#0f172a'
-          }}
+          className={`zyvra-note-portal-canvas relative flex-1 w-full h-full overflow-auto ${
+            isStructuredNote ? 'block p-0' : 'bg-slate-950 flex items-center justify-center p-0'
+          }`}
+          style={
+            isStructuredNote
+              ? undefined
+              : {
+                  backgroundColor: readingTheme === 'dark' ? '#090d16' : readingTheme === 'sepia' ? '#f4ecd8' : '#0f172a'
+                }
+          }
         >
-          {/* Loading Indicator */}
-          {loading && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-xs text-center p-4">
-              <RefreshCw size={28} className="animate-spin text-indigo-400 mb-3" />
-              <p className="text-sm font-bold text-white mb-1">Loading Document…</p>
-              <p className="text-xs text-slate-400 max-w-xs">{resource?.title}</p>
-            </div>
-          )}
-
-          {/* Document Frame Container with Zoom & Rotation */}
-          <div
-            className="w-full h-full transition-transform duration-200 origin-center flex items-center justify-center"
-            style={{
-              transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
-              width: rotation % 180 === 90 ? '100vh' : '100%',
-              height: rotation % 180 === 90 ? '100vw' : '100%',
-              ...getFilterStyle()
-            }}
-          >
-            <iframe
-              ref={iframeRef}
-              title={resource?.title || 'Study Document'}
-              src={activeUrl}
-              onLoad={() => setLoading(false)}
-              className="w-full h-full border-0 bg-white"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"
-              allow="autoplay; fullscreen"
-              loading="lazy"
+          {isStructuredNote ? (
+            <BookNoteReader
+              resource={resource}
+              url={url}
+              readingTheme={readingTheme}
+              zoom={zoom}
+              onPrintRequest={handlePrintNote}
             />
-          </div>
+          ) : (
+            <>
+              {/* Loading Indicator */}
+              {loading && (
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/80 backdrop-blur-xs text-center p-4">
+                  <RefreshCw size={28} className="animate-spin text-indigo-400 mb-3" />
+                  <p className="text-sm font-bold text-white mb-1">Loading Document…</p>
+                  <p className="text-xs text-slate-400 max-w-xs">{resource?.title}</p>
+                </div>
+              )}
+
+              {/* Document Frame Container with Zoom & Rotation */}
+              <div
+                className="w-full h-full transition-transform duration-200 origin-center flex items-center justify-center"
+                style={{
+                  transform: `scale(${zoom / 100}) rotate(${rotation}deg)`,
+                  width: rotation % 180 === 90 ? '100vh' : '100%',
+                  height: rotation % 180 === 90 ? '100vw' : '100%',
+                  ...getFilterStyle()
+                }}
+              >
+                <iframe
+                  ref={iframeRef}
+                  title={resource?.title || 'Study Document'}
+                  src={activeUrl}
+                  onLoad={() => setLoading(false)}
+                  className="w-full h-full border-0 bg-white"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"
+                  allow="autoplay; fullscreen"
+                  loading="lazy"
+                />
+              </div>
+            </>
+          )}
         </div>
 
         {/* Bottom Status & Fallback Bar */}
         {!zenMode && (
-          <footer className="shrink-0 px-3 py-1.5 sm:py-2 border-t border-slate-800 bg-slate-900/90 backdrop-blur-xs flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+          <footer className="no-print shrink-0 px-3 py-1.5 sm:py-2 border-t border-slate-800 bg-slate-900/90 backdrop-blur-xs flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span className="truncate max-w-[200px] sm:max-w-none">
                 {readingTheme === 'dark' ? 'Night Mode' : readingTheme === 'sepia' ? 'Sepia Eye-Care' : 'Day Mode'}
-                {rotation !== 0 ? ` • ${rotation}°` : ''}
+                {!isStructuredNote && rotation !== 0 ? ` • ${rotation}°` : ''}
               </span>
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Fallback to open external tab if browser restricts embed */}
-              <a
-                href={docMeta.directUrl || url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-indigo-400 flex items-center gap-1 transition-colors"
-                title="Open in new window"
-              >
-                <span>Direct Open</span>
-                <ExternalLink size={11} />
-              </a>
+              {isStructuredNote ? (
+                <button
+                  type="button"
+                  onClick={handlePrintNote}
+                  className="hover:text-indigo-400 flex items-center gap-1 transition-colors font-semibold"
+                >
+                  <span>Print / Save PDF</span>
+                </button>
+              ) : (
+                <a
+                  href={docMeta.directUrl || url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-indigo-400 flex items-center gap-1 transition-colors"
+                  title="Open in new window"
+                >
+                  <span>Direct Open</span>
+                  <ExternalLink size={11} />
+                </a>
+              )}
 
               <span className="hidden sm:inline text-slate-500">
-                Zyvra Secure Reader
+                {isStructuredNote ? 'Zyvra Book Reader' : 'Zyvra Secure Reader'}
               </span>
             </div>
           </footer>
@@ -480,4 +531,6 @@ export default function PdfReaderModal({ resource, url, onClose }) {
       </section>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
 }

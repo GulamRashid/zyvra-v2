@@ -4,9 +4,9 @@ import { contentTables, getContentErrorMessage, normalizeCurriculumTitle, sortCo
 import { supabase, supabaseConfigurationError } from '../lib/supabase';
 
 const CATALOG_COLUMNS = {
-  exams: 'id, title, slug, description, icon, icon_url, access_mode, price, display_order, status, created_at, updated_at',
-  folders: 'id, exam_id, parent_folder_id, title, slug, description, icon, icon_url, allow_tests, allow_practice, allow_notes, pricing_mode, price, display_order, status, created_at, updated_at',
-  chapters: 'id, folder_id, title, slug, description, subject, estimated_study_time_minutes, access_mode, price, display_order, status, created_at, updated_at'
+  exams: 'id, title, slug, description, icon, icon_url, access_mode, price, notes_access_mode, notes_price, display_order, status, created_at, updated_at',
+  folders: 'id, exam_id, parent_folder_id, title, slug, description, icon, icon_url, allow_tests, allow_practice, allow_notes, pricing_mode, price, notes_access_mode, notes_price, display_order, status, created_at, updated_at',
+  chapters: 'id, folder_id, title, slug, description, subject, estimated_study_time_minutes, access_mode, price, notes_access_mode, notes_price, display_order, status, created_at, updated_at'
 };
 
 async function fetchContentCatalog() {

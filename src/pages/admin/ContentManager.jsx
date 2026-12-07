@@ -10,6 +10,7 @@ import UploadGuide from '../../components/common/UploadGuide';
 import { uploadAsset, formatBytes } from '../../lib/storage';
 import PdfReaderModal from '../../components/common/PdfReaderModal';
 import HierarchicalFolderSelect from '../../components/admin/HierarchicalFolderSelect';
+import ChapterNotesModal from '../../components/admin/ChapterNotesModal';
 
 const initialForm = { title: '', slug: '', description: '', icon: 'BookOpen', icon_url: '', display_order: 0, status: 'published', exam_id: '', parent_folder_id: '', allow_tests: true, allow_practice: true, allow_notes: true, pricing_mode: 'free', price: '', subject: '', estimated_study_time_minutes: 20, access_mode: 'inherit' };
 
@@ -809,6 +810,7 @@ export default function ContentManager() {
       return null;
     }
   });
+  const [notesChapter, setNotesChapter] = useState(null);
   const [actionError, setActionError] = useState('');
   const [savingArchive, setSavingArchive] = useState('');
   const [examToDelete, setExamToDelete] = useState(null);
@@ -1367,6 +1369,7 @@ export default function ContentManager() {
                     <CopyIdButton id={chapter.id} label="chapter_id" />
                     <span className="subject-pill">{chapter.subject || 'No subject'}</span>
                     <span className={`content-status status-${String(chapter.status || 'draft').toLowerCase()}`}>{chapter.status || 'draft'}</span>
+                    <button title="Chapter notes (Structured JSON / GitHub / PDF)" aria-label={`Chapter notes for ${chapter.title}`} onClick={() => setNotesChapter(chapter)}><BookOpen size={14} /></button>
                     <button title="Add / Manage Resources" aria-label={`Manage resources for ${chapter.title}`} onClick={() => setResourceChapter(chapter)}><FileText size={14} /></button>
                     <button title="Edit chapter" aria-label={`Edit ${chapter.title}`} onClick={() => setDialog({ kind: 'chapter', item: chapter })}><Pencil size={14} /></button>
                     <button type="button" title="Delete chapter and its contents" aria-label={`Delete ${chapter.title}`} disabled={deletingContent} onClick={() => handleDeleteChapter(chapter)}><Trash2 size={14} /></button>
@@ -1383,6 +1386,7 @@ export default function ContentManager() {
     </div>
     {dialog && createPortal(<ContentDialog kind={dialog.kind} item={dialog.item} exams={exams} folders={folders} chapters={chapters} defaultExamId={selectedExamId} defaultParentId={currentFolder?.id} onClose={() => setDialog(null)} onSaved={onSaved} />, document.body)}
     {resourceChapter && createPortal(<ResourceManagerModal chapter={resourceChapter} onClose={() => setResourceChapter(null)} />, document.body)}
+    {notesChapter && createPortal(<ChapterNotesModal chapter={notesChapter} exam={selectedExam} onClose={() => setNotesChapter(null)} onSaved={refresh} />, document.body)}
     {contentToDelete && createPortal(<div className="modal-backdrop delete-confirm-backdrop" role="presentation" onMouseDown={(event) => { if (!deletingContent && event.target === event.currentTarget) setContentToDelete(null); }}><section className="content-dialog delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-content-title" aria-describedby="delete-content-warning">
       <div className="delete-confirm-icon"><AlertTriangle size={22} /></div>
       <h2 id="delete-content-title">Delete {contentToDelete.item.title || (contentToDelete.kind === 'folder' ? 'this folder' : 'this chapter')}?</h2>

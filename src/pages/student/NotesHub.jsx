@@ -19,7 +19,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentAccess from '../../hooks/useContentAccess';
 import useContentCatalog from '../../hooks/useContentCatalog';
-import { getChapterAccess, getFolderPricing, isFolderUnlocked, isPublished, sortContentItems } from '../../lib/content';
+import { getFolderPath, isPublished, sortContentItems } from '../../lib/content';
+import { getChapterNotesPricing, getFolderNotesPricing } from '../../lib/notesAccess';
+import { isStructuredNoteResource } from '../../lib/noteSchema';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
 
@@ -125,92 +127,70 @@ export default function NotesHub() {
     return { folders: matchedFolders, chapters: matchedChapters };
   }, [searchQuery, folders, chapters]);
 
-  // Access checks for activeExam, folderStack, visibleFolders, visibleChapters, and selectedChapter
-  const examPrice = Number(activeExam?.price || 0);
-  const examIsPaid = Boolean(
-    activeExam && (
-      examPrice > 0 ||
-      activeExam.access_mode === 'paid-own' ||
-      activeExam.access_mode === 'paid_own' ||
-      activeExam.pricing_mode === 'paid-own' ||
-      activeExam.pricing_mode === 'paid_own'
-    )
+  // Strict Notes-only access checks for activeExam, folderStack, visibleFolders, visibleChapters, and selectedChapter
+  const activeExamNotesFree = useMemo(
+    () => (activeExam ? getFolderNotesPricing(null, [], activeExam).isFree : true),
+    [activeExam]
   );
 
   const accessItems = useMemo(() => {
     const items = [];
-    if (activeExam && examIsPaid) items.push({ type: 'exam', id: activeExam.id, paid: true });
+    if (activeExam && !activeExamNotesFree) {
+      items.push({ type: 'exam_notes', id: activeExam.id, paid: true });
+    }
     folderStack.forEach((f) => {
-      const p = getFolderPricing(f, folders);
-      if (p.amount > 0) items.push({ type: 'folder', id: f.id, paid: true });
+      const np = getFolderNotesPricing(f, folders, activeExam);
+      if (!np.isFree) items.push({ type: 'folder_notes', id: f.id, paid: true });
     });
     visibleFolders.forEach((f) => {
-      const p = getFolderPricing(f, folders);
-      if (p.amount > 0) items.push({ type: 'folder', id: f.id, paid: true });
+      const np = getFolderNotesPricing(f, folders, activeExam);
+      if (!np.isFree) items.push({ type: 'folder_notes', id: f.id, paid: true });
     });
     visibleChapters.forEach((c) => {
       const parentF = folders.find((f) => f.id === c.folder_id);
-      const ca = getChapterAccess(c, parentF, folders);
-      if (ca.amount > 0) items.push({ type: 'chapter', id: c.id, paid: true });
+      const np = getChapterNotesPricing(c, parentF, folders, activeExam);
+      if (!np.isFree) items.push({ type: 'chapter_notes', id: c.id, paid: true });
     });
     if (selectedChapter) {
       const parentF = folders.find((f) => f.id === selectedChapter.folder_id);
-      const ca = getChapterAccess(selectedChapter, parentF, folders);
-      if (ca.amount > 0) items.push({ type: 'chapter', id: selectedChapter.id, paid: true });
+      const np = getChapterNotesPricing(selectedChapter, parentF, folders, activeExam);
+      if (!np.isFree) items.push({ type: 'chapter_notes', id: selectedChapter.id, paid: true });
     }
     return items;
-  }, [activeExam, examIsPaid, folderStack, visibleFolders, visibleChapters, selectedChapter, folders]);
+  }, [activeExam, activeExamNotesFree, folderStack, visibleFolders, visibleChapters, selectedChapter, folders]);
 
   const { accessByKey } = useContentAccess(accessItems, user, supabase, refreshKey);
 
-  const purchasedFolderIds = useMemo(
-    () =>
-      Object.entries(accessByKey)
-        .filter(([key, granted]) => granted === true && key.startsWith('folder:'))
-        .map(([key]) => key.replace('folder:', '')),
-    [accessByKey]
-  );
-
-  const hasPurchasedExam = isAdmin || (examIsPaid && accessByKey[`exam:${activeExam?.id}`] === true);
+  const hasPurchasedExamNotes = isAdmin || (activeExam && accessByKey[`exam_notes:${activeExam.id}`] === true);
 
   const checkFolderUnlocked = (folder) => {
-    if (isAdmin || hasPurchasedExam) return true;
-    const p = getFolderPricing(folder, folders);
-    if (p.amount <= 0) return true;
-    return isFolderUnlocked(folder.id, folders, purchasedFolderIds) || accessByKey[`folder:${folder.id}`] === true;
+    if (isAdmin || hasPurchasedExamNotes) return true;
+    const np = getFolderNotesPricing(folder, folders, activeExam);
+    if (np.isFree) return true;
+    if (accessByKey[`folder_notes:${folder.id}`] === true) return true;
+    const chain = getFolderPath(folder, folders);
+    return chain.some((anc) => accessByKey[`folder_notes:${anc.id}`] === true);
   };
 
   const checkChapterUnlocked = (chapter) => {
-    if (isAdmin || hasPurchasedExam) return true;
+    if (isAdmin || hasPurchasedExamNotes) return true;
     const parentF = folders.find((f) => f.id === chapter.folder_id);
-    const ca = getChapterAccess(chapter, parentF, folders);
-    if (ca.amount <= 0) return true;
+    const np = getChapterNotesPricing(chapter, parentF, folders, activeExam);
+    if (np.isFree) return true;
     return (
-      accessByKey[`chapter:${chapter.id}`] === true ||
-      (parentF ? checkFolderUnlocked(parentF) : false)
+      accessByKey[`chapter_notes:${chapter.id}`] === true ||
+      (parentF ? accessByKey[`folder_notes:${parentF.id}`] === true || checkFolderUnlocked(parentF) : false)
     );
   };
 
   const getChapterUnlockTarget = (chapter) => {
     const parentF = folders.find((f) => f.id === chapter.folder_id);
-    const ca = getChapterAccess(chapter, parentF, folders);
-    if (ca.source === 'folder' && ca.ownerFolder) {
-      return {
-        item_type: 'folder',
-        item_id: ca.ownerFolder.id,
-        title: ca.ownerFolder.title,
-        price: ca.amount
-      };
-    }
-    return {
-      item_type: 'chapter',
-      item_id: chapter.id,
-      title: chapter.title,
-      price: ca.amount
-    };
+    const np = getChapterNotesPricing(chapter, parentF, folders, activeExam);
+    return np.checkoutTarget;
   };
 
   const isSelectedChapterUnlocked = selectedChapter ? checkChapterUnlocked(selectedChapter) : false;
+  const selectedChapterUnlockTarget = selectedChapter ? getChapterUnlockTarget(selectedChapter) : null;
 
   // Load chapter_resources when a chapter is selected
   useEffect(() => {
@@ -226,7 +206,7 @@ export default function NotesHub() {
 
     supabase
       .from('chapter_resources')
-      .select('id,chapter_id,title,resource_type,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
+      .select('id,chapter_id,title,resource_type,note_format,storage_provider,block_count,metadata,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
       .eq('chapter_id', selectedChapter.id)
       .then(({ data, error: resError }) => {
         if (!active) return;
@@ -248,10 +228,14 @@ export default function NotesHub() {
   const openResource = async (resource) => {
     const canRead = isSelectedChapterUnlocked || resource.is_free_preview;
     if (!canRead) {
-      if (selectedChapter) {
-        setCheckoutItem(getChapterUnlockTarget(selectedChapter));
+      if (selectedChapterUnlockTarget) {
+        setCheckoutItem(selectedChapterUnlockTarget);
       } else {
-        setNotice(language === 'hi' ? 'इस नोट को पढ़ने के लिए अध्याय या परीक्षा अनलॉक करें।' : 'Unlock this chapter or exam to read this note.');
+        setNotice(
+          language === 'hi'
+            ? 'ये नोट्स अलग से लाइसेंस्ड हैं — अनलॉक करने के लिए Notes पास या Full Pass (Notes सहित) लें।'
+            : 'Notes access is separate from Exam tests. Purchase a Notes pass or Full Pass with Notes enabled.'
+        );
       }
       return;
     }
@@ -259,23 +243,39 @@ export default function NotesHub() {
     setReaderLoading(resource.id);
     setNotice('');
     try {
-      const { data: file, error: fileError } = await supabase
-        .from('chapter_resources')
-        .select('file_url')
-        .eq('id', resource.id)
-        .single();
-      if (fileError) throw fileError;
-      const fileUrl = file?.file_url;
-      if (!fileUrl) throw new Error('This resource does not have a document URL yet.');
+      let authPayload = null;
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('get_authorized_chapter_resource_url', {
+        p_resource_id: resource.id
+      });
+      if (!rpcErr && rpcData) {
+        if (rpcData.allowed === false) {
+          throw new Error(rpcData.error || 'Notes access is locked for this resource.');
+        }
+        authPayload = rpcData;
+      } else {
+        const { data: file, error: fileError } = await supabase
+          .from('chapter_resources')
+          .select('file_url, raw_url, github_path, storage_provider, note_format, metadata')
+          .eq('id', resource.id)
+          .single();
+        if (fileError) throw fileError;
+        authPayload = file;
+      }
+
+      const mergedResource = { ...resource, ...authPayload };
+      const fileUrl = authPayload?.raw_url || authPayload?.file_url || '';
+      if (!fileUrl && !authPayload?.github_path) {
+        throw new Error('This resource does not have a document URL yet.');
+      }
       let url = fileUrl;
-      if (!/^https?:\/\//i.test(fileUrl)) {
+      if (url && !/^https?:\/\//i.test(url)) {
         const { data: signed, error: signError } = await supabase.storage
           .from('chapter-resources')
-          .createSignedUrl(fileUrl, 3600);
+          .createSignedUrl(url, 3600);
         if (signError) throw signError;
         url = signed.signedUrl;
       }
-      setReader({ resource, url });
+      setReader({ resource: mergedResource, url });
     } catch (openError) {
       setNotice(getFriendlyErrorMessage(openError, 'Unable to open this note.'));
     } finally {
@@ -521,12 +521,12 @@ export default function NotesHub() {
                 <h2 className="text-base font-black dark:text-white text-slate-900 truncate">{selectedChapter.title}</h2>
                 {(() => {
                   const parentF = folders.find((f) => f.id === selectedChapter.folder_id);
-                  const ca = getChapterAccess(selectedChapter, parentF, folders);
+                  const np = getChapterNotesPricing(selectedChapter, parentF, folders, activeExam);
                   return (
                     <AccessBadge
-                      isPaid={ca.amount > 0}
+                      isPaid={!np.isFree}
                       isUnlocked={isSelectedChapterUnlocked}
-                      price={ca.amount}
+                      price={np.price}
                       language={language}
                     />
                   );
@@ -537,14 +537,14 @@ export default function NotesHub() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {!isSelectedChapterUnlocked && (
+              {!isSelectedChapterUnlocked && selectedChapterUnlockTarget && (
                 <button
                   type="button"
-                  onClick={() => setCheckoutItem(getChapterUnlockTarget(selectedChapter))}
+                  onClick={() => setCheckoutItem(selectedChapterUnlockTarget)}
                   className="px-3.5 py-2 min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shrink-0"
                 >
                   <Unlock size={13} />
-                  <span>{language === 'hi' ? 'नोट्स अनलॉक करें' : 'Unlock Notes'}</span>
+                  <span>{language === 'hi' ? `नोट्स अनलॉक · ₹${selectedChapterUnlockTarget.basePrice}` : `Unlock Notes · ₹${selectedChapterUnlockTarget.basePrice}`}</span>
                 </button>
               )}
               <Link
@@ -582,6 +582,7 @@ export default function NotesHub() {
             <div className="space-y-2.5">
               {resources.map((resource) => {
                 const canRead = isSelectedChapterUnlocked || resource.is_free_preview;
+                const isBookNote = isStructuredNoteResource(resource);
                 return (
                   <div
                     key={resource.id}
@@ -594,6 +595,11 @@ export default function NotesHub() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{resource.title}</h3>
+                          {isBookNote && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                              {language === 'hi' ? 'बुक नोट्स' : 'Interactive Note'}
+                            </span>
+                          )}
                           {resource.is_free_preview && !isSelectedChapterUnlocked && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                               {language === 'hi' ? 'मुफ़्त प्रीव्यू' : 'Free Preview'}
@@ -601,7 +607,11 @@ export default function NotesHub() {
                           )}
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {[resource.resource_type || 'PDF', resource.page_count ? `${resource.page_count} pages` : null]
+                          {[
+                            isBookNote ? 'Structured Book Note' : (resource.resource_type || 'PDF'),
+                            resource.block_count > 0 ? `${resource.block_count} blocks` : null,
+                            resource.page_count ? `${resource.page_count} pages` : null
+                          ]
                             .filter(Boolean)
                             .join(' · ')}
                         </p>
@@ -643,7 +653,7 @@ export default function NotesHub() {
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {visibleFolders.map((folder) => {
-                  const pricing = getFolderPricing(folder, folders);
+                  const np = getFolderNotesPricing(folder, folders, activeExam);
                   const unlocked = checkFolderUnlocked(folder);
                   return (
                     <button
@@ -660,9 +670,9 @@ export default function NotesHub() {
                           <div className="flex items-center gap-2">
                             <h3 className="text-sm font-black dark:text-white text-slate-900 truncate">{folder.title}</h3>
                             <AccessBadge
-                              isPaid={pricing.amount > 0}
+                              isPaid={!np.isFree}
                               isUnlocked={unlocked}
-                              price={pricing.amount}
+                              price={np.price}
                               language={language}
                             />
                           </div>
@@ -687,7 +697,7 @@ export default function NotesHub() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {visibleChapters.map((chapter) => {
                   const parentF = folders.find((f) => f.id === chapter.folder_id);
-                  const ca = getChapterAccess(chapter, parentF, folders);
+                  const np = getChapterNotesPricing(chapter, parentF, folders, activeExam);
                   const unlocked = checkChapterUnlocked(chapter);
                   return (
                     <button
@@ -704,9 +714,9 @@ export default function NotesHub() {
                           <div className="flex items-center gap-2">
                             <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{chapter.title}</h3>
                             <AccessBadge
-                              isPaid={ca.amount > 0}
+                              isPaid={!np.isFree}
                               isUnlocked={unlocked}
-                              price={ca.amount}
+                              price={np.price}
                               language={language}
                             />
                           </div>
@@ -734,9 +744,9 @@ export default function NotesHub() {
       {reader && <PdfReaderModal resource={reader.resource} url={reader.url} onClose={() => setReader(null)} />}
       {checkoutItem && (
         <CheckoutModal
-          item={checkoutItem}
+          {...checkoutItem}
           onClose={() => setCheckoutItem(null)}
-          onSuccess={() => {
+          onCompleted={() => {
             setCheckoutItem(null);
             setRefreshKey((k) => k + 1);
           }}

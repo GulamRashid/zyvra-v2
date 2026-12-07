@@ -1,0 +1,397 @@
+const DANGEROUS_TAG_BLOCK_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base)[\s\S]*?<\s*\/\s*\1\s*>/gi;
+const DANGEROUS_TAG_SELF_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base)\b[^>]*\/?>/gi;
+const EVENT_HANDLER_ATTR_REGEX = /\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+const DANGEROUS_HREF_ATTR_REGEX = /\s(?:href|xlink:href)\s*=\s*(?:"\s*(?:javascript:|vbscript:|data:text\/html|https?:)[^"]*"|'\s*(?:javascript:|vbscript:|data:text\/html|https?:)[^']*'|[^\s>]*javascript:[^\s>]*)/gi;
+const JAVASCRIPT_URI_REGEX = /(?:javascript|vbscript)\s*:/gi;
+
+/**
+ * Strips script execution vectors from inline SVG markup and ensures
+ * responsive viewBox scaling so diagrams fit mobile screens cleanly.
+ */
+export function sanitizeSvgMarkup(rawSvg) {
+  let clean = String(rawSvg || '').trim();
+  if (!clean) return '';
+
+  clean = clean
+    .replace(DANGEROUS_TAG_BLOCK_REGEX, '')
+    .replace(DANGEROUS_TAG_SELF_REGEX, '')
+    .replace(EVENT_HANDLER_ATTR_REGEX, '')
+    .replace(DANGEROUS_HREF_ATTR_REGEX, '')
+    .replace(JAVASCRIPT_URI_REGEX, '');
+
+  const svgStartMatch = clean.match(/<svg\b([^>]*)>/i);
+  if (!svgStartMatch) return '';
+
+  const attrs = svgStartMatch[1] || '';
+  const hasViewBox = /\bviewBox\s*=/i.test(attrs);
+
+  let derivedViewBox = '0 0 600 360';
+  if (!hasViewBox) {
+    const wMatch = attrs.match(/\bwidth\s*=\s*["']?\s*(\d+(?:\.\d+)?)/i);
+    const hMatch = attrs.match(/\bheight\s*=\s*["']?\s*(\d+(?:\.\d+)?)/i);
+    const w = wMatch ? Math.max(40, Math.round(Number(wMatch[1]))) : 600;
+    const h = hMatch ? Math.max(40, Math.round(Number(hMatch[1]))) : 360;
+    derivedViewBox = `0 0 ${w} ${h}`;
+  }
+
+  let updatedAttrs = attrs
+    .replace(/\bstyle\s*=\s*(?:"[^"]*expression\([^)]*\)[^"]*"|'[^']*expression\([^)]*\)[^']*')/gi, '')
+    .replace(/\bwidth\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\bheight\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+  if (!hasViewBox) {
+    updatedAttrs = `${updatedAttrs} viewBox="${derivedViewBox}"`;
+  }
+  if (!/\bpreserveAspectRatio\s*=/i.test(updatedAttrs)) {
+    updatedAttrs = `${updatedAttrs} preserveAspectRatio="xMidYMid meet"`;
+  }
+
+  const rebuiltOpenTag = `<svg ${updatedAttrs.trim()} style="max-width:100%;height:auto;display:block">`;
+  clean = clean.replace(/<svg\b[^>]*>/i, rebuiltOpenTag);
+
+  return clean;
+}
+
+function normalizeChartBlock(block) {
+  const rawType = String(block.chartType || block.chart_type || block.variant || 'bar').trim().toLowerCase();
+  const chartType = ['bar', 'line', 'pie'].includes(rawType) ? rawType : 'bar';
+  const title = String(block.title || '').trim();
+  const unit = String(block.unit || '').trim();
+
+  // Support either { data: [{ label, value, color }] } OR { labels: [...], series: [{ label, data: [...] }] }
+  let labels = Array.isArray(block.labels) ? block.labels.map((l) => String(l ?? '')) : [];
+  let series = [];
+
+  if (Array.isArray(block.series) && block.series.length > 0) {
+    series = block.series.map((s, idx) => ({
+      label: String(s?.label || `Series ${idx + 1}`),
+      color: typeof s?.color === 'string' ? s.color : null,
+      data: (Array.isArray(s?.data) ? s.data : []).map((v) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : 0;
+      })
+    }));
+  } else if (Array.isArray(block.data) && block.data.length > 0) {
+    labels = block.data.map((d, idx) => String(d?.label ?? d?.name ?? `Item ${idx + 1}`));
+    series = [
+      {
+        label: title || 'Value',
+        color: null,
+        data: block.data.map((d) => {
+          const n = Number(d?.value ?? d?.y ?? d?.count ?? 0);
+          return Number.isFinite(n) ? n : 0;
+        }),
+        colors: block.data.map((d) => (typeof d?.color === 'string' ? d.color : null))
+      }
+    ];
+  }
+
+  return {
+    type: 'chart',
+    chartType,
+    title,
+    unit,
+    labels,
+    series,
+    caption: typeof block.caption === 'string' ? block.caption.trim() : ''
+  };
+}
+
+function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
+  if (!node || depth > maxDepth) return null;
+  if (typeof node === 'string') {
+    return { label: node.trim(), label_hi: '', note: '', children: [] };
+  }
+  if (typeof node !== 'object') return null;
+
+  const label = String(node.label || node.title || node.text || '').trim();
+  if (!label) return null;
+
+  const children = Array.isArray(node.children)
+    ? node.children.map((c) => normalizeMindmapNode(c, depth + 1, maxDepth)).filter(Boolean)
+    : [];
+
+  return {
+    label,
+    label_hi: typeof node.label_hi === 'string' ? node.label_hi.trim() : '',
+    note: typeof node.note === 'string' ? node.note.trim() : '',
+    children
+  };
+}
+
+function normalizeTableBlock(block) {
+  const headers = Array.isArray(block.headers)
+    ? block.headers.map((h) => String(h ?? '').trim())
+    : Array.isArray(block.columns)
+      ? block.columns.map((h) => String(h ?? '').trim())
+      : [];
+
+  const rows = Array.isArray(block.rows)
+    ? block.rows
+        .filter((r) => Array.isArray(r) || (r && typeof r === 'object'))
+        .map((r) =>
+          Array.isArray(r)
+            ? r.map((cell) => String(cell ?? ''))
+            : headers.map((h) => String(r[h] ?? ''))
+        )
+    : [];
+
+  return {
+    type: 'table',
+    title: typeof block.title === 'string' ? block.title.trim() : '',
+    caption: typeof block.caption === 'string' ? block.caption.trim() : '',
+    headers,
+    rows
+  };
+}
+
+export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes') {
+  let source = rawInput;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    if (!trimmed) throw new Error('Note JSON cannot be empty.');
+    source = JSON.parse(trimmed);
+  }
+
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    throw new Error('Note JSON must be an object with a "blocks" array.');
+  }
+
+  const rawBlocks = Array.isArray(source.blocks)
+    ? source.blocks
+    : Array.isArray(source.sections)
+      ? source.sections
+      : Array.isArray(source.content)
+        ? source.content
+        : null;
+
+  if (!rawBlocks || rawBlocks.length === 0) {
+    throw new Error('Note JSON must contain at least one block in "blocks".');
+  }
+
+  const errors = [];
+  const blocks = [];
+
+  rawBlocks.forEach((rawBlock, idx) => {
+    if (!rawBlock || typeof rawBlock !== 'object') {
+      errors.push(`Block #${idx + 1} is not an object.`);
+      return;
+    }
+
+    const type = String(rawBlock.type || 'paragraph').trim().toLowerCase();
+    if (type === 'heading') {
+      const level = [1, 2, 3].includes(Number(rawBlock.level)) ? Number(rawBlock.level) : 2;
+      const text = String(rawBlock.text || rawBlock.title || '').trim();
+      if (!text) {
+        errors.push(`Block #${idx + 1} (heading) requires "text".`);
+        return;
+      }
+      blocks.push({
+        type: 'heading',
+        level,
+        text,
+        text_hi: typeof rawBlock.text_hi === 'string' ? rawBlock.text_hi.trim() : ''
+      });
+    } else if (type === 'paragraph') {
+      const text = String(rawBlock.text || rawBlock.content || '').trim();
+      if (!text) {
+        errors.push(`Block #${idx + 1} (paragraph) requires "text".`);
+        return;
+      }
+      blocks.push({
+        type: 'paragraph',
+        text,
+        text_hi: typeof rawBlock.text_hi === 'string' ? rawBlock.text_hi.trim() : '',
+        tone: ['note', 'callout', 'tip', 'warning'].includes(String(rawBlock.tone || '').toLowerCase())
+          ? String(rawBlock.tone).toLowerCase()
+          : 'default'
+      });
+    } else if (type === 'bullets' || type === 'list') {
+      const items = (Array.isArray(rawBlock.items) ? rawBlock.items : [])
+        .map((item) => String(item ?? '').trim())
+        .filter(Boolean);
+      if (items.length === 0) {
+        errors.push(`Block #${idx + 1} (bullets) requires a non-empty "items" array.`);
+        return;
+      }
+      blocks.push({
+        type: 'bullets',
+        title: typeof rawBlock.title === 'string' ? rawBlock.title.trim() : '',
+        title_hi: typeof rawBlock.title_hi === 'string' ? rawBlock.title_hi.trim() : '',
+        ordered: Boolean(rawBlock.ordered),
+        items,
+        items_hi: Array.isArray(rawBlock.items_hi)
+          ? rawBlock.items_hi.map((item) => String(item ?? '').trim())
+          : []
+      });
+    } else if (type === 'table') {
+      const table = normalizeTableBlock(rawBlock);
+      if (table.headers.length === 0 && table.rows.length === 0) {
+        errors.push(`Block #${idx + 1} (table) requires "headers" or "rows".`);
+        return;
+      }
+      blocks.push(table);
+    } else if (type === 'chart') {
+      const chart = normalizeChartBlock(rawBlock);
+      if (chart.labels.length === 0 || chart.series.length === 0) {
+        errors.push(`Block #${idx + 1} (chart) requires valid labels and data series.`);
+        return;
+      }
+      blocks.push(chart);
+    } else if (type === 'mindmap') {
+      const root = normalizeMindmapNode(rawBlock.root || rawBlock.tree || rawBlock.data);
+      if (!root) {
+        errors.push(`Block #${idx + 1} (mindmap) requires a valid "root" node.`);
+        return;
+      }
+      blocks.push({
+        type: 'mindmap',
+        title: typeof rawBlock.title === 'string' ? rawBlock.title.trim() : '',
+        root
+      });
+    } else if (type === 'svg') {
+      const sanitizedSvg = sanitizeSvgMarkup(rawBlock.svg || rawBlock.markup || rawBlock.content || '');
+      if (!sanitizedSvg) {
+        errors.push(`Block #${idx + 1} (svg) has invalid or empty SVG markup.`);
+        return;
+      }
+      blocks.push({
+        type: 'svg',
+        title: typeof rawBlock.title === 'string' ? rawBlock.title.trim() : '',
+        caption: typeof rawBlock.caption === 'string' ? rawBlock.caption.trim() : '',
+        svg: sanitizedSvg
+      });
+    } else {
+      errors.push(`Block #${idx + 1} has unsupported type "${type}".`);
+    }
+  });
+
+  if (blocks.length === 0) {
+    throw new Error(errors[0] || 'No valid blocks found in Note JSON.');
+  }
+
+  return {
+    note: {
+      schema_version: Number(source.schema_version || 1),
+      title: String(source.title || fallbackTitle || 'Chapter Notes').trim() || 'Chapter Notes',
+      title_hi: typeof source.title_hi === 'string' ? source.title_hi.trim() : '',
+      subtitle: typeof source.subtitle === 'string' ? source.subtitle.trim() : '',
+      subject: typeof source.subject === 'string' ? source.subject.trim() : '',
+      exam: typeof source.exam === 'string' ? source.exam.trim() : '',
+      chapter: typeof source.chapter === 'string' ? source.chapter.trim() : '',
+      language: ['hi', 'bilingual'].includes(source.language) ? source.language : 'en',
+      updated_at: source.updated_at || new Date().toISOString(),
+      blocks
+    },
+    errors
+  };
+}
+
+export function isStructuredNoteResource(resource, url = '') {
+  const fmt = String(resource?.note_format || '').toLowerCase();
+  const rType = String(resource?.resource_type || '').toLowerCase();
+  const provider = String(resource?.storage_provider || '').toLowerCase();
+  const targetUrl = String(url || resource?.raw_url || resource?.file_url || '').toLowerCase();
+
+  if (fmt === 'structured_json' || rType === 'structured_json' || provider === 'github') {
+    return true;
+  }
+  if (/\.json(?:\?|#|$)/i.test(targetUrl)) {
+    return true;
+  }
+  return false;
+}
+
+export function createSampleStructuredNote({ examTitle = 'BPSC Prelims', chapterTitle = 'Chapter Overview' } = {}) {
+  return {
+    schema_version: 1,
+    title: `${chapterTitle} — Master Revision Notes`,
+    title_hi: `${chapterTitle} — मुख्य पुनरीक्षण नोट्स`,
+    subtitle: `High-yield conceptual summary for ${examTitle}`,
+    exam: examTitle,
+    chapter: chapterTitle,
+    language: 'bilingual',
+    blocks: [
+      {
+        type: 'heading',
+        level: 1,
+        text: '1. Core Conceptual Framework',
+        text_hi: '1. मूल अवधारणात्मक रूपरेखा'
+      },
+      {
+        type: 'paragraph',
+        tone: 'callout',
+        text: 'High-yield exam rule: Focus on cause-and-effect chronology, key constitutional or scientific terms, and frequent distractor traps.',
+        text_hi: 'परीक्षा के लिए महत्वपूर्ण: कारण-प्रभाव क्रम, प्रमुख शब्दावली और अक्सर पूछे जाने वाले अपवादों पर ध्यान दें।'
+      },
+      {
+        type: 'bullets',
+        title: 'Key Takeaways for Revision',
+        title_hi: 'पुनरीक्षण के मुख्य बिंदु',
+        ordered: false,
+        items: [
+          'Distinguish primary statutory provisions from subsequent amendments.',
+          'Always verify units, boundary conditions, and exception clauses in statement MCQs.',
+          'Memorize milestone years and chronological sequence for Match-the-Following sets.'
+        ]
+      },
+      {
+        type: 'table',
+        title: 'Comparative Quick-Reference Matrix',
+        caption: 'Compare core dimensions side-by-side before mock tests.',
+        headers: ['Dimension', 'Primary Concept', 'Exam Trap to Avoid'],
+        rows: [
+          ['Jurisdiction', 'Enumerated & Statutory Scope', 'Confusing advisory vs binding power'],
+          ['Timeline', 'Foundation -> Amendment Phase', 'Swapping earlier Act with later Reform'],
+          ['Output', 'Measurable Exam Weightage', 'Ignoring qualifying vs merit criteria']
+        ]
+      },
+      {
+        type: 'chart',
+        chartType: 'bar',
+        title: 'Past 5-Year Topic Weightage Trend',
+        unit: 'Questions',
+        labels: ['2021', '2022', '2023', '2024', '2025'],
+        series: [
+          {
+            label: 'Prelims Questions Asked',
+            color: '#6366f1',
+            data: [4, 6, 5, 7, 8]
+          }
+        ]
+      },
+      {
+        type: 'mindmap',
+        title: 'Chapter Concept Map',
+        root: {
+          label: chapterTitle,
+          label_hi: 'मुख्य विषय',
+          children: [
+            {
+              label: 'Foundations',
+              note: 'Definitions & Core Laws',
+              children: [
+                { label: 'Core Principle' },
+                { label: 'Key Exceptions' }
+              ]
+            },
+            {
+              label: 'Applications',
+              note: 'Exam-Hall Execution',
+              children: [
+                { label: 'Statement Analysis' },
+                { label: 'Numerical / Case Traps' }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        type: 'svg',
+        title: 'Conceptual Cycle Diagram',
+        caption: 'Sanitized inline vector diagram scaled cleanly for mobile & print.',
+        svg: '<svg viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="25" width="150" height="90" rx="14" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/><text x="87" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#1e1b4b">1. Concept</text><text x="87" y="88" text-anchor="middle" font-size="11" fill="#4338ca">NCERT Root</text><line x1="168" y1="70" x2="202" y2="70" stroke="#6366f1" stroke-width="2.5"/><rect x="206" y="25" width="150" height="90" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><text x="281" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">2. Trap Check</text><text x="281" y="88" text-anchor="middle" font-size="11" fill="#92400e">Statement Filter</text><line x1="362" y1="70" x2="396" y2="70" stroke="#d97706" stroke-width="2.5"/><rect x="400" y="25" width="148" height="90" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/><text x="474" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#064e3b">3. Mastery</text><text x="474" y="88" text-anchor="middle" font-size="11" fill="#047857">Accuracy + Speed</text></svg>'
+      }
+    ]
+  };
+}

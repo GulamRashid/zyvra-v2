@@ -12,7 +12,7 @@ import { isRateLimited } from './_rateLimit.js';
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_USER = 15;
 
-const SUPPORTED_ITEM_TYPES = new Set(['folder', 'chapter', 'exam', 'tool', 'toolbox_combo', 'full_pass']);
+const SUPPORTED_ITEM_TYPES = new Set(['folder', 'chapter', 'exam', 'tool', 'toolbox_combo', 'full_pass', 'exam_notes', 'folder_notes', 'chapter_notes']);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOOL_ID_REGEX = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
