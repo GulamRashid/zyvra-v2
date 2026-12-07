@@ -504,7 +504,7 @@ export default function StudentHome() {
       {/* ======================================================== */}
       {/* 4. QUICK UTILITY 4-TILE STRIP                           */}
       {/* ======================================================== */}
-      <section className="grid grid-cols-4 gap-2 sm:gap-3">
+      <section className="grid grid-cols-4 gap-2 sm:gap-3" aria-label={language === 'hi' ? 'त्वरित उपयोगिताएँ' : 'Quick Utilities'}>
         {quickActionTiles.map((tile) => {
           const Icon = tile.icon;
           const isTileActive = activeIconId === `tile:${tile.id}`;
@@ -515,17 +515,17 @@ export default function StudentHome() {
               onMouseEnter={() => setActiveIconId(`tile:${tile.id}`)}
               onMouseLeave={() => setActiveIconId(null)}
               onPointerDown={() => setActiveIconId(`tile:${tile.id}`)}
-              className="flex flex-col items-center justify-center p-2.5 sm:p-3 min-h-[58px] rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
+              className="flex flex-col items-center justify-center gap-2 px-2 py-3 sm:px-3 sm:py-3.5 min-h-[72px] rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
             >
-              <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center mb-1 shrink-0 dark:bg-slate-800/80 bg-slate-100 ${tile.color}`}>
+              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 dark:bg-slate-800 bg-slate-100/90 ${tile.color}`}>
                 <AnimatedLucideIcon
                   icon={Icon}
-                  size={17}
+                  size={18}
                   color="currentColor"
                   active={isTileActive}
                 />
               </div>
-              <span className="text-[10px] sm:text-xs font-bold dark:text-slate-200 text-slate-800 tracking-tight leading-tight truncate max-w-full">
+              <span className="text-[11px] sm:text-xs font-bold dark:text-slate-100 text-slate-800 tracking-tight leading-snug truncate max-w-full">
                 {language === 'hi' ? tile.titleHi : tile.titleEn}
               </span>
             </Link>
@@ -534,10 +534,10 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
-      {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (PSYCHOLOGY HOOK) */}
+      {/* 4.5 DAILY 5-MINUTE PCS BOOSTER CHALLENGE (WARM ACCENT)   */}
       {/* ======================================================== */}
       <section className="space-y-2">
-        <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-amber-500/30 border-amber-300/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-500/50">
+        <div className="p-3.5 sm:p-4 rounded-3xl bg-amber-50/75 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-400/70">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <Zap size={20} className="fill-amber-500 text-amber-500" />
@@ -598,7 +598,7 @@ export default function StudentHome() {
             </Link>
           </div>
 
-          <div className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs space-y-3">
+          <div className="p-4 rounded-3xl bg-slate-100/80 dark:bg-slate-900/65 border border-slate-200/90 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -687,58 +687,68 @@ export default function StudentHome() {
       )}
 
       {/* ======================================================== */}
-      {/* 6. AVAILABLE EXAMS (MINIMALIST CARDS)                    */}
+      {/* 6. OTHER AVAILABLE EXAMS (DEDUPLICATED COMPACT LIST)     */}
       {/* ======================================================== */}
-      {dynamicExams.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {language === 'hi' ? 'उपलब्ध परीक्षाएं' : 'Available Exams'}
-            </h3>
-            <Link
-              to="/explore"
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
-            >
-              <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
-              <ChevronRight size={13} />
-            </Link>
-          </div>
+      {(() => {
+        const remainingExams = dynamicExams.filter(
+          (exam) => !primarySyllabusExam || exam.id !== primarySyllabusExam.examId
+        );
+        if (!remainingExams.length) return null;
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {dynamicExams.map((exam) => (
+        return (
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {language === 'hi' ? 'अन्य उपलब्ध परीक्षाएं' : 'More Exams'}
+              </h3>
               <Link
-                key={exam.id}
-                to={exam.path}
-                className="p-4 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/50 flex flex-col justify-between transition-colors active:scale-[0.98] shadow-xs group min-h-[105px]"
+                to="/explore"
+                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
               >
-                <div className="flex items-start justify-between mb-2">
-                  <div className="w-9 h-9 rounded-2xl flex items-center justify-center border bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 p-1.5">
-                    <ContentIcon icon={exam.icon} className="w-5 h-5 text-indigo-500 dark:text-indigo-400" />
+                <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
+                <ChevronRight size={13} />
+              </Link>
+            </div>
+
+            <div className="rounded-3xl dark:bg-[#1E293B]/80 bg-white border dark:border-slate-800 border-slate-200/90 divide-y dark:divide-slate-800 divide-slate-200/80 overflow-hidden shadow-xs">
+              {remainingExams.map((exam) => (
+                <Link
+                  key={exam.id}
+                  to={exam.path}
+                  className="flex items-center justify-between gap-3 px-4 py-3 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center border bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 shrink-0">
+                      <ContentIcon icon={exam.icon} className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                          {exam.title}
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0">
+                          {exam.category}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-medium dark:text-slate-400 text-slate-500 truncate mt-0.5">
+                        {exam.subtitle}
+                      </p>
+                    </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                    {exam.category}
-                  </span>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between gap-1.5">
-                    <h4 className="text-xs sm:text-sm font-extrabold dark:text-white text-slate-900 tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
-                      {exam.title}
-                    </h4>
+                  <div className="flex items-center gap-2 shrink-0">
                     {exam.freeCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-[9px] shrink-0 border border-emerald-500/25">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] border border-emerald-500/25">
                         {exam.freeCount} Free
                       </span>
                     )}
+                    <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
                   </div>
-                  <p className="text-[11px] font-medium dark:text-slate-400 text-slate-500 mt-0.5 leading-relaxed">
-                    {exam.subtitle}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Referral Share Modal */}
       {inviteModalOpen && (
