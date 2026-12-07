@@ -9,17 +9,12 @@ import {
   Gift,
   KeyRound,
   Mail,
-  ShieldCheck,
   Smartphone,
-  Sparkles,
-  UserPlus,
-  LogIn,
   Loader2,
   X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
-import BrandLogo from '../../components/common/BrandLogo';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import { ensureReferralCode } from '../../lib/referrals';
@@ -590,78 +585,74 @@ export default function AuthPage() {
   };
 
   return (
-    <main className="auth-page">
-      <div className="auth-topbar">
-        <a href="/" className="flex items-center min-h-[44px]">
-          <BrandLogo />
-        </a>
-        <div className="auth-topbar-actions">
-          <LanguageToggle compact={true} />
-          <ThemeToggle />
-        </div>
+    <main className="zyvra-auth-body relative min-h-screen min-h-[100svh] w-full overflow-x-hidden flex flex-col justify-between px-4 py-5 sm:p-6 bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      {/* Subtle GPU-Accelerated Ambient Aurora */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="zyvra-aurora-orb absolute -top-28 left-1/2 -translate-x-1/2 w-[420px] h-[260px] rounded-full bg-indigo-500/15 dark:bg-indigo-500/20 blur-3xl" />
+        <div
+          className="zyvra-aurora-orb absolute -bottom-24 right-1/4 w-[320px] h-[220px] rounded-full bg-amber-400/12 dark:bg-sky-500/15 blur-3xl"
+          style={{ animationDelay: '-4s' }}
+        />
       </div>
 
-      <div className="auth-layout">
-        <section className="auth-story">
-          <div className="eyebrow"><Sparkles size={14} /> YOUR NEXT CHAPTER STARTS HERE</div>
-          <h1>Make every<br /><em>study hour</em> count.</h1>
-          <p>A calmer, more focused way to prepare for BPSC, SSC, CTET and beyond.</p>
-          <div className="auth-points">
-            <span><CheckCircle2 size={16} /> One place for your learning journey</span>
-            <span><CheckCircle2 size={16} /> Progress that feels rewarding</span>
-            <span><CheckCircle2 size={16} /> Built for focused exam prep</span>
-          </div>
-          <div className="auth-quote">
-            <div className="quote-stars">✦ ✦ ✦ ✦ ✦</div>
-            <p>“A little progress each day adds up to big results.”</p>
-            <span>YOUR ZYVRA STUDY SPACE</span>
-          </div>
-        </section>
+      {/* Minimal Top Toggle Bar */}
+      <div className="relative z-10 flex items-center justify-end gap-2 w-full max-w-5xl mx-auto">
+        <LanguageToggle compact={true} />
+        <ThemeToggle />
+      </div>
 
-        <section className="auth-card">
-          <div className="auth-card-heading">
-            <BrandLogo markOnly size="lg" />
-            <div>
-              <h2>
-                {step === 'mfa'
-                  ? (language === 'hi' ? 'टू-फैक्टर ऑथेंटिकेशन (2FA)' : 'Two-Factor Authentication')
-                  : step === 'verify'
-                  ? (mode === 'recovery'
-                      ? (language === 'hi' ? 'पासवर्ड रीसेट करें' : 'Reset your password')
-                      : (language === 'hi' ? 'ईमेल कोड सत्यापित करें' : 'Verify your email'))
-                  : mode === 'signup'
-                  ? (language === 'hi' ? 'नया खाता बनाएं' : 'Create Free Account')
-                  : mode === 'recovery'
-                  ? (language === 'hi' ? 'पासवर्ड रीसेट' : 'Password Recovery')
-                  : mode === 'otp'
-                  ? (language === 'hi' ? 'OTP से लॉगिन' : 'Sign in with OTP')
-                  : (language === 'hi' ? 'साइन इन करें' : 'Sign In')}
-              </h2>
-              <p>
-                {step === 'mfa'
-                  ? (language === 'hi' ? 'Google Authenticator ऐप में दिख रहा 6-अंकों का कोड दर्ज करें।' : 'Enter the 6-digit code from your Google Authenticator app.')
-                  : step === 'verify'
-                  ? (mode === 'recovery'
-                      ? (language === 'hi' ? 'ईमेल से 6-अंकों का कोड दर्ज करें और नया पासवर्ड चुनें।' : 'Enter the code from your email and set a new password.')
-                      : (language === 'hi' ? `${email.trim().toLowerCase()} पर भेजा गया 6-अंकों का कोड दर्ज करें।` : `Enter the six-digit code sent to ${email.trim().toLowerCase()}.`))
-                  : mode === 'signup'
-                  ? (language === 'hi' ? 'तैयारी शुरू करने के लिए 1 मिनट में मुफ़्त खाता बनाएं।' : 'Join thousands of aspirants preparing on Zyvra.')
-                  : mode === 'recovery'
-                  ? (language === 'hi' ? 'अपना ईमेल दर्ज करें, हम पासवर्ड रीसेट कोड भेजेंगे।' : 'Enter your email to receive a password reset code.')
-                  : mode === 'otp'
-                  ? (language === 'hi' ? 'बिना पासवर्ड के अपने ईमेल पर 6-अंकों का OTP पाएँ।' : 'Get a 6-digit code sent to your email to sign in directly.')
-                  : (language === 'hi' ? 'अपनी पढ़ाई जारी रखने के लिए लॉगिन करें।' : 'Sign in to continue your learning journey.')}
-              </p>
+      {/* Centered Minimalist Brand + 1-Line + Auth Card */}
+      <div className="relative z-10 w-full max-w-[390px] mx-auto my-auto py-6 flex flex-col items-center">
+        {/* Original Zyvra Logo + Wordmark */}
+        <a
+          href="/"
+          className="zyvra-fade-rise-1 flex flex-col items-center mb-2.5 group focus:outline-none"
+          aria-label="ZYVRA"
+        >
+          <div className="relative flex items-center justify-center mb-2.5">
+            <div className="zyvra-logo-ring absolute w-16 h-16 rounded-2xl border border-indigo-500/35 dark:border-indigo-400/35" aria-hidden="true" />
+            <div className="zyvra-logo-float relative w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/15">
+              <img
+                src="/logo-192.png"
+                alt="ZYVRA"
+                width={48}
+                height={48}
+                className="w-12 h-12 object-contain rounded-xl"
+              />
             </div>
           </div>
+          <span className="zyvra-auth-display text-2xl font-bold text-slate-900 dark:text-white">
+            ZYVRA
+          </span>
+        </a>
 
+        {/* Single Concise Line About the App */}
+        <p className="zyvra-fade-rise-2 text-[13px] sm:text-sm font-normal text-center text-slate-500 dark:text-slate-400 mb-6 max-w-[310px] leading-relaxed">
+          {step === 'mfa'
+            ? (language === 'hi' ? 'Google Authenticator से 6-अंकों का कोड दर्ज करें।' : 'Enter the 6-digit code from your authenticator app.')
+            : step === 'verify'
+            ? (mode === 'recovery'
+                ? (language === 'hi' ? 'ईमेल कोड दर्ज करें और नया पासवर्ड चुनें।' : 'Enter your email code and set a new password.')
+                : (language === 'hi' ? `${email.trim().toLowerCase()} पर भेजा गया कोड दर्ज करें।` : `Enter the 6-digit code sent to ${email.trim().toLowerCase()}.`))
+            : mode === 'recovery'
+            ? (language === 'hi' ? 'पासवर्ड रीसेट कोड पाने के लिए अपना ईमेल दर्ज करें।' : 'Enter your email to receive a password reset code.')
+            : mode === 'otp'
+            ? (language === 'hi' ? 'बिना पासवर्ड के ईमेल OTP से साइन इन करें।' : 'Sign in instantly with a 6-digit email code.')
+            : (language === 'hi'
+                ? 'प्रतियोगी परीक्षाओं के लिए मॉक टेस्ट और स्मार्ट नोट्स।'
+                : 'Focused mock tests & smart chapter notes for competitive exams.')}
+        </p>
+
+        {/* Glass Auth Card */}
+        <section className="zyvra-fade-rise-3 w-full rounded-3xl border border-slate-200/90 dark:border-slate-800/90 bg-white/85 dark:bg-slate-900/75 backdrop-blur-xl p-5 sm:p-6 shadow-xl shadow-slate-200/60 dark:shadow-2xl dark:shadow-black/40">
           {/* Active Referral code banner on signup */}
           {refCode && mode === 'signup' && step === 'form' && (
-            <div className="referral-auth-banner">
-              <Gift size={16} className="text-amber-400" />
-              <div>
-                <strong>{language === 'hi' ? 'रेफरल कोड सक्रिय:' : 'Invite code active:'} <span>{refCode}</span></strong>
-                <small>{language === 'hi' ? 'ज्वाइन करने पर वॉलेट में बोनस कॉइन्स जुड़ेंगे!' : 'Bonus coins will be credited to your wallet upon joining!'}</small>
+            <div className="mb-4 p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs">
+              <Gift size={15} className="text-amber-500 shrink-0" />
+              <div className="min-w-0">
+                <strong className="text-emerald-700 dark:text-emerald-300">
+                  {language === 'hi' ? 'रेफरल कोड:' : 'Invite code:'} {refCode}
+                </strong>
               </div>
             </div>
           )}
@@ -670,7 +661,7 @@ export default function AuthPage() {
           {step === 'mfa' ? (
             <>
               <button
-                className="back-link"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-4 min-h-[36px]"
                 type="button"
                 onClick={async () => {
                   await supabase?.auth?.signOut?.().catch(() => {});
@@ -682,7 +673,7 @@ export default function AuthPage() {
                 <ArrowLeft size={14} /> {language === 'hi' ? 'लॉगिन रद्द करें' : 'Cancel & sign out'}
               </button>
 
-              <form onSubmit={handleVerifyMfa}>
+              <form onSubmit={handleVerifyMfa} className="space-y-4">
                 <div
                   className="otp-inputs"
                   aria-label="Six-digit 2FA code"
@@ -703,7 +694,11 @@ export default function AuthPage() {
                   ))}
                 </div>
 
-                <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                <button
+                  type="submit"
+                  className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  disabled={busy}
+                >
                   {busy ? (
                     <span className="inline-flex items-center gap-2">
                       <Loader2 size={16} className="animate-spin" />
@@ -718,14 +713,14 @@ export default function AuthPage() {
           ) : step === 'verify' ? (
             <>
               <button
-                className="back-link"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-4 min-h-[36px]"
                 type="button"
                 onClick={() => { setStep('form'); setError(''); setMessage(''); }}
               >
                 <ArrowLeft size={14} /> {language === 'hi' ? 'ईमेल बदलें / वापस जाएं' : 'Change email / Go back'}
               </button>
 
-              <form onSubmit={handleVerifyOtp}>
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div
                   className="otp-inputs"
                   aria-label="Six-digit verification code"
@@ -748,44 +743,42 @@ export default function AuthPage() {
                 </div>
 
                 {mode === 'recovery' && (
-                  <>
-                    <label className="field-label">
-                      {language === 'hi' ? 'नया पासवर्ड' : 'New password'}
-                      <div className="input-with-icon">
-                        <KeyRound size={17} />
-                        <input
-                          className="text-input"
-                          type={showPassword ? 'text' : 'password'}
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          placeholder={language === 'hi' ? 'कम से कम 8 अक्षर' : 'At least 8 characters'}
-                        />
-                      </div>
-                    </label>
+                  <div className="space-y-3">
+                    <div className="input-with-icon">
+                      <KeyRound size={17} />
+                      <input
+                        className="text-input"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        placeholder={language === 'hi' ? 'नया पासवर्ड (कम से कम 8 अक्षर)' : 'New password (min 8 chars)'}
+                      />
+                    </div>
 
-                    <label className="field-label">
-                      {language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm new password'}
-                      <div className="input-with-icon">
-                        <KeyRound size={17} />
-                        <input
-                          className="text-input"
-                          type="password"
-                          value={passwordConfirm}
-                          onChange={(event) => setPasswordConfirm(event.target.value)}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          placeholder={language === 'hi' ? 'पासवर्ड दोबारा लिखें' : 'Enter it again'}
-                        />
-                      </div>
-                    </label>
-                  </>
+                    <div className="input-with-icon">
+                      <KeyRound size={17} />
+                      <input
+                        className="text-input"
+                        type="password"
+                        value={passwordConfirm}
+                        onChange={(event) => setPasswordConfirm(event.target.value)}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        placeholder={language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm new password'}
+                      />
+                    </div>
+                  </div>
                 )}
 
-                <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                <button
+                  type="submit"
+                  className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  disabled={busy}
+                >
                   {busy ? (
                     <span className="inline-flex items-center gap-2">
                       <Loader2 size={16} className="animate-spin" />
@@ -794,18 +787,18 @@ export default function AuthPage() {
                         : (language === 'hi' ? 'सत्यापित हो रहा है…' : 'Verifying…')}
                     </span>
                   ) : mode === 'recovery' ? (
-                    language === 'hi' ? <>पासवर्ड बदलें और लॉगिन करें <ArrowRight size={16} /></> : <>Reset password & sign in <ArrowRight size={16} /></>
+                    language === 'hi' ? <>पासवर्ड बदलें और लॉगिन करें <ArrowRight size={16} /></> : <>Reset password &amp; sign in <ArrowRight size={16} /></>
                   ) : (
-                    language === 'hi' ? <>सत्यापित करें और आगे बढ़ें <ArrowRight size={16} /></> : <>Verify & Continue <ArrowRight size={16} /></>
+                    language === 'hi' ? <>सत्यापित करें और आगे बढ़ें <ArrowRight size={16} /></> : <>Verify &amp; Continue <ArrowRight size={16} /></>
                   )}
                 </button>
               </form>
 
-              <div className="resend-row">
+              <div className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
                 {cooldown ? (
                   <span>{language === 'hi' ? 'दोबारा कोड भेजें ' : 'Resend code in '}<strong>00:{String(cooldown).padStart(2, '0')}</strong></span>
                 ) : (
-                  <button className="text-button" type="button" disabled={busy} onClick={handleSendOtp}>
+                  <button className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]" type="button" disabled={busy} onClick={handleSendOtp}>
                     {language === 'hi' ? 'कोड दोबारा भेजें' : 'Resend code'}
                   </button>
                 )}
@@ -813,219 +806,197 @@ export default function AuthPage() {
             </>
           ) : (
             <>
-              {/* TOP SEGMENTED CONTROL: SIGN IN vs CREATE ACCOUNT */}
+              {/* SLIDING PILL SEGMENTED CONTROL: SIGN IN vs SIGN UP */}
               {(mode === 'signin' || mode === 'signup') && (
-                <div className="auth-tabs" role="tablist">
+                <div
+                  className="relative grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800/90 mb-4"
+                  role="tablist"
+                >
+                  <div
+                    className="zyvra-tab-slider absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl bg-indigo-600 shadow-md shadow-indigo-600/25"
+                    style={{ transform: mode === 'signup' ? 'translateX(100%)' : 'translateX(0%)' }}
+                    aria-hidden="true"
+                  />
                   <button
                     type="button"
                     role="tab"
                     aria-selected={mode === 'signin'}
-                    className={mode === 'signin' ? 'selected' : ''}
+                    className={`relative z-10 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-colors ${
+                      mode === 'signin'
+                        ? 'text-white'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
                     onClick={() => switchMode('signin')}
                   >
-                    <LogIn size={14} />
-                    {language === 'hi' ? 'साइन इन (Sign In)' : 'Sign In'}
+                    {language === 'hi' ? 'साइन इन' : 'Sign In'}
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={mode === 'signup'}
-                    className={mode === 'signup' ? 'selected' : ''}
+                    className={`relative z-10 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-colors ${
+                      mode === 'signup'
+                        ? 'text-white'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
                     onClick={() => switchMode('signup')}
                   >
-                    <UserPlus size={14} />
-                    {language === 'hi' ? 'नया खाता (Sign Up)' : 'Create Account'}
+                    {language === 'hi' ? 'साइन अप' : 'Sign Up'}
                   </button>
                 </div>
               )}
 
-              {/* 1. SIGN IN FORM (DEFAULT VIEW) */}
-              {mode === 'signin' && (
-                <form onSubmit={handlePasswordSignIn}>
-                  <label className="field-label">
-                    {language === 'hi' ? 'ईमेल पता' : 'Email address'}
-                    <div className="input-with-icon">
-                      <Mail size={17} />
-                      <input
-                        ref={emailInputRef}
-                        className="text-input"
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        required
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                        spellCheck={false}
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        enterKeyHint="next"
-                      />
-                    </div>
-                  </label>
+              {(mode === 'otp' || mode === 'recovery') && (
+                <button
+                  type="button"
+                  onClick={() => switchMode('signin')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-3 min-h-[36px]"
+                >
+                  <ArrowLeft size={14} /> {language === 'hi' ? 'वापस साइन इन पर' : 'Back to Sign In'}
+                </button>
+              )}
 
-                  <div className="field-label">
-                    <div className="flex justify-between items-center">
-                      <label htmlFor="auth-signin-password">{language === 'hi' ? 'पासवर्ड' : 'Password'}</label>
-                      <button
-                        type="button"
-                        className="inline-flex items-center min-h-[44px] min-w-[44px] px-2 -my-2 text-xs text-muted hover:underline"
-                        onClick={() => switchMode('recovery')}
-                      >
-                        {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
-                      </button>
-                    </div>
-                    <div className="input-with-icon">
-                      <KeyRound size={17} />
-                      <input
-                        id="auth-signin-password"
-                        className="text-input"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        required
-                        placeholder={language === 'hi' ? 'अपना पासवर्ड दर्ज करें' : 'Your password'}
-                        autoComplete="current-password"
-                        enterKeyHint="done"
-                      />
-                      <button
-                        className="password-eye"
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-pressed={showPassword}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
+              {/* 1. SIGN IN FORM */}
+              {mode === 'signin' && (
+                <form onSubmit={handlePasswordSignIn} className="space-y-3">
+                  <input
+                    ref={emailInputRef}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    placeholder={language === 'hi' ? 'ईमेल पता' : 'Email address'}
+                    aria-label={language === 'hi' ? 'ईमेल पता' : 'Email address'}
+                    autoComplete="email"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                  />
+
+                  <div className="relative">
+                    <input
+                      id="auth-signin-password"
+                      className="w-full px-3.5 py-2.5 pr-12 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      placeholder={language === 'hi' ? 'पासवर्ड' : 'Password'}
+                      aria-label={language === 'hi' ? 'पासवर्ड' : 'Password'}
+                      autoComplete="current-password"
+                      enterKeyHint="done"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-pressed={showPassword}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
 
-                  <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                  <div className="flex items-center justify-between text-xs px-0.5">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('otp')}
+                      className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px] inline-flex items-center"
+                    >
+                      {language === 'hi' ? 'ईमेल OTP से लॉगिन' : 'Use Email OTP'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('recovery')}
+                      className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 min-h-[36px] inline-flex items-center transition"
+                    >
+                      {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
+                    </button>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  >
                     {busy ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 size={16} className="animate-spin" />
                         {language === 'hi' ? 'लॉगिन हो रहा है…' : 'Signing in…'}
                       </span>
                     ) : (
-                      language === 'hi' ? <>साइन इन करें <LogIn size={16} /></> : <>Sign in <LogIn size={16} /></>
+                      <span>{language === 'hi' ? 'साइन इन करें' : 'Sign In'}</span>
                     )}
                   </button>
-
-                  <div className="mt-2.5">
-                    <button
-                      type="button"
-                      className="button button-outline button-full min-h-[44px] text-xs font-bold"
-                      onClick={() => switchMode('otp')}
-                    >
-                      {language === 'hi' ? 'ईमेल OTP से लॉगिन करें' : 'Sign in with 1-time email OTP'}
-                    </button>
-                  </div>
                 </form>
               )}
 
               {/* 2. CREATE ACCOUNT / SIGN UP FORM */}
               {mode === 'signup' && (
-                <form onSubmit={handleSendOtp}>
-                  <label className="field-label">
-                    {language === 'hi' ? 'ईमेल पता' : 'Email address'}
-                    <div className="input-with-icon">
-                      <Mail size={17} />
-                      <input
-                        ref={emailInputRef}
-                        className="text-input"
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        required
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                        spellCheck={false}
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        enterKeyHint="next"
-                      />
-                    </div>
-                  </label>
+                <form onSubmit={handleSendOtp} className="space-y-3">
+                  <input
+                    ref={emailInputRef}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    placeholder={language === 'hi' ? 'ईमेल पता' : 'Email address'}
+                    aria-label={language === 'hi' ? 'ईमेल पता' : 'Email address'}
+                    autoComplete="email"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    enterKeyHint="next"
+                  />
 
-                  <div className="field-label">
-                    <div className="flex justify-between items-center">
-                      <label htmlFor="auth-signup-password">{language === 'hi' ? 'पासवर्ड बनाएं' : 'Create a password'}</label>
-                      <span className="optional-label">
-                        {password.length >= 8
-                          ? (language === 'hi' ? '✓ 8+ अक्षर' : '✓ 8+ chars')
-                          : (language === 'hi' ? 'कम से कम 8 अक्षर' : 'Min 8 chars')}
-                      </span>
-                    </div>
-                    <div className="input-with-icon">
-                      <KeyRound size={17} />
-                      <input
-                        id="auth-signup-password"
-                        className="text-input"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        minLength={8}
-                        placeholder={language === 'hi' ? 'कम से कम 8 अक्षर (वैकल्पिक)' : 'At least 8 characters (optional)'}
-                        autoComplete="new-password"
-                      />
-                      <button
-                        className="password-eye"
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-pressed={showPassword}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
+                  <div className="relative">
+                    <input
+                      id="auth-signup-password"
+                      className="w-full px-3.5 py-2.5 pr-12 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      minLength={8}
+                      placeholder={language === 'hi' ? 'पासवर्ड (कम से कम 8 अक्षर)' : 'Password (min 8 characters)'}
+                      aria-label={language === 'hi' ? 'पासवर्ड बनाएं' : 'Create password'}
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-pressed={showPassword}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
                   </div>
 
                   {password && (
-                    <label className="field-label">
-                      <div className="flex justify-between items-center">
-                        <span>{language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm password'}</span>
-                        {passwordConfirm && (
-                          <span style={{ fontSize: '10px', color: password === passwordConfirm ? 'var(--accent)' : '#fca5a5' }}>
-                            {password === passwordConfirm
-                              ? (language === 'hi' ? '✓ मेल खा गया' : '✓ Match')
-                              : (language === 'hi' ? 'मेल नहीं खा रहा' : 'Mismatch')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="input-with-icon">
-                        <KeyRound size={17} />
-                        <input
-                          className="text-input"
-                          type="password"
-                          value={passwordConfirm}
-                          onChange={(event) => setPasswordConfirm(event.target.value)}
-                          minLength={8}
-                          placeholder={language === 'hi' ? 'पासवर्ड दोबारा लिखें' : 'Enter it again'}
-                          autoComplete="new-password"
-                        />
-                      </div>
-                    </label>
+                    <input
+                      className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                      type="password"
+                      value={passwordConfirm}
+                      onChange={(event) => setPasswordConfirm(event.target.value)}
+                      minLength={8}
+                      placeholder={language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm password'}
+                      aria-label={language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm password'}
+                      autoComplete="new-password"
+                    />
                   )}
 
                   {refCode ? (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                          <Gift size={16} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 truncate">
-                            {language === 'hi' ? `रेफरल कोड लागू: ${refCode}` : `Referral Code: ${refCode}`}
-                          </div>
-                          <div className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 font-medium truncate">
-                            {language === 'hi' ? '✓ साइन-अप पर आपको फ्री बोनस सिक्के मिलेंगे!' : '✓ Free bonus coins will be credited on sign-up!'}
-                          </div>
-                        </div>
-                      </div>
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300 truncate">
+                        {language === 'hi' ? `रेफरल: ${refCode}` : `Referral: ${refCode}`}
+                      </span>
                       <button
                         type="button"
-                        className="text-xs text-slate-400 hover:text-rose-500 font-bold min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 rounded-xl"
+                        className="text-slate-400 hover:text-rose-500 p-1 rounded-lg"
                         aria-label={language === 'hi' ? 'रेफरल कोड हटाएं' : 'Remove referral code'}
-                        title={language === 'hi' ? 'हटाएं' : 'Remove'}
                         onClick={() => {
                           setRefCode('');
                           setShowReferralInput(false);
@@ -1037,67 +1008,59 @@ export default function AuthPage() {
                           }
                         }}
                       >
-                        <X size={16} />
+                        <X size={14} />
                       </button>
                     </div>
                   ) : showReferralInput ? (
-                    <div className="field-label">
-                      <div className="flex justify-between items-center">
-                        <label htmlFor="auth-referral-input">{language === 'hi' ? 'रेफरल कोड (वैकल्पिक)' : 'Referral code (Optional)'}</label>
-                        <button
-                          type="button"
-                          className="inline-flex items-center min-h-[44px] min-w-[44px] px-2 -my-2 text-xs text-muted hover:underline"
-                          onClick={() => { setShowReferralInput(false); setRefCode(''); }}
-                        >
-                          {language === 'hi' ? 'हटाएं' : 'Cancel'}
-                        </button>
-                      </div>
-                      <div className="input-with-icon">
-                        <Gift size={17} />
-                        <input
-                          id="auth-referral-input"
-                          className="text-input uppercase font-mono tracking-wider"
-                          value={refCode}
-                          onChange={(event) => {
-                            const val = event.target.value.trim().toUpperCase();
-                            setRefCode(val);
-                            if (val) {
-                              sessionStorage.setItem('zyvra_ref_code', val);
-                              localStorage.setItem('zyvra_ref_code', val);
-                            } else {
-                              sessionStorage.removeItem('zyvra_ref_code');
-                              localStorage.removeItem('zyvra_ref_code');
-                            }
-                          }}
-                          placeholder="e.g. ZYVABC"
-                          autoComplete="off"
-                        />
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="auth-referral-input"
+                        className="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-xs uppercase font-mono tracking-wider text-slate-900 dark:text-white"
+                        value={refCode}
+                        onChange={(event) => {
+                          const val = event.target.value.trim().toUpperCase();
+                          setRefCode(val);
+                          if (val) {
+                            sessionStorage.setItem('zyvra_ref_code', val);
+                            localStorage.setItem('zyvra_ref_code', val);
+                          } else {
+                            sessionStorage.removeItem('zyvra_ref_code');
+                            localStorage.removeItem('zyvra_ref_code');
+                          }
+                        }}
+                        placeholder={language === 'hi' ? 'रेफरल कोड (वैकल्पिक)' : 'Referral code (Optional)'}
+                        autoComplete="off"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => { setShowReferralInput(false); setRefCode(''); }}
+                        className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 min-h-[40px]"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
                   ) : (
                     <button
                       type="button"
-                      className="referral-toggle-btn"
                       onClick={() => setShowReferralInput(true)}
+                      className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 inline-flex items-center gap-1"
                     >
-                      <Gift size={13} /> {language === 'hi' ? '+ रेफरल कोड है?' : '+ Have a referral code?'}
+                      <Gift size={12} /> {language === 'hi' ? '+ रेफरल कोड है?' : '+ Have a referral code?'}
                     </button>
                   )}
 
-                  <p className="field-hint">
-                    {language === 'hi'
-                      ? 'हम आपके ईमेल पर 6-अंकों का वेरिफिकेशन कोड भेजेंगे। कोड डालते ही खाता सक्रिय हो जाएगा।'
-                      : 'We’ll email you a 6-digit verification code to activate your account.'}
-                  </p>
-
-                  <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  >
                     {busy ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 size={16} className="animate-spin" />
                         {language === 'hi' ? 'कृपया प्रतीक्षा करें…' : 'Please wait…'}
                       </span>
                     ) : (
-                      language === 'hi' ? <>खाता बनाएं और कोड पाएँ <ArrowRight size={16} /></> : <>Create Account & Get Code <ArrowRight size={16} /></>
+                      <span>{language === 'hi' ? 'खाता बनाएँ' : 'Create Account'}</span>
                     )}
                   </button>
                 </form>
@@ -1105,36 +1068,29 @@ export default function AuthPage() {
 
               {/* 3. PASSWORD RECOVERY FORM */}
               {mode === 'recovery' && (
-                <form onSubmit={handleSendOtp}>
-                  <label className="field-label">
-                    {language === 'hi' ? 'पंजीकृत ईमेल' : 'Registered email'}
-                    <div className="input-with-icon">
-                      <Mail size={17} />
-                      <input
-                        ref={emailInputRef}
-                        className="text-input"
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        required
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                      />
-                    </div>
-                  </label>
-                  <p className="field-hint">
-                    {language === 'hi'
-                      ? 'हम आपके ईमेल पर पासवर्ड रीसेट कोड भेजेंगे जिससे आप नया पासवर्ड बना सकेंगे।'
-                      : 'We’ll email a password reset code to help you set a new password.'}
-                  </p>
-                  <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                <form onSubmit={handleSendOtp} className="space-y-3">
+                  <input
+                    ref={emailInputRef}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    placeholder={language === 'hi' ? 'पंजीकृत ईमेल' : 'Registered email'}
+                    autoComplete="email"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  >
                     {busy ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 size={16} className="animate-spin" />
                         {language === 'hi' ? 'भेजा जा रहा है…' : 'Sending…'}
                       </span>
                     ) : (
-                      language === 'hi' ? <>रीसेट कोड भेजें <ArrowRight size={16} /></> : <>Send reset code <ArrowRight size={16} /></>
+                      <span>{language === 'hi' ? 'रीसेट कोड भेजें' : 'Send Reset Code'}</span>
                     )}
                   </button>
                 </form>
@@ -1142,36 +1098,29 @@ export default function AuthPage() {
 
               {/* 4. PASSWORDLESS OTP LOGIN FORM */}
               {mode === 'otp' && (
-                <form onSubmit={handleSendOtp}>
-                  <label className="field-label">
-                    {language === 'hi' ? 'ईमेल पता' : 'Email address'}
-                    <div className="input-with-icon">
-                      <Mail size={17} />
-                      <input
-                        ref={emailInputRef}
-                        className="text-input"
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        required
-                        placeholder="you@example.com"
-                        autoComplete="email"
-                      />
-                    </div>
-                  </label>
-                  <p className="field-hint">
-                    {language === 'hi'
-                      ? 'हम आपके ईमेल पर 6-अंकों का लॉगिन कोड भेजेंगे (पासवर्ड की आवश्यकता नहीं है)।'
-                      : 'We’ll email you a 6-digit login code. No password needed.'}
-                  </p>
-                  <button type="submit" className="button button-primary button-full mt-2 min-h-[44px]" disabled={busy}>
+                <form onSubmit={handleSendOtp} className="space-y-3">
+                  <input
+                    ref={emailInputRef}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/45 transition"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    placeholder={language === 'hi' ? 'ईमेल पता' : 'Email address'}
+                    autoComplete="email"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="zyvra-cta-shimmer w-full min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+                  >
                     {busy ? (
                       <span className="inline-flex items-center gap-2">
                         <Loader2 size={16} className="animate-spin" />
                         {language === 'hi' ? 'भेजा जा रहा है…' : 'Sending…'}
                       </span>
                     ) : (
-                      language === 'hi' ? <>6-अंकों का OTP कोड भेजें <ArrowRight size={16} /></> : <>Send 6-Digit OTP <ArrowRight size={16} /></>
+                      <span>{language === 'hi' ? '6-अंकों का OTP भेजें' : 'Send 6-Digit OTP'}</span>
                     )}
                   </button>
                 </form>
@@ -1179,88 +1128,61 @@ export default function AuthPage() {
             </>
           )}
 
-          {message && <div className="feedback success-feedback"><CheckCircle2 size={16} />{message}</div>}
-          {error && <div className="feedback error-feedback">{error}</div>}
+          {message && (
+            <div className="mt-3 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0" />
+              <span>{message}</span>
+            </div>
+          )}
+          {error && (
+            <div className="mt-3 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+              {error}
+            </div>
+          )}
 
           {step === 'form' && (
             <>
-              <div className="auth-divider">
-                <span>{language === 'hi' ? 'या इनसे जारी रखें' : 'OR CONTINUE WITH'}</span>
+              <div className="flex items-center gap-3 my-4">
+                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+                <span className="text-xs text-slate-400 dark:text-slate-500">
+                  {language === 'hi' ? 'या' : 'or'}
+                </span>
+                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
               </div>
 
-              <button className="button google-button button-full" onClick={handleGoogleAuth} disabled={busy}>
-                <span className="google-g">G</span> {language === 'hi' ? 'Google से जारी रखें' : 'Continue with Google'}
+              <button
+                type="button"
+                onClick={handleGoogleAuth}
+                disabled={busy}
+                className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-950/60 hover:bg-slate-50 dark:hover:bg-slate-800/80 active:scale-[0.98] text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center justify-center gap-2 transition disabled:opacity-50"
+              >
+                <span className="google-g" aria-hidden="true">G</span>
+                <span>{language === 'hi' ? 'Google से जारी रखें' : 'Continue with Google'}</span>
               </button>
 
-              {/* HIGH CONTRAST FOOTER SWITCH BOX (Testbook / PW Style) */}
-              <div className="auth-switch-box">
-                {mode === 'signin' ? (
-                  <div className="flex flex-wrap items-center justify-center gap-x-1">
-                    <span className="text-xs text-[var(--muted)]">
-                      {language === 'hi' ? 'नए छात्र हैं?' : 'New to Zyvra?'}
-                    </span>
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => switchMode('signup')}
-                    >
-                      {language === 'hi' ? 'नया खाता बनाएं (Sign up) →' : 'Create an account (Sign up) →'}
-                    </button>
-                  </div>
-                ) : mode === 'signup' ? (
-                  <div className="flex flex-wrap items-center justify-center gap-x-1">
-                    <span className="text-xs text-[var(--muted)]">
-                      {language === 'hi' ? 'पहले से खाता है?' : 'Already have an account?'}
-                    </span>
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => switchMode('signin')}
-                    >
-                      {language === 'hi' ? 'साइन इन करें (Sign in) →' : 'Sign in to existing account →'}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => switchMode('signin')}
-                  >
-                    {language === 'hi' ? '← मुख्य साइन इन पेज पर वापस जाएं' : '← Back to main sign in'}
-                  </button>
-                )}
-              </div>
+              {guestDemoEnabled && (
+                <button
+                  type="button"
+                  onClick={guestEntry}
+                  className="w-full mt-3 py-2 min-h-[40px] text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                >
+                  {language === 'hi' ? 'अतिथि के रूप में देखें →' : 'Continue as guest →'}
+                </button>
+              )}
             </>
           )}
-
-          {guestDemoEnabled && step === 'form' && (
-            <button className="guest-button mt-3" onClick={guestEntry}>
-              {language === 'hi' ? 'अतिथि (Guest) के रूप में देखें' : 'Continue as guest'} <ArrowRight size={15} />
-            </button>
-          )}
-
-          <p className="auth-legal">
-            <span>{language === 'hi' ? 'जारी रखकर, आप Zyvra की' : 'By continuing, you agree to Zyvra’s'}</span>
-            <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1.5 underline hover:text-indigo-600 dark:hover:text-white">
-              {language === 'hi' ? 'सेवा की शर्तें' : 'Terms of Service'}
-            </Link>
-            <span>{language === 'hi' ? 'और' : 'and'}</span>
-            <Link to="/privacy" className="inline-flex items-center min-h-[44px] px-1.5 underline hover:text-indigo-600 dark:hover:text-white">
-              {language === 'hi' ? 'गोपनीयता नीति' : 'Privacy Policy'}
-            </Link>
-            {language === 'hi' && <span>स्वीकार करते हैं।</span>}
-          </p>
-          <div className="secure-note">
-            <ShieldCheck size={14} /> {language === 'hi' ? 'आपका खाता और प्रगति हमेशा सुरक्षित रहेगी।' : 'Your account and progress stay yours.'}
-          </div>
         </section>
       </div>
 
-      <footer className="auth-footer flex flex-col sm:flex-row items-center justify-center gap-3">
-        <BrandLogo />
-        <span className="text-slate-600 dark:text-slate-300 text-xs font-medium">
-          © 2026 · Learn with intent.
-        </span>
+      {/* Ultra-Minimal Footer */}
+      <footer className="relative z-10 text-center text-xs text-slate-500 dark:text-slate-500 flex items-center justify-center gap-2">
+        <Link to="/privacy" className="hover:underline min-h-[36px] inline-flex items-center px-1">
+          {language === 'hi' ? 'गोपनीयता' : 'Privacy'}
+        </Link>
+        <span>·</span>
+        <Link to="/terms" className="hover:underline min-h-[36px] inline-flex items-center px-1">
+          {language === 'hi' ? 'नियम' : 'Terms'}
+        </Link>
       </footer>
 
       {/* Device Conflict / 2-Device Limit Warning Modal */}

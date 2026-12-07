@@ -13,7 +13,6 @@ const AdminLayout = lazyWithRetry(() => import('./components/layouts/AdminLayout
 const PwaInstallBanner = lazyWithRetry(() => import('./components/common/PwaInstallBanner'));
 const PwaUpdatePrompt = lazyWithRetry(() => import('./components/common/PwaUpdatePrompt'));
 
-const LandingPage = lazyWithRetry(() => import('./pages/landing/LandingPage'));
 const AuthPage = lazyWithRetry(() => import('./pages/auth/AuthPage'));
 const LegalPage = lazyWithRetry(() => import('./pages/legal/LegalPage'));
 const StudentHome = lazyWithRetry(() => import('./pages/student/StudentHome'));
@@ -61,7 +60,7 @@ function RootRoute() {
 
   if (!user && !guest) {
     if (location.pathname === '/' || location.pathname === '') {
-      return <LandingPage />;
+      return <AuthPage />;
     }
     return <Navigate to="/auth" replace state={{ from: location }} />;
   }
@@ -79,7 +78,7 @@ function RootRoute() {
 
 function AppRoutes() {
   return <Suspense fallback={<StartupSplash />}><Routes>
-    <Route path="/landing" element={<LandingPage />} />
+    <Route path="/landing" element={<Navigate to="/auth" replace />} />
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/privacy" element={<LegalPage />} />
     <Route path="/terms" element={<LegalPage />} />
