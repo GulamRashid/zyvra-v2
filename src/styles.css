@@ -4933,6 +4933,21 @@ body.light .practice-explanation-card {
     max-width: 100% !important;
     height: auto !important;
   }
+
+  .zyvra-print-chart {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .zyvra-print-chart svg text {
+    fill: #0f172a !important;
+  }
+
+  .zyvra-print-chart svg line {
+    stroke: rgba(15, 23, 42, 0.14) !important;
+  }
 }
 
 /* ======================================================== */

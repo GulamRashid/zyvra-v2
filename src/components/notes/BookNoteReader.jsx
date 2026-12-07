@@ -67,7 +67,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
     if (total <= 0) {
       return (
         <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500">
-          No numeric pie chart data to plot.
+          {showHindi ? 'पाई चार्ट बनाने के लिए कोई संख्यात्मक डेटा उपलब्ध नहीं है।' : 'No numeric pie chart data to plot.'}
         </div>
       );
     }
@@ -120,11 +120,13 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
       };
     });
 
+    const shortCenterUnit = unit && unit.length > 10 ? `${unit.slice(0, 9)}…` : unit;
+
     return (
-      <figure className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-3">
-        {title && <figcaption className="text-sm font-black">{title}</figcaption>}
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <svg viewBox="0 0 180 180" className="w-40 h-40 shrink-0" role="img" aria-label={title || 'Pie chart'}>
+      <figure className="zyvra-print-chart zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-3">
+        {title && <figcaption className="text-sm font-black break-words">{title}</figcaption>}
+        <div className="flex flex-col sm:flex-row items-center gap-4 min-w-0">
+          <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-40 sm:h-40 max-w-full shrink-0" role="img" aria-label={title || 'Pie chart'}>
             {slices.map((s, idx) =>
               s.fullCircle ? (
                 <circle key={idx} cx={cx} cy={cy} r={radius} fill={s.color} />
@@ -132,25 +134,30 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
                 <path key={idx} d={s.path} fill={s.color} stroke={isDark ? '#0f172a' : '#ffffff'} strokeWidth="1.5" />
               )
             )}
-            <text x={cx} y={cy + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={textColor}>
-              {unit || total}
+            <text x={cx} y={shortCenterUnit ? cy - 1 : cy + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill={textColor}>
+              {total}
             </text>
+            {shortCenterUnit && (
+              <text x={cx} y={cy + 13} textAnchor="middle" fontSize="9.5" fontWeight="600" fill={mutedColor}>
+                {shortCenterUnit}
+              </text>
+            )}
           </svg>
-          <div className="w-full space-y-1.5">
+          <div className="w-full min-w-0 space-y-1.5">
             {slices.map((s, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                  <span className="truncate font-semibold">{s.label}</span>
+              <div key={idx} className="flex items-start justify-between gap-2 text-xs min-w-0">
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style={{ backgroundColor: s.color }} />
+                  <span className="font-semibold break-words leading-snug">{s.label}</span>
                 </div>
-                <span className="font-bold tabular-nums shrink-0 opacity-85">
+                <span className="font-bold tabular-nums shrink-0 opacity-85 whitespace-nowrap">
                   {s.value}{unit ? ` ${unit}` : ''} ({s.pct})
                 </span>
               </div>
             ))}
           </div>
         </div>
-        {caption && <p className="text-[11px] opacity-70">{caption}</p>}
+        {caption && <p className="text-[11px] opacity-70 break-words">{caption}</p>}
       </figure>
     );
   }
@@ -159,21 +166,22 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
   const allValues = series.flatMap((s) => (s.data || []).map((v) => Number(v) || 0));
   const rawMax = Math.max(1, ...allValues);
   const yMax = Math.ceil(rawMax * 1.15);
+  const needsTilt = labels.length > 5 || labels.some((l) => String(l).length > 10);
   const width = 560;
-  const height = 240;
-  const padLeft = 44;
-  const padRight = 18;
-  const padTop = 22;
-  const padBottom = 42;
+  const height = needsTilt ? 264 : 240;
+  const padLeft = Math.max(44, String(yMax).length * 8 + 18);
+  const padRight = 20;
+  const padTop = 26;
+  const padBottom = needsTilt ? 64 : 42;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
   const count = Math.max(1, labels.length);
   const stepX = plotW / count;
 
   return (
-    <figure className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-2.5">
+    <figure className="zyvra-print-chart zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {title && <figcaption className="text-sm font-black">{title}</figcaption>}
+        {title && <figcaption className="text-sm font-black break-words">{title}</figcaption>}
         {unit && <span className="text-[11px] font-bold opacity-70">{showHindi ? `इकाई: ${unit}` : `Unit: ${unit}`}</span>}
       </div>
 
@@ -215,7 +223,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
                     {pts.map((p, pIdx) => (
                       <g key={pIdx}>
                         <circle cx={p.x} cy={p.y} r="4.2" fill={color} stroke={isDark ? '#0f172a' : '#ffffff'} strokeWidth="1.5" />
-                        <text x={p.x} y={p.y - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={textColor}>
+                        <text x={p.x} y={Math.max(12, p.y - 8)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={textColor}>
                           {p.val}
                         </text>
                       </g>
@@ -241,7 +249,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
                   return (
                     <g key={`${lIdx}-${sIdx}`}>
                       <rect x={x} y={y} width={barWidth} height={barH} rx="4" fill={color} />
-                      <text x={x + barWidth / 2} y={y - 5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={textColor}>
+                      <text x={x + barWidth / 2} y={Math.max(12, y - 5)} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={textColor}>
                         {val}
                       </text>
                     </g>
@@ -254,7 +262,25 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
           {/* X Axis labels */}
           {labels.map((label, lIdx) => {
             const x = padLeft + stepX * lIdx + stepX / 2;
-            const shortLabel = label.length > 14 ? `${label.slice(0, 12)}…` : label;
+            const labelStr = String(label || '');
+            const shortLabel = labelStr.length > 16 ? `${labelStr.slice(0, 14)}…` : labelStr;
+            if (needsTilt) {
+              const labelY = padTop + plotH + 14;
+              return (
+                <text
+                  key={lIdx}
+                  x={x}
+                  y={labelY}
+                  textAnchor="end"
+                  fontSize="9.5"
+                  fontWeight="600"
+                  fill={mutedColor}
+                  transform={`rotate(-26 ${x} ${labelY})`}
+                >
+                  {shortLabel}
+                </text>
+              );
+            }
             return (
               <text key={lIdx} x={x} y={height - 14} textAnchor="middle" fontSize="10" fontWeight="600" fill={mutedColor}>
                 {shortLabel}
@@ -274,7 +300,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
           ))}
         </div>
       )}
-      {caption && <p className="text-[11px] opacity-70">{caption}</p>}
+      {caption && <p className="text-[11px] opacity-70 break-words">{caption}</p>}
     </figure>
   );
 }
