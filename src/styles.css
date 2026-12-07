@@ -4787,8 +4787,8 @@ body.light .practice-explanation-card {
 
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 14mm 12mm 16mm 12mm;
+    size: auto;
+    margin: 9mm;
   }
 
   * {
@@ -4834,6 +4834,11 @@ body.light .practice-explanation-card {
 
   .zyvra-print-sheet {
     position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 2mm 3mm !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     color: #0f172a !important;
     min-height: auto !important;
@@ -4912,10 +4917,25 @@ body.light .practice-explanation-card {
   }
 
   .zyvra-print-article {
-    max-width: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
     padding: 0 !important;
+    box-sizing: border-box !important;
     position: relative !important;
     z-index: 1 !important;
+  }
+
+  .zyvra-print-article table {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+  }
+
+  .zyvra-print-article th,
+  .zyvra-print-article td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .zyvra-print-avoid-break,
@@ -4944,6 +4964,7 @@ body.light .practice-explanation-card {
 
   .zyvra-print-article .overflow-x-auto {
     overflow: visible !important;
+    max-width: 100% !important;
   }
 
   .zyvra-print-article svg {
