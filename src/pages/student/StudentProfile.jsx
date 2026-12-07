@@ -483,10 +483,10 @@ export default function StudentProfile() {
   };
 
   return (
-    <div className="min-h-screen dark:bg-[#0B1120] bg-[#F8FAFC] dark:text-slate-100 text-slate-900 transition-colors pb-24">
+    <div className="dark:bg-[#0B1120] bg-[#F8FAFC] dark:text-slate-100 text-slate-900 transition-colors pb-24 sm:pb-10">
       {/* Atmospheric Aura & Student Digital ID Card (Single header via StudentLayout) */}
       <div className="relative">
-        <MountainSunsetAura height={140} mobileHeight={56} showSun={true} />
+        <MountainSunsetAura height={96} mobileHeight={20} showSun={false} />
 
         <ProfileIdentityCard
           isHindi={isHindi}
@@ -539,7 +539,7 @@ export default function StudentProfile() {
                   : accessStatus === 'error'
                   ? (isHindi ? 'संपर्क नहीं हो सका। पुनः प्रयास करें।' : 'Could not connect. Tap to retry.')
                   : isPro
-                  ? `${unlockedCount > 0 ? (isHindi ? `${unlockedCount} कोर्स व टेस्ट अनलॉक` : `${unlockedCount} courses & test packages unlocked`) : (isHindi ? 'पूर्ण प्लेटफ़ॉर्म पहुँच सक्रिय' : 'Full platform access active')}`
+                  ? `${unlockedCount > 0 ? (isHindi ? `${unlockedCount} परीक्षाएं व टेस्ट अनलॉक` : `${unlockedCount} exams & test packages unlocked`) : (isHindi ? 'पूर्ण प्लेटफ़ॉर्म पहुँच सक्रिय' : 'Full platform access active')}`
                   : (isHindi ? 'असीमित टेस्ट, व्याख्या व स्टडी टूल्स अनलॉक करें' : 'Unlock unlimited mock tests, solutions & revision notes')}
               </p>
             </div>
@@ -760,22 +760,24 @@ export default function StudentProfile() {
             {/* Study Notes & Formula Sheets */}
             <Link
               to="/toolbox"
-              className="flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+              className="flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
                   <FileText size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'मेरे स्टडी नोट्स व टूलबॉक्स' : 'My Study Notes & Toolbox'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    आपके बनाए हुए शॉर्ट नोट्स, फॉर्मूला और टूल्स
+                    {isHindi
+                      ? 'आपके बनाए हुए शॉर्ट नोट्स, फॉर्मूला और टूल्स'
+                      : 'Your short notes, formula sheets & study tools'}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 <span className="px-2 py-0.5 rounded-full text-xs font-black dark:bg-indigo-950/60 bg-indigo-50 dark:text-indigo-300 text-indigo-700 border dark:border-indigo-800/50 border-indigo-200">
                   {notesCount}
                 </span>
@@ -786,22 +788,24 @@ export default function StudentProfile() {
             {/* Test History & Analytics */}
             <Link
               to="/analytics"
-              className="flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+              className="flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
                   <BarChart3 size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'टेस्ट इतिहास व स्कोर विश्लेषण' : 'Test History & Score Analysis'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    सभी टेस्ट्स का परिणाम, एक्यूरेसी और कमजोर विषय
+                    {isHindi
+                      ? 'सभी टेस्ट्स का परिणाम, एक्यूरेसी और कमजोर विषय'
+                      : 'Scores, accuracy & weak topics across tests'}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 <span className="text-[11px] dark:text-slate-400 text-slate-500 font-bold">
                   {statsLoading ? '…' : formatTests(testsAttemptedCount, language)}
                 </span>
@@ -812,18 +816,18 @@ export default function StudentProfile() {
             {/* My Orders & Receipts */}
             <Link
               to="/purchases?tab=orders"
-              className="flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+              className="flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
                   <Crown size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'मेरे ऑर्डर व पेमेंट रसीदें' : 'My Orders & Receipts'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    {isHindi ? 'खरीदे गए कोर्स, पास और पेमेंट इतिहास देखें' : 'View purchased courses, passes & payment history'}
+                    {isHindi ? 'पेमेंट रसीदें और ऑर्डर इतिहास देखें' : 'View payment receipts & order history'}
                   </span>
                 </div>
               </div>
@@ -838,22 +842,24 @@ export default function StudentProfile() {
                 setTargets(normalizeTargetExams(profile?.target_exams));
                 setGoalsModalOpen(true);
               }}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
+              className="w-full flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
                   <Target size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'दैनिक लक्ष्य व लक्ष्य परीक्षा' : 'Daily Goal & Target Exam'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    रोजाना सवाल हल करने का लक्ष्य और अपनी परीक्षा चुनें
+                    {isHindi
+                      ? 'रोजाना प्रश्न लक्ष्य और अपनी लक्ष्य परीक्षा चुनें'
+                      : 'Set your daily question target & exam track'}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 <span className="px-2 py-0.5 rounded-full text-xs font-bold dark:bg-purple-950/60 bg-purple-50 dark:text-purple-300 text-purple-700 border dark:border-purple-800/50 border-purple-200">
                   {dailyTarget} {isHindi ? 'प्रश्न/दिन' : 'Qs/day'}
                 </span>
@@ -876,23 +882,23 @@ export default function StudentProfile() {
             {/* My Purchases & Active Pass */}
             <Link
               to="/purchases"
-              className="flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
+              className="flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
                   <Crown size={18} />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                    {isHindi ? 'मेरी खरीदारी और ज़ीव्रा पास' : 'My Purchases & Zyvra Pass'}
+                    {isHindi ? 'मेरे परीक्षा पैक और ज़ीव्रा पास' : 'My Exams & Zyvra Pass'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    {isHindi ? 'सक्रिय पैकेज, टेस्ट सीरीज और इनवॉइस देखें' : 'View active passes, test series, and invoices'}
+                    {isHindi ? 'सक्रिय परीक्षा पैक और पास स्थिति देखें' : 'Active exam packs & Zyvra Pass status'}
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[11px] font-bold text-amber-500">
+              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                   {isPro ? (isHindi ? 'सक्रिय पास' : 'Active Pass') : (isHindi ? 'प्लान देखें' : 'View Plans')}
                 </span>
                 <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors" />
@@ -903,18 +909,18 @@ export default function StudentProfile() {
             <button
               type="button"
               onClick={() => setInviteModalOpen(true)}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
+              className="w-full flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
                   <Users size={18} />
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
                       {isHindi ? 'दोस्तों को जोड़ें और कॉइन्स कमाएँ' : 'Invite Friends & Earn Coins'}
                     </span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0 whitespace-nowrap">
                       {isHindi ? 'मुफ़्त कॉइन्स' : 'Free Coins'}
                     </span>
                   </div>
@@ -929,7 +935,7 @@ export default function StudentProfile() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={16} className="text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-colors" />
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
             </button>
           </div>
         </section>

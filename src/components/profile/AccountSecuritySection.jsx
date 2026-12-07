@@ -287,11 +287,11 @@ export default function AccountSecuritySection({
               </div>
               <span
                 lang={isHindi ? 'hi' : 'en'}
-                className={`text-[11px] dark:text-slate-400 text-slate-500 block ${isHindi ? 'leading-[1.75]' : 'leading-snug'}`}
+                className={`text-[11px] dark:text-slate-400 text-slate-500 block truncate ${isHindi ? 'leading-[1.75]' : 'leading-snug'}`}
               >
                 {isHindi
-                  ? 'कोर्स, टेस्ट अनलॉक, पेमेंट या कॉइन सहायता के लिए तुरंत चैट करें'
-                  : 'Chat instantly for course, test unlock, payment, or coin help'}
+                  ? 'परीक्षा, टेस्ट अनलॉक, पेमेंट या कॉइन सहायता के लिए तुरंत चैट करें'
+                  : 'Chat instantly for exam, test unlock, payment, or coin help'}
               </span>
             </div>
           </div>

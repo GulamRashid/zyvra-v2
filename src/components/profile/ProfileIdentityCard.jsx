@@ -29,7 +29,7 @@ export default function ProfileIdentityCard({
   })();
 
   return (
-    <div className="relative z-10 pt-3 sm:pt-5 pb-2 w-full max-w-4xl min-w-0 mx-auto">
+    <div className="relative z-10 pt-0 sm:pt-2 pb-2 w-full max-w-4xl min-w-0 mx-auto">
       <div className="relative overflow-hidden rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 p-4 sm:p-5 shadow-lg transition-colors">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
