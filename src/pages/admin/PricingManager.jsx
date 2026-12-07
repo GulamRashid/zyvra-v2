@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgePercent,
   Check,
@@ -14,6 +14,7 @@ import {
   FolderOpen,
   FolderPlus,
   GraduationCap,
+  Image as ImageIcon,
   Layers,
   Lock,
   PackageCheck,
@@ -25,8 +26,10 @@ import {
   Tag,
   Trash2,
   Unlock,
+  Upload,
   Zap
 } from 'lucide-react';
+import { uploadAsset } from '../../lib/storage';
 import { useAuth } from '../../context/AuthContext';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -120,10 +123,15 @@ export default function PricingManager() {
     price: 499,
     validity_days: 365,
     is_active: true,
+    show_banner: true,
+    banner_image_url: '',
+    cta_text: '',
     include_all: true,
     included_exam_ids: [],
     included_tool_ids: ['mistake-notebook', 'flashcards', 'math-shortcuts', 'formula-sheet', 'polity-articles', 'risk-simulator']
   });
+  const [passBannerUploading, setPassBannerUploading] = useState(false);
+  const passBannerInputRef = useRef(null);
 
   // Fetch tests from Supabase
   const fetchTests = useCallback(async () => {
@@ -174,6 +182,9 @@ export default function PricingManager() {
               price: val.price !== undefined ? Number(val.price) : prev.price,
               validity_days: val.validity_days !== undefined ? Number(val.validity_days) : prev.validity_days,
               is_active: val.is_active !== undefined ? Boolean(val.is_active) : true,
+              show_banner: val.show_banner !== undefined ? Boolean(val.show_banner) : true,
+              banner_image_url: typeof val.banner_image_url === 'string' ? val.banner_image_url : '',
+              cta_text: typeof val.cta_text === 'string' ? val.cta_text : '',
               include_all: val.include_all !== undefined ? Boolean(val.include_all) : true,
               included_exam_ids: Array.isArray(val.included_exam_ids) ? val.included_exam_ids : [],
               included_tool_ids: Array.isArray(val.included_tool_ids) ? val.included_tool_ids : prev.included_tool_ids
@@ -574,6 +585,9 @@ export default function PricingManager() {
         price: Math.max(0, Number(fullPassConfig.price) || 0),
         validity_days: Math.min(3650, Math.max(1, Number(fullPassConfig.validity_days) || 365)),
         is_active: Boolean(fullPassConfig.is_active),
+        show_banner: fullPassConfig.show_banner !== false,
+        banner_image_url: (fullPassConfig.banner_image_url || '').trim(),
+        cta_text: (fullPassConfig.cta_text || '').trim(),
         include_all: Boolean(fullPassConfig.include_all),
         included_exam_ids: fullPassConfig.include_all ? allExamIds : (fullPassConfig.included_exam_ids || []),
         included_tool_ids: fullPassConfig.included_tool_ids || []
@@ -1682,15 +1696,125 @@ export default function PricingManager() {
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <label htmlFor="fullpass-cta" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">CTA Button Text (Fallback Card)</label>
+                    <input
+                      id="fullpass-cta"
+                      type="text"
+                      value={fullPassConfig.cta_text || ''}
+                      onChange={(e) => setFullPassConfig((prev) => ({ ...prev, cta_text: e.target.value }))}
+                      placeholder="e.g. Unlock Full Pass"
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Card 2: Included Courses & Exams */}
+              {/* Card 1.5: All-Access Pass Banner Image Customization */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1E293B]/70 border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/80 pb-3">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                    <ImageIcon size={15} className="text-amber-500" />
+                    <span>All-Access Pass Banner</span>
+                  </h3>
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={fullPassConfig.show_banner !== false}
+                      onChange={(e) => setFullPassConfig((prev) => ({ ...prev, show_banner: e.target.checked }))}
+                    />
+                    <span>Show Banner on Explore Exams</span>
+                  </label>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={passBannerInputRef}
+                      type="file"
+                      accept=".svg,.png,.webp,.jpg,.jpeg,image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setPassBannerUploading(true);
+                        setStatusMessage({ text: '', type: '' });
+                        try {
+                          const uploaded = await uploadAsset(file, {
+                            folder: 'banners',
+                            allowedExtensions: ['svg', 'png', 'webp', 'jpg', 'jpeg']
+                          });
+                          if (uploaded?.url) {
+                            setFullPassConfig((prev) => ({ ...prev, banner_image_url: uploaded.url }));
+                            setStatusMessage({ text: 'Banner uploaded! Click Save Settings to publish.', type: 'success' });
+                          }
+                        } catch (uploadErr) {
+                          setStatusMessage({ text: uploadErr.message || 'Banner upload failed.', type: 'error' });
+                        } finally {
+                          setPassBannerUploading(false);
+                          if (passBannerInputRef.current) passBannerInputRef.current.value = '';
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={passBannerUploading}
+                      onClick={() => passBannerInputRef.current?.click()}
+                      className="px-3.5 py-2 min-h-[40px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      {passBannerUploading ? <RefreshCw size={13} className="animate-spin" /> : <Upload size={13} />}
+                      <span>{passBannerUploading ? 'Uploading...' : fullPassConfig.banner_image_url ? 'Replace Banner Image' : 'Upload Banner Image'}</span>
+                    </button>
+
+                    {fullPassConfig.banner_image_url && (
+                      <button
+                        type="button"
+                        onClick={() => setFullPassConfig((prev) => ({ ...prev, banner_image_url: '' }))}
+                        className="px-3 py-2 min-h-[40px] rounded-xl border border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                      >
+                        <Trash2 size={13} />
+                        <span>Remove Custom Image</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="fullpass-banner-url" className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
+                      Or paste Banner Image URL (Recommended: wide 16:5 / 3:1 promo graphic)
+                    </label>
+                    <input
+                      id="fullpass-banner-url"
+                      type="url"
+                      value={fullPassConfig.banner_image_url || ''}
+                      onChange={(e) => setFullPassConfig((prev) => ({ ...prev, banner_image_url: e.target.value }))}
+                      placeholder="https://.../full-pass-banner.webp"
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+
+                  {fullPassConfig.banner_image_url ? (
+                    <div className="rounded-2xl overflow-hidden border border-amber-400/30 bg-slate-100 dark:bg-slate-900">
+                      <img
+                        src={fullPassConfig.banner_image_url}
+                        alt={fullPassConfig.title || 'All-Access Pass Banner Preview'}
+                        className="w-full h-auto max-h-44 object-cover block"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      No custom image set — students see the default structured All-Access Pass card.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Card 2: Included Exams */}
               <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1E293B]/70 border border-slate-200 dark:border-slate-700/60 shadow-sm space-y-3.5">
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/80 pb-3">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
                     <GraduationCap size={15} className="text-indigo-500 dark:text-indigo-400" />
-                    <span>Included Courses & Exams (शामिल परीक्षाएं)</span>
+                    <span>Included Exams (शामिल परीक्षाएं)</span>
                   </h3>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">
                     {fullPassConfig.include_all ? 'All Exams Included' : `${fullPassConfig.included_exam_ids?.length || 0} of ${exams.length} Selected`}

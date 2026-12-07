@@ -17,6 +17,9 @@ const DEFAULT_FULL_PASS = {
   price: 499,
   validity_days: 365,
   is_active: true,
+  show_banner: true,
+  banner_image_url: '',
+  cta_text: '',
   include_all: true,
   included_exam_ids: [],
   included_tool_ids: ['mistake-notebook', 'flashcards', 'math-shortcuts', 'formula-sheet', 'polity-articles', 'risk-simulator']
@@ -35,6 +38,7 @@ export default function ExploreExams() {
   const [activeHubTab, setActiveHubTab] = useState('explore'); // 'my' | 'explore'
   const [tabInitialized, setTabInitialized] = useState(false);
   const [checkout, setCheckout] = useState(null);
+  const [bannerImageFailed, setBannerImageFailed] = useState(false);
 
   // Load platform full pass configuration and verify user access
   useEffect(() => {
@@ -54,12 +58,16 @@ export default function ExploreExams() {
           try { val = JSON.parse(val); } catch { val = null; }
         }
         if (val && typeof val === 'object') {
+          setBannerImageFailed(false);
           setFullPassConfig((prev) => ({
             ...prev,
             ...val,
             price: val.price !== undefined ? Number(val.price) : prev.price,
             validity_days: val.validity_days !== undefined ? Number(val.validity_days) : prev.validity_days,
             is_active: val.is_active !== false,
+            show_banner: val.show_banner !== false,
+            banner_image_url: typeof val.banner_image_url === 'string' ? val.banner_image_url.trim() : '',
+            cta_text: typeof val.cta_text === 'string' ? val.cta_text.trim() : '',
             include_all: val.include_all !== false
           }));
         } else if (!data) {
@@ -352,67 +360,89 @@ export default function ExploreExams() {
         )}
 
         {/* All-Access Platform Full Pass Banner (Shown in Explore view for non-Full-Pass users) */}
-        {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && !search.trim() && !effectiveHasFullPass && (
-          <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-indigo-500/10 border border-amber-400/30 dark:border-amber-400/20 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
-                  <Crown size={12} className="shrink-0" />
-                  <span>{language === 'hi' ? 'ऑल-एक्सेस प्लेटफॉर्म पास' : 'All-Access Platform Pass'}</span>
-                </span>
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
-                  {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिन अनलिमिटेड' : 'Days Unlimited'}
-                </span>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 tracking-tight">
-                {fullPassConfig.title && /\p{L}{3,}/u.test(fullPassConfig.title) ? fullPassConfig.title : 'ZYVRA All-Access Full Pass'}
-              </h2>
-              <p className="text-xs dark:text-slate-200 text-slate-800 font-medium">
-                {fullPassConfig.subtitle && /\p{L}{5,}/u.test(fullPassConfig.subtitle)
-                  ? fullPassConfig.subtitle
-                  : (language === 'hi' ? 'सभी परीक्षाओं, टेस्ट्स और टूल्स का अनलिमिटेड 1 साल का एक्सेस' : 'Unlimited 1-year access to all exams, tests and study tools')}
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'सभी वर्तमान और भविष्य की परीक्षाएं' : 'All Current & Future Exams'}</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'पूर्ण टेस्ट सीरीज और मॉक टेस्ट' : 'Full Test Series & Mock Tests'}</span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'प्रो स्टडी टूल्स' : 'Pro Study Tools'}</span>
-              </div>
-            </div>
-
-            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 border-t sm:border-t-0 dark:border-slate-800 border-slate-200 pt-2.5 sm:pt-0">
-              {hasFullPass ? (
-                <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span>{language === 'hi' ? 'फुल पास एक्टिव है' : 'Full Pass Active'}</span>
+        {effectiveTab === 'explore' && fullPassConfig && fullPassConfig.is_active !== false && fullPassConfig.show_banner !== false && !search.trim() && !effectiveHasFullPass && (
+          fullPassConfig.banner_image_url && !bannerImageFailed ? (
+            <button
+              type="button"
+              onClick={() => setCheckout({
+                itemType: 'full_pass',
+                itemId: 'global',
+                itemTitle: fullPassConfig.title || 'ZYVRA All-Access Full Pass',
+                basePrice: fullPassConfig.price ?? DEFAULT_FULL_PASS.price,
+                validityDays: fullPassConfig.validity_days || 365
+              })}
+              aria-label={`${fullPassConfig.title || 'ZYVRA All-Access Full Pass'} — ₹${fullPassConfig.price ?? DEFAULT_FULL_PASS.price}`}
+              className="w-full min-h-[44px] rounded-2xl overflow-hidden border border-amber-400/35 dark:border-amber-500/25 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all block text-left bg-slate-100 dark:bg-slate-900"
+            >
+              <img
+                src={fullPassConfig.banner_image_url}
+                alt={fullPassConfig.title || 'ZYVRA All-Access Full Pass'}
+                onError={() => setBannerImageFailed(true)}
+                className="w-full h-auto max-h-[210px] sm:max-h-[260px] object-cover block"
+              />
+            </button>
+          ) : (
+            <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-indigo-500/10 border border-amber-400/30 dark:border-amber-400/20 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
+                    <Crown size={12} className="shrink-0" />
+                    <span>{language === 'hi' ? 'ऑल-एक्सेस प्लेटफॉर्म पास' : 'All-Access Platform Pass'}</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                    {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिन अनलिमिटेड' : 'Days Unlimited'}
+                  </span>
                 </div>
-              ) : (
-                <>
-                  <div className="text-left sm:text-right">
-                    <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 leading-none">
-                      ₹{fullPassConfig.price ?? DEFAULT_FULL_PASS.price}
-                    </div>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                      {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिनों के लिए' : 'days validity'}
-                    </span>
+                <h2 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 tracking-tight">
+                  {fullPassConfig.title && /\p{L}{3,}/u.test(fullPassConfig.title) ? fullPassConfig.title : 'ZYVRA All-Access Full Pass'}
+                </h2>
+                <p className="text-xs dark:text-slate-200 text-slate-800 font-medium">
+                  {fullPassConfig.subtitle && /\p{L}{5,}/u.test(fullPassConfig.subtitle)
+                    ? fullPassConfig.subtitle
+                    : (language === 'hi' ? 'सभी परीक्षाओं, टेस्ट्स और टूल्स का अनलिमिटेड 1 साल का एक्सेस' : 'Unlimited 1-year access to all exams, tests and study tools')}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'सभी वर्तमान और भविष्य की परीक्षाएं' : 'All Current & Future Exams'}</span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'पूर्ण टेस्ट सीरीज और मॉक टेस्ट' : 'Full Test Series & Mock Tests'}</span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 dark:bg-amber-400/10 border border-amber-500/25">✓ {language === 'hi' ? 'प्रो स्टडी टूल्स' : 'Pro Study Tools'}</span>
+                </div>
+              </div>
+
+              <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 border-t sm:border-t-0 dark:border-slate-800 border-slate-200 pt-2.5 sm:pt-0">
+                {hasFullPass ? (
+                  <div className="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span>{language === 'hi' ? 'फुल पास एक्टिव है' : 'Full Pass Active'}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setCheckout({
-                      itemType: 'full_pass',
-                      itemId: 'global',
-                      itemTitle: fullPassConfig.title || 'ZYVRA All-Access Full Pass',
-                      basePrice: fullPassConfig.price ?? DEFAULT_FULL_PASS.price,
-                      validityDays: fullPassConfig.validity_days || 365
-                    })}
-                    className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center gap-1.5"
-                  >
-                    <span>{language === 'hi' ? 'पूरा पास अनलॉक करें' : 'Unlock Full Pass'}</span>
-                    <ArrowRight size={14} />
-                  </button>
-                </>
-              )}
+                ) : (
+                  <>
+                    <div className="text-left sm:text-right">
+                      <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 leading-none">
+                        ₹{fullPassConfig.price ?? DEFAULT_FULL_PASS.price}
+                      </div>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                        {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिनों के लिए' : 'days validity'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCheckout({
+                        itemType: 'full_pass',
+                        itemId: 'global',
+                        itemTitle: fullPassConfig.title || 'ZYVRA All-Access Full Pass',
+                        basePrice: fullPassConfig.price ?? DEFAULT_FULL_PASS.price,
+                        validityDays: fullPassConfig.validity_days || 365
+                      })}
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center gap-1.5"
+                    >
+                      <span>{fullPassConfig.cta_text || (language === 'hi' ? 'पूरा पास अनलॉक करें' : 'Unlock Full Pass')}</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          )
         )}
 
         {/* Exams List (Compact High-Clarity Rows) */}
