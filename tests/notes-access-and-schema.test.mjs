@@ -104,3 +104,30 @@ test('normalizeStructuredNote validates sample blocks and identifies structured 
   assert.equal(isStructuredNoteResource({ resource_type: 'pdf' }, 'https://cdn.jsdelivr.net/gh/u/r@main/notes/e/c.json'), true);
   assert.equal(isStructuredNoteResource({ resource_type: 'pdf' }, 'https://example.com/file.pdf'), false);
 });
+
+test('normalizeStructuredNote supports Hindi-only blocks and preserves bilingual table/chart/mindmap/svg fields', () => {
+  const hindiOnly = {
+    language: 'hi',
+    title_hi: 'मौर्य साम्राज्य',
+    subtitle_hi: 'मुख्य पुनरीक्षण नोट्स',
+    blocks: [
+      { type: 'heading', level: 1, text_hi: '1. परिचय' },
+      { type: 'paragraph', text_hi: 'चंद्रगुप्त मौर्य ने मौर्य साम्राज्य की स्थापना की।' },
+      { type: 'bullets', title_hi: 'प्रमुख बिंदु', items_hi: ['कौटिल्य का अर्थशास्त्र', 'अशोक के शिलालेख'] },
+      { type: 'table', title_hi: 'तुलना तालिका', headers_hi: ['शासक', 'विशेषता'], rows_hi: [['अशोक', 'धम्म नीति']] },
+      { type: 'chart', chartType: 'bar', title_hi: 'प्रश्न भार', unit_hi: 'प्रश्न', labels_hi: ['2023', '2024'], series: [{ label_hi: 'पूछे गए प्रश्न', data: [4, 6] }] },
+      { type: 'mindmap', title_hi: 'मानचित्र', root: { label_hi: 'मौर्य प्रशासन', note_hi: 'केंद्रीकृत शासन', children: [{ label_hi: 'प्रांत' }] } }
+    ]
+  };
+
+  const { note, errors } = normalizeStructuredNote(hindiOnly);
+  assert.equal(errors.length, 0);
+  assert.equal(note.language, 'hi');
+  assert.equal(note.title, 'मौर्य साम्राज्य');
+  assert.equal(note.subtitle_hi, 'मुख्य पुनरीक्षण नोट्स');
+  assert.equal(note.blocks[0].text, '1. परिचय');
+  assert.equal(note.blocks[2].items[0], 'कौटिल्य का अर्थशास्त्र');
+  assert.deepEqual(note.blocks[3].headers_hi, ['शासक', 'विशेषता']);
+  assert.deepEqual(note.blocks[4].labels_hi, ['2023', '2024']);
+  assert.equal(note.blocks[5].root.note_hi, 'केंद्रीकृत शासन');
+});

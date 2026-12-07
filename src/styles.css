@@ -4796,18 +4796,22 @@ body.light .practice-explanation-card {
     print-color-adjust: exact !important;
   }
 
-  header, nav, aside, button, footer, .no-print {
+  header, nav, aside, button, footer, .no-print, .modal-backdrop:not(.zyvra-note-portal-backdrop) {
     display: none !important;
   }
 
+  body.zyvra-printing-note > :not(.zyvra-note-portal-backdrop),
+  body.zyvra-book-reader-open > :not(.zyvra-note-portal-backdrop),
   body.zyvra-printing-note #root {
     display: none !important;
   }
 
-  body, #root, main {
+  body, html {
     background: #ffffff !important;
     color: #0f172a !important;
     box-shadow: none !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   .zyvra-note-portal-backdrop,
@@ -4822,6 +4826,8 @@ body.light .practice-explanation-card {
     display: block !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    box-shadow: none !important;
+    border: none !important;
     padding: 0 !important;
     margin: 0 !important;
   }
@@ -4895,9 +4901,15 @@ body.light .practice-explanation-card {
     z-index: 1 !important;
   }
 
-  .zyvra-print-avoid-break {
+  .zyvra-print-avoid-break,
+  .zyvra-print-article tr,
+  .zyvra-print-article figure {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .zyvra-print-article thead {
+    display: table-header-group !important;
   }
 }
 

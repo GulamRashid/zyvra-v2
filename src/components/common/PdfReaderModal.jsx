@@ -206,6 +206,11 @@ export default function PdfReaderModal({ resource, url, onClose }) {
     if (isStructuredNote) {
       setLoading(false);
     }
+    if (!isStructuredNote || typeof document === 'undefined') return undefined;
+    document.body.classList.add('zyvra-book-reader-open');
+    return () => {
+      document.body.classList.remove('zyvra-book-reader-open');
+    };
   }, [isStructuredNote]);
 
   const modalMarkup = (

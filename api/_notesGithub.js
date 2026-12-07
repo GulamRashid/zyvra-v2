@@ -119,15 +119,20 @@ function normalizeStructuredNotePayload(rawNote, fallbackTitle = 'Chapter Notes'
     throw new Error('Note JSON contains no valid blocks.');
   }
 
-  const title = String(source.title || fallbackTitle || 'Chapter Notes').trim() || 'Chapter Notes';
+  const title_hi = typeof source.title_hi === 'string' ? source.title_hi.trim() : '';
+  const title = String(source.title || title_hi || fallbackTitle || 'Chapter Notes').trim() || 'Chapter Notes';
   return {
     schema_version: Number(source.schema_version || 1),
     title,
-    title_hi: typeof source.title_hi === 'string' ? source.title_hi.trim() : '',
+    title_hi,
     subtitle: typeof source.subtitle === 'string' ? source.subtitle.trim() : '',
+    subtitle_hi: typeof source.subtitle_hi === 'string' ? source.subtitle_hi.trim() : '',
     subject: typeof source.subject === 'string' ? source.subject.trim() : '',
+    subject_hi: typeof source.subject_hi === 'string' ? source.subject_hi.trim() : '',
     exam: typeof source.exam === 'string' ? source.exam.trim() : '',
+    exam_hi: typeof source.exam_hi === 'string' ? source.exam_hi.trim() : '',
     chapter: typeof source.chapter === 'string' ? source.chapter.trim() : '',
+    chapter_hi: typeof source.chapter_hi === 'string' ? source.chapter_hi.trim() : '',
     language: source.language === 'hi' || source.language === 'bilingual' ? source.language : 'en',
     updated_at: new Date().toISOString(),
     blocks: normalizedBlocks

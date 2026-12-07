@@ -55,16 +55,23 @@ export function sanitizeSvgMarkup(rawSvg) {
 function normalizeChartBlock(block) {
   const rawType = String(block.chartType || block.chart_type || block.variant || 'bar').trim().toLowerCase();
   const chartType = ['bar', 'line', 'pie'].includes(rawType) ? rawType : 'bar';
-  const title = String(block.title || '').trim();
-  const unit = String(block.unit || '').trim();
+  const title_hi = typeof block.title_hi === 'string' ? block.title_hi.trim() : '';
+  const title = String(block.title || title_hi || '').trim();
+  const unit_hi = typeof block.unit_hi === 'string' ? block.unit_hi.trim() : '';
+  const unit = String(block.unit || unit_hi || '').trim();
 
-  // Support either { data: [{ label, value, color }] } OR { labels: [...], series: [{ label, data: [...] }] }
+  // Support either { data: [{ label, label_hi, value, color }] } OR { labels: [...], labels_hi: [...], series: [{ label, label_hi, data: [...] }] }
   let labels = Array.isArray(block.labels) ? block.labels.map((l) => String(l ?? '')) : [];
+  let labels_hi = Array.isArray(block.labels_hi) ? block.labels_hi.map((l) => String(l ?? '')) : [];
+  if (labels.length === 0 && labels_hi.length > 0) {
+    labels = [...labels_hi];
+  }
   let series = [];
 
   if (Array.isArray(block.series) && block.series.length > 0) {
     series = block.series.map((s, idx) => ({
-      label: String(s?.label || `Series ${idx + 1}`),
+      label: String(s?.label || s?.label_hi || `Series ${idx + 1}`),
+      label_hi: typeof s?.label_hi === 'string' ? s.label_hi.trim() : '',
       color: typeof s?.color === 'string' ? s.color : null,
       data: (Array.isArray(s?.data) ? s.data : []).map((v) => {
         const n = Number(v);
@@ -72,10 +79,15 @@ function normalizeChartBlock(block) {
       })
     }));
   } else if (Array.isArray(block.data) && block.data.length > 0) {
-    labels = block.data.map((d, idx) => String(d?.label ?? d?.name ?? `Item ${idx + 1}`));
+    labels = block.data.map((d, idx) => String(d?.label ?? d?.label_hi ?? d?.name ?? `Item ${idx + 1}`));
+    const dataHiLabels = block.data.map((d) => (typeof d?.label_hi === 'string' ? d.label_hi.trim() : ''));
+    if (dataHiLabels.some(Boolean)) {
+      labels_hi = dataHiLabels;
+    }
     series = [
       {
         label: title || 'Value',
+        label_hi: title_hi || '',
         color: null,
         data: block.data.map((d) => {
           const n = Number(d?.value ?? d?.y ?? d?.count ?? 0);
@@ -90,21 +102,26 @@ function normalizeChartBlock(block) {
     type: 'chart',
     chartType,
     title,
+    title_hi,
     unit,
+    unit_hi,
     labels,
+    labels_hi,
     series,
-    caption: typeof block.caption === 'string' ? block.caption.trim() : ''
+    caption: typeof block.caption === 'string' ? block.caption.trim() : '',
+    caption_hi: typeof block.caption_hi === 'string' ? block.caption_hi.trim() : ''
   };
 }
 
 function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
   if (!node || depth > maxDepth) return null;
   if (typeof node === 'string') {
-    return { label: node.trim(), label_hi: '', note: '', children: [] };
+    return { label: node.trim(), label_hi: '', note: '', note_hi: '', children: [] };
   }
   if (typeof node !== 'object') return null;
 
-  const label = String(node.label || node.title || node.text || '').trim();
+  const label_hi = typeof node.label_hi === 'string' ? node.label_hi.trim() : '';
+  const label = String(node.label || node.title || node.text || label_hi || '').trim();
   if (!label) return null;
 
   const children = Array.isArray(node.children)
@@ -113,35 +130,49 @@ function normalizeMindmapNode(node, depth = 0, maxDepth = 10) {
 
   return {
     label,
-    label_hi: typeof node.label_hi === 'string' ? node.label_hi.trim() : '',
+    label_hi,
     note: typeof node.note === 'string' ? node.note.trim() : '',
+    note_hi: typeof node.note_hi === 'string' ? node.note_hi.trim() : '',
     children
   };
 }
 
 function normalizeTableBlock(block) {
-  const headers = Array.isArray(block.headers)
+  const rawHeaders = Array.isArray(block.headers)
     ? block.headers.map((h) => String(h ?? '').trim())
     : Array.isArray(block.columns)
       ? block.columns.map((h) => String(h ?? '').trim())
       : [];
-
-  const rows = Array.isArray(block.rows)
-    ? block.rows
-        .filter((r) => Array.isArray(r) || (r && typeof r === 'object'))
-        .map((r) =>
-          Array.isArray(r)
-            ? r.map((cell) => String(cell ?? ''))
-            : headers.map((h) => String(r[h] ?? ''))
-        )
+  const headers_hi = Array.isArray(block.headers_hi)
+    ? block.headers_hi.map((h) => String(h ?? '').trim())
     : [];
+  const headers = rawHeaders.length > 0 ? rawHeaders : [...headers_hi];
+
+  const normalizeRowList = (list) =>
+    Array.isArray(list)
+      ? list
+          .filter((r) => Array.isArray(r) || (r && typeof r === 'object'))
+          .map((r) =>
+            Array.isArray(r)
+              ? r.map((cell) => String(cell ?? ''))
+              : headers.map((h) => String(r[h] ?? ''))
+          )
+      : [];
+
+  const rawRows = normalizeRowList(block.rows);
+  const rows_hi = normalizeRowList(block.rows_hi);
+  const rows = rawRows.length > 0 ? rawRows : rows_hi;
 
   return {
     type: 'table',
     title: typeof block.title === 'string' ? block.title.trim() : '',
+    title_hi: typeof block.title_hi === 'string' ? block.title_hi.trim() : '',
     caption: typeof block.caption === 'string' ? block.caption.trim() : '',
+    caption_hi: typeof block.caption_hi === 'string' ? block.caption_hi.trim() : '',
     headers,
-    rows
+    headers_hi,
+    rows,
+    rows_hi
   };
 }
 
@@ -181,7 +212,8 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
     const type = String(rawBlock.type || 'paragraph').trim().toLowerCase();
     if (type === 'heading') {
       const level = [1, 2, 3].includes(Number(rawBlock.level)) ? Number(rawBlock.level) : 2;
-      const text = String(rawBlock.text || rawBlock.title || '').trim();
+      const text_hi = String(rawBlock.text_hi || rawBlock.title_hi || '').trim();
+      const text = String(rawBlock.text || rawBlock.title || text_hi || '').trim();
       if (!text) {
         errors.push(`Block #${idx + 1} (heading) requires "text".`);
         return;
@@ -190,10 +222,11 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
         type: 'heading',
         level,
         text,
-        text_hi: typeof rawBlock.text_hi === 'string' ? rawBlock.text_hi.trim() : ''
+        text_hi
       });
     } else if (type === 'paragraph') {
-      const text = String(rawBlock.text || rawBlock.content || '').trim();
+      const text_hi = String(rawBlock.text_hi || rawBlock.content_hi || '').trim();
+      const text = String(rawBlock.text || rawBlock.content || text_hi || '').trim();
       if (!text) {
         errors.push(`Block #${idx + 1} (paragraph) requires "text".`);
         return;
@@ -201,15 +234,19 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
       blocks.push({
         type: 'paragraph',
         text,
-        text_hi: typeof rawBlock.text_hi === 'string' ? rawBlock.text_hi.trim() : '',
+        text_hi,
         tone: ['note', 'callout', 'tip', 'warning'].includes(String(rawBlock.tone || '').toLowerCase())
           ? String(rawBlock.tone).toLowerCase()
           : 'default'
       });
     } else if (type === 'bullets' || type === 'list') {
-      const items = (Array.isArray(rawBlock.items) ? rawBlock.items : [])
+      const items_hi = Array.isArray(rawBlock.items_hi)
+        ? rawBlock.items_hi.map((item) => String(item ?? '').trim()).filter(Boolean)
+        : [];
+      const rawItems = (Array.isArray(rawBlock.items) ? rawBlock.items : [])
         .map((item) => String(item ?? '').trim())
         .filter(Boolean);
+      const items = rawItems.length > 0 ? rawItems : items_hi;
       if (items.length === 0) {
         errors.push(`Block #${idx + 1} (bullets) requires a non-empty "items" array.`);
         return;
@@ -220,9 +257,7 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
         title_hi: typeof rawBlock.title_hi === 'string' ? rawBlock.title_hi.trim() : '',
         ordered: Boolean(rawBlock.ordered),
         items,
-        items_hi: Array.isArray(rawBlock.items_hi)
-          ? rawBlock.items_hi.map((item) => String(item ?? '').trim())
-          : []
+        items_hi
       });
     } else if (type === 'table') {
       const table = normalizeTableBlock(rawBlock);
@@ -247,6 +282,7 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
       blocks.push({
         type: 'mindmap',
         title: typeof rawBlock.title === 'string' ? rawBlock.title.trim() : '',
+        title_hi: typeof rawBlock.title_hi === 'string' ? rawBlock.title_hi.trim() : '',
         root
       });
     } else if (type === 'svg') {
@@ -258,7 +294,9 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
       blocks.push({
         type: 'svg',
         title: typeof rawBlock.title === 'string' ? rawBlock.title.trim() : '',
+        title_hi: typeof rawBlock.title_hi === 'string' ? rawBlock.title_hi.trim() : '',
         caption: typeof rawBlock.caption === 'string' ? rawBlock.caption.trim() : '',
+        caption_hi: typeof rawBlock.caption_hi === 'string' ? rawBlock.caption_hi.trim() : '',
         svg: sanitizedSvg
       });
     } else {
@@ -273,13 +311,19 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
   return {
     note: {
       schema_version: Number(source.schema_version || 1),
-      title: String(source.title || fallbackTitle || 'Chapter Notes').trim() || 'Chapter Notes',
+      title: String(source.title || source.title_hi || fallbackTitle || 'Chapter Notes').trim() || 'Chapter Notes',
       title_hi: typeof source.title_hi === 'string' ? source.title_hi.trim() : '',
       subtitle: typeof source.subtitle === 'string' ? source.subtitle.trim() : '',
+      subtitle_hi: typeof source.subtitle_hi === 'string' ? source.subtitle_hi.trim() : '',
       subject: typeof source.subject === 'string' ? source.subject.trim() : '',
+      subject_hi: typeof source.subject_hi === 'string' ? source.subject_hi.trim() : '',
       exam: typeof source.exam === 'string' ? source.exam.trim() : '',
+      exam_hi: typeof source.exam_hi === 'string' ? source.exam_hi.trim() : '',
       chapter: typeof source.chapter === 'string' ? source.chapter.trim() : '',
-      language: ['hi', 'bilingual'].includes(source.language) ? source.language : 'en',
+      chapter_hi: typeof source.chapter_hi === 'string' ? source.chapter_hi.trim() : '',
+      language: ['hi', 'bilingual'].includes(String(source.language || '').toLowerCase())
+        ? String(source.language).toLowerCase()
+        : 'en',
       updated_at: source.updated_at || new Date().toISOString(),
       blocks
     },

@@ -4,12 +4,53 @@ import {
   LoaderCircle, Printer, RefreshCw
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { normalizeStructuredNote, sanitizeSvgMarkup } from '../../lib/noteSchema';
 
 const CHART_PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'];
 
-function NoteChartRenderer({ block, isDark }) {
-  const { chartType = 'bar', title, unit, labels = [], series = [], caption } = block;
+function mindmapHasHindi(node) {
+  if (!node || typeof node !== 'object') return false;
+  if (node.label_hi || node.note_hi) return true;
+  return Array.isArray(node.children) && node.children.some(mindmapHasHindi);
+}
+
+function noteHasHindiFields(note) {
+  if (!note || typeof note !== 'object') return false;
+  if (note.title_hi || note.subtitle_hi || note.exam_hi || note.subject_hi || note.chapter_hi) return true;
+  return (note.blocks || []).some((b) =>
+    Boolean(
+      b.text_hi ||
+      b.title_hi ||
+      b.caption_hi ||
+      b.unit_hi ||
+      (Array.isArray(b.items_hi) && b.items_hi.some(Boolean)) ||
+      (Array.isArray(b.headers_hi) && b.headers_hi.some(Boolean)) ||
+      (Array.isArray(b.rows_hi) && b.rows_hi.length > 0) ||
+      (Array.isArray(b.labels_hi) && b.labels_hi.some(Boolean)) ||
+      (Array.isArray(b.series) && b.series.some((s) => s?.label_hi)) ||
+      (b.root && mindmapHasHindi(b.root))
+    )
+  );
+}
+
+function NoteChartRenderer({ block, isDark, showHindi }) {
+  const {
+    chartType = 'bar',
+    title: rawTitle,
+    title_hi,
+    unit: rawUnit,
+    unit_hi,
+    labels: rawLabels = [],
+    labels_hi = [],
+    series = [],
+    caption: rawCaption,
+    caption_hi
+  } = block;
+  const title = showHindi && title_hi ? title_hi : rawTitle;
+  const unit = showHindi && unit_hi ? unit_hi : rawUnit;
+  const caption = showHindi && caption_hi ? caption_hi : rawCaption;
+  const labels = rawLabels.map((lbl, idx) => (showHindi && labels_hi[idx] ? labels_hi[idx] : lbl));
   const textColor = isDark ? '#e2e8f0' : '#1e293b';
   const mutedColor = isDark ? '#94a3b8' : '#64748b';
   const gridColor = isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.1)';
@@ -133,7 +174,7 @@ function NoteChartRenderer({ block, isDark }) {
     <figure className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {title && <figcaption className="text-sm font-black">{title}</figcaption>}
-        {unit && <span className="text-[11px] font-bold opacity-70">Unit: {unit}</span>}
+        {unit && <span className="text-[11px] font-bold opacity-70">{showHindi ? `इकाई: ${unit}` : `Unit: ${unit}`}</span>}
       </div>
 
       <div className="w-full overflow-x-auto">
@@ -228,7 +269,7 @@ function NoteChartRenderer({ block, isDark }) {
           {series.map((s, idx) => (
             <span key={idx} className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: s.color || CHART_PALETTE[idx % CHART_PALETTE.length] }} />
-              <span>{s.label}</span>
+              <span>{showHindi && s.label_hi ? s.label_hi : s.label}</span>
             </span>
           ))}
         </div>
@@ -242,6 +283,7 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
   const [expanded, setExpanded] = useState(true);
   const hasChildren = Array.isArray(node.children) && node.children.length > 0;
   const label = showHindi && node.label_hi ? node.label_hi : node.label;
+  const nodeNote = showHindi && node.note_hi ? node.note_hi : node.note;
 
   return (
     <div className={depth > 0 ? 'pl-3 sm:pl-4 border-l-2 border-indigo-400/35 ml-2 space-y-2' : 'space-y-2'}>
@@ -269,9 +311,9 @@ function MindmapBranch({ node, depth = 0, showHindi }) {
           }`}
         >
           <div>{label}</div>
-          {node.note && (
+          {nodeNote && (
             <div className={`text-[11px] mt-0.5 ${depth === 0 ? 'text-indigo-100' : 'opacity-75 font-normal'}`}>
-              {node.note}
+              {nodeNote}
             </div>
           )}
         </div>
@@ -295,10 +337,20 @@ export default function BookNoteReader({
   zoom = 100,
   onPrintRequest
 }) {
+  const { language: appLanguage } = useThemeLanguage();
   const [note, setNote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showHindi, setShowHindi] = useState(false);
+  const [showHindi, setShowHindi] = useState(appLanguage === 'hi');
+
+  const resolveInitialShowHindi = useCallback(
+    (normalized) => {
+      if (normalized.language === 'hi') return true;
+      if (appLanguage === 'hi' && noteHasHindiFields(normalized)) return true;
+      return false;
+    },
+    [appLanguage]
+  );
 
   const fetchNote = useCallback(async () => {
     setLoading(true);
@@ -307,7 +359,7 @@ export default function BookNoteReader({
       if (resource?.inlineNote) {
         const { note: normalized } = normalizeStructuredNote(resource.inlineNote, resource.title);
         setNote(normalized);
-        setShowHindi(normalized.language === 'hi');
+        setShowHindi(resolveInitialShowHindi(normalized));
         return;
       }
 
@@ -319,7 +371,7 @@ export default function BookNoteReader({
             const text = await resp.text();
             const { note: normalized } = normalizeStructuredNote(text, resource?.title);
             setNote(normalized);
-            setShowHindi(normalized.language === 'hi');
+            setShowHindi(resolveInitialShowHindi(normalized));
             return;
           }
         } catch {
@@ -352,7 +404,7 @@ export default function BookNoteReader({
         }
         const { note: normalized } = normalizeStructuredNote(apiData.note, resource?.title);
         setNote(normalized);
-        setShowHindi(normalized.language === 'hi');
+        setShowHindi(resolveInitialShowHindi(normalized));
         return;
       }
 
@@ -362,7 +414,7 @@ export default function BookNoteReader({
     } finally {
       setLoading(false);
     }
-  }, [resource, url]);
+  }, [resource, url, resolveInitialShowHindi]);
 
   useEffect(() => {
     void fetchNote();
@@ -381,13 +433,14 @@ export default function BookNoteReader({
     window.setTimeout(cleanup, 1800);
   }, [onPrintRequest]);
 
-  const hasHindiContent = useMemo(() => {
-    if (!note) return false;
-    if (note.title_hi) return true;
-    return (note.blocks || []).some(
-      (b) => b.text_hi || b.title_hi || (Array.isArray(b.items_hi) && b.items_hi.length > 0)
-    );
-  }, [note]);
+  const hasHindiContent = useMemo(() => noteHasHindiFields(note), [note]);
+
+  useEffect(() => {
+    if (!note) return;
+    if (appLanguage === 'hi' && hasHindiContent) {
+      setShowHindi(true);
+    }
+  }, [appLanguage, note, hasHindiContent]);
 
   const themeClasses =
     readingTheme === 'dark'
@@ -443,13 +496,16 @@ export default function BookNoteReader({
           <div>
             <div className="text-sm font-black tracking-wide text-slate-950">ZYVRA</div>
             <div className="text-[11px] font-semibold text-slate-600">
-              {[note.exam, note.chapter].filter(Boolean).join(' · ') || 'Official Exam Study Notes'}
+              {[
+                showHindi && note.exam_hi ? note.exam_hi : note.exam,
+                showHindi && note.chapter_hi ? note.chapter_hi : note.chapter
+              ].filter(Boolean).join(' · ') || (showHindi ? 'आधिकारिक परीक्षा अध्ययन नोट्स' : 'Official Exam Study Notes')}
             </div>
           </div>
         </div>
         <div className="text-right">
           <div className="text-xs font-extrabold text-indigo-700">www.zyvra.me</div>
-          <div className="text-[10px] text-slate-500">Printed Study Edition</div>
+          <div className="text-[10px] text-slate-500">{showHindi ? 'प्रिंट अध्ययन संस्करण' : 'Printed Study Edition'}</div>
         </div>
       </div>
 
@@ -462,7 +518,12 @@ export default function BookNoteReader({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
               <BookOpen size={13} />
-              <span>{[note.exam, note.subject].filter(Boolean).join(' • ') || 'Zyvra Study Book'}</span>
+              <span>
+                {[
+                  showHindi && note.exam_hi ? note.exam_hi : note.exam,
+                  showHindi && note.subject_hi ? note.subject_hi : note.subject
+                ].filter(Boolean).join(' • ') || (showHindi ? 'Zyvra अध्ययन पुस्तक' : 'Zyvra Study Book')}
+              </span>
             </div>
 
             <div className="no-print flex items-center gap-2">
@@ -483,7 +544,7 @@ export default function BookNoteReader({
                 className="px-3.5 py-1.5 min-h-[38px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-xs transition-colors"
               >
                 <Printer size={13} />
-                <span>Print / Save PDF</span>
+                <span>{showHindi ? 'प्रिंट / PDF सहेजें' : 'Print / Save PDF'}</span>
               </button>
             </div>
           </div>
@@ -491,8 +552,10 @@ export default function BookNoteReader({
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-snug">
             {showHindi && note.title_hi ? note.title_hi : note.title}
           </h1>
-          {note.subtitle && (
-            <p className="text-sm sm:text-base opacity-80 leading-relaxed">{note.subtitle}</p>
+          {(note.subtitle || note.subtitle_hi) && (
+            <p className="text-sm sm:text-base opacity-80 leading-relaxed">
+              {showHindi && note.subtitle_hi ? note.subtitle_hi : note.subtitle}
+            </p>
           )}
         </div>
 
@@ -553,10 +616,6 @@ export default function BookNoteReader({
 
             if (block.type === 'bullets') {
               const listTitle = showHindi && block.title_hi ? block.title_hi : block.title;
-              const listItems =
-                showHindi && Array.isArray(block.items_hi) && block.items_hi.length > 0
-                  ? block.items_hi
-                  : block.items;
               const ListTag = block.ordered ? 'ol' : 'ul';
 
               return (
@@ -570,9 +629,9 @@ export default function BookNoteReader({
                       block.ordered ? 'list-decimal pl-5' : 'list-disc pl-5 marker:text-indigo-500'
                     }`}
                   >
-                    {listItems.map((item, idx) => (
+                    {block.items.map((item, idx) => (
                       <li key={idx} className="leading-relaxed">
-                        {item}
+                        {showHindi && block.items_hi?.[idx] ? block.items_hi[idx] : item}
                       </li>
                     ))}
                   </ListTag>
@@ -581,22 +640,36 @@ export default function BookNoteReader({
             }
 
             if (block.type === 'table') {
+              const tableTitle = showHindi && block.title_hi ? block.title_hi : block.title;
+              const tableCaption = showHindi && block.caption_hi ? block.caption_hi : block.caption;
+              const headers =
+                showHindi && Array.isArray(block.headers_hi) && block.headers_hi.length > 0
+                  ? block.headers.map((h, i) => block.headers_hi[i] || h)
+                  : block.headers;
+              const rows =
+                showHindi && Array.isArray(block.rows_hi) && block.rows_hi.length > 0
+                  ? block.rows.map((r, rIdx) => {
+                      const hiRow = block.rows_hi[rIdx];
+                      return Array.isArray(hiRow) ? r.map((cell, cIdx) => hiRow[cIdx] || cell) : r;
+                    })
+                  : block.rows;
+
               return (
                 <div
                   key={index}
                   className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 overflow-hidden bg-white dark:bg-slate-900/60"
                 >
-                  {block.title && (
+                  {tableTitle && (
                     <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 font-black text-sm">
-                      {block.title}
+                      {tableTitle}
                     </div>
                   )}
                   <div className="w-full overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                      {block.headers?.length > 0 && (
+                      {headers?.length > 0 && (
                         <thead>
                           <tr className="bg-indigo-600/10 dark:bg-indigo-500/15 border-b border-slate-200 dark:border-slate-700">
-                            {block.headers.map((head, hIdx) => (
+                            {headers.map((head, hIdx) => (
                               <th key={hIdx} className="px-3.5 py-2.5 font-black whitespace-nowrap">
                                 {head}
                               </th>
@@ -605,7 +678,7 @@ export default function BookNoteReader({
                         </thead>
                       )}
                       <tbody>
-                        {block.rows.map((row, rIdx) => (
+                        {rows.map((row, rIdx) => (
                           <tr
                             key={rIdx}
                             className={`border-b border-slate-200/70 dark:border-slate-800/70 last:border-b-0 ${
@@ -622,9 +695,9 @@ export default function BookNoteReader({
                       </tbody>
                     </table>
                   </div>
-                  {block.caption && (
+                  {tableCaption && (
                     <div className="px-4 py-2 text-[11px] opacity-70 border-t border-slate-200/60 dark:border-slate-800">
-                      {block.caption}
+                      {tableCaption}
                     </div>
                   )}
                 </div>
@@ -632,16 +705,17 @@ export default function BookNoteReader({
             }
 
             if (block.type === 'chart') {
-              return <NoteChartRenderer key={index} block={block} isDark={readingTheme === 'dark'} />;
+              return <NoteChartRenderer key={index} block={block} isDark={readingTheme === 'dark'} showHindi={showHindi} />;
             }
 
             if (block.type === 'mindmap') {
+              const mapTitle = showHindi && block.title_hi ? block.title_hi : block.title;
               return (
                 <div
                   key={index}
                   className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
                 >
-                  {block.title && <h4 className="text-sm font-black">{block.title}</h4>}
+                  {mapTitle && <h4 className="text-sm font-black">{mapTitle}</h4>}
                   <div className="w-full overflow-x-auto pb-1">
                     <MindmapBranch node={block.root} depth={0} showHindi={showHindi} />
                   </div>
@@ -652,17 +726,19 @@ export default function BookNoteReader({
             if (block.type === 'svg') {
               const safeSvg = sanitizeSvgMarkup(block.svg);
               if (!safeSvg) return null;
+              const svgTitle = showHindi && block.title_hi ? block.title_hi : block.title;
+              const svgCaption = showHindi && block.caption_hi ? block.caption_hi : block.caption;
               return (
                 <figure
                   key={index}
                   className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white text-slate-900 p-3.5 sm:p-4 space-y-2"
                 >
-                  {block.title && <figcaption className="text-sm font-black text-slate-900">{block.title}</figcaption>}
+                  {svgTitle && <figcaption className="text-sm font-black text-slate-900">{svgTitle}</figcaption>}
                   <div
                     className="w-full overflow-x-auto flex justify-center"
                     dangerouslySetInnerHTML={{ __html: safeSvg }}
                   />
-                  {block.caption && <p className="text-[11px] text-slate-600 text-center">{block.caption}</p>}
+                  {svgCaption && <p className="text-[11px] text-slate-600 text-center">{svgCaption}</p>}
                 </figure>
               );
             }
@@ -674,7 +750,7 @@ export default function BookNoteReader({
 
       {/* Branded Print Footer (Print Only) */}
       <div className="zyvra-print-only zyvra-print-brand-footer">
-        <span>ZYVRA Official Revision Notes · Personal Study Copy</span>
+        <span>{showHindi ? 'ZYVRA आधिकारिक पुनरीक्षण नोट्स · व्यक्तिगत अध्ययन प्रति' : 'ZYVRA Official Revision Notes · Personal Study Copy'}</span>
         <span className="font-bold text-indigo-700">www.zyvra.me</span>
       </div>
     </div>
