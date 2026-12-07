@@ -34,7 +34,8 @@ function noteHasHindiFields(note) {
   );
 }
 
-function NoteChartRenderer({ block, isDark, showHindi }) {
+function NoteChartRenderer({ block, activeTheme, tokens, showHindi }) {
+  const isDark = activeTheme === 'dark';
   const {
     chartType = 'bar',
     title: rawTitle,
@@ -51,9 +52,9 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
   const unit = showHindi && unit_hi ? unit_hi : rawUnit;
   const caption = showHindi && caption_hi ? caption_hi : rawCaption;
   const labels = rawLabels.map((lbl, idx) => (showHindi && labels_hi[idx] ? labels_hi[idx] : lbl));
-  const textColor = isDark ? '#e2e8f0' : '#1e293b';
-  const mutedColor = isDark ? '#94a3b8' : '#64748b';
-  const gridColor = isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.1)';
+  const textColor = isDark ? '#f1f5f9' : activeTheme === 'sepia' ? '#2f2416' : '#0f172a';
+  const mutedColor = isDark ? '#cbd5e1' : activeTheme === 'sepia' ? '#5c4a32' : '#475569';
+  const gridColor = isDark ? 'rgba(148,163,184,0.22)' : activeTheme === 'sepia' ? 'rgba(92,74,50,0.18)' : 'rgba(15,23,42,0.12)';
 
   if (chartType === 'pie') {
     const firstSeries = series[0] || { data: [] };
@@ -66,7 +67,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
 
     if (total <= 0) {
       return (
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500">
+        <div className={`p-4 rounded-2xl border text-xs ${tokens.card}`}>
           {showHindi ? 'पाई चार्ट बनाने के लिए कोई संख्यात्मक डेटा उपलब्ध नहीं है।' : 'No numeric pie chart data to plot.'}
         </div>
       );
@@ -123,7 +124,7 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
     const shortCenterUnit = unit && unit.length > 10 ? `${unit.slice(0, 9)}…` : unit;
 
     return (
-      <figure className="zyvra-print-chart zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-3">
+      <figure className={`zyvra-print-chart zyvra-print-avoid-break rounded-2xl border p-4 space-y-3 ${tokens.card}`}>
         {title && <figcaption className="text-sm font-black break-words">{title}</figcaption>}
         <div className="flex flex-col sm:flex-row items-center gap-4 min-w-0">
           <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-40 sm:h-40 max-w-full shrink-0" role="img" aria-label={title || 'Pie chart'}>
@@ -131,7 +132,13 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
               s.fullCircle ? (
                 <circle key={idx} cx={cx} cy={cy} r={radius} fill={s.color} />
               ) : (
-                <path key={idx} d={s.path} fill={s.color} stroke={isDark ? '#0f172a' : '#ffffff'} strokeWidth="1.5" />
+                <path
+                  key={idx}
+                  d={s.path}
+                  fill={s.color}
+                  stroke={isDark ? '#0b1120' : activeTheme === 'sepia' ? '#fbf6ea' : '#ffffff'}
+                  strokeWidth="1.5"
+                />
               )
             )}
             <text x={cx} y={shortCenterUnit ? cy - 1 : cy + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill={textColor}>
@@ -179,10 +186,10 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
   const stepX = plotW / count;
 
   return (
-    <figure className="zyvra-print-chart zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/70 p-4 space-y-2.5">
+    <figure className={`zyvra-print-chart zyvra-print-avoid-break rounded-2xl border p-4 space-y-2.5 ${tokens.card}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {title && <figcaption className="text-sm font-black break-words">{title}</figcaption>}
-        {unit && <span className="text-[11px] font-bold opacity-70">{showHindi ? `इकाई: ${unit}` : `Unit: ${unit}`}</span>}
+        {unit && <span className={`text-[11px] font-bold ${tokens.muted}`}>{showHindi ? `इकाई: ${unit}` : `Unit: ${unit}`}</span>}
       </div>
 
       <div className="w-full overflow-x-auto">
@@ -305,44 +312,95 @@ function NoteChartRenderer({ block, isDark, showHindi }) {
   );
 }
 
-const BRANCH_ACCENTS = [
-  {
-    badge: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
-    card: 'border-indigo-200/90 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-950/20',
-    line: 'border-indigo-400/50',
-    dot: 'bg-indigo-500'
+const THEME_TOKENS = {
+  light: {
+    sheet: 'bg-white text-slate-900 border-slate-200',
+    divider: 'border-slate-200',
+    muted: 'text-slate-600',
+    accentText: 'text-indigo-700',
+    h3: 'text-indigo-700',
+    pillBtn: 'bg-white border-slate-300 text-slate-800 hover:border-indigo-500',
+    card: 'bg-white border-slate-200 text-slate-900',
+    softBox: 'bg-slate-50 border-slate-200 text-slate-900',
+    tableHeader: 'bg-indigo-50 text-slate-900 border-slate-200',
+    tableRowBorder: 'border-slate-200',
+    tableAltRow: 'bg-slate-50/90',
+    calloutDefault: 'bg-indigo-50 border-indigo-600 text-slate-900',
+    calloutTip: 'bg-emerald-50 border-emerald-600 text-slate-900',
+    calloutWarning: 'bg-amber-50 border-amber-600 text-slate-900',
+    collapseBtn: 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100',
+    branchBadgeCount: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    svgFrame: 'bg-white border-slate-200 text-slate-900',
+    svgCaption: 'text-slate-600'
   },
-  {
-    badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-    card: 'border-emerald-200/90 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20',
-    line: 'border-emerald-400/50',
-    dot: 'bg-emerald-500'
+  dark: {
+    sheet: 'bg-[#0b1120] text-slate-100 border-slate-800',
+    divider: 'border-slate-800',
+    muted: 'text-slate-300',
+    accentText: 'text-indigo-300',
+    h3: 'text-indigo-300',
+    pillBtn: 'bg-slate-800 border-slate-700 text-slate-100 hover:border-indigo-400',
+    card: 'bg-[#111c33] border-slate-700/80 text-slate-100',
+    softBox: 'bg-[#111c33] border-slate-700/80 text-slate-100',
+    tableHeader: 'bg-indigo-950/80 text-slate-100 border-slate-700',
+    tableRowBorder: 'border-slate-800',
+    tableAltRow: 'bg-slate-800/45',
+    calloutDefault: 'bg-indigo-950/60 border-indigo-400 text-slate-100',
+    calloutTip: 'bg-emerald-950/55 border-emerald-400 text-slate-100',
+    calloutWarning: 'bg-amber-950/55 border-amber-400 text-slate-100',
+    collapseBtn: 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700',
+    branchBadgeCount: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40',
+    svgFrame: 'bg-white border-slate-700 text-slate-900',
+    svgCaption: 'text-slate-600'
   },
-  {
-    badge: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
-    card: 'border-amber-200/90 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/20',
-    line: 'border-amber-400/50',
-    dot: 'bg-amber-500'
-  },
-  {
-    badge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
-    card: 'border-rose-200/90 dark:border-rose-500/30 bg-rose-50/40 dark:bg-rose-950/20',
-    line: 'border-rose-400/50',
-    dot: 'bg-rose-500'
-  },
-  {
-    badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-    card: 'border-sky-200/90 dark:border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/20',
-    line: 'border-sky-400/50',
-    dot: 'bg-sky-500'
-  },
-  {
-    badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30',
-    card: 'border-violet-200/90 dark:border-violet-500/30 bg-violet-50/40 dark:bg-violet-950/20',
-    line: 'border-violet-400/50',
-    dot: 'bg-violet-500'
+  sepia: {
+    sheet: 'bg-[#f6edd9] text-[#2f2416] border-[#decba8]',
+    divider: 'border-[#decba8]',
+    muted: 'text-[#5c4a32]',
+    accentText: 'text-[#4338ca]',
+    h3: 'text-[#3730a3]',
+    pillBtn: 'bg-[#fbf6ea] border-[#d5c29d] text-[#2f2416] hover:border-[#4338ca]',
+    card: 'bg-[#fbf6ea] border-[#dfd0b3] text-[#2f2416]',
+    softBox: 'bg-[#f2e8d2] border-[#dfd0b3] text-[#2f2416]',
+    tableHeader: 'bg-[#ede0c4] text-[#2f2416] border-[#d8c49e]',
+    tableRowBorder: 'border-[#e4d5b7]',
+    tableAltRow: 'bg-[#f2e8d2]/75',
+    calloutDefault: 'bg-[#ede5d2] border-[#4f46e5] text-[#2f2416]',
+    calloutTip: 'bg-[#e6efe2] border-[#059669] text-[#2f2416]',
+    calloutWarning: 'bg-[#f5e7ca] border-[#d97706] text-[#2f2416]',
+    collapseBtn: 'bg-[#fbf6ea] border-[#d5c29d] text-[#3b2f1e] hover:bg-[#ede0c4]',
+    branchBadgeCount: 'bg-[#e8dec6] text-[#3730a3] border-[#d5c29d]',
+    svgFrame: 'bg-white border-[#dfd0b3] text-slate-900',
+    svgCaption: 'text-slate-600'
   }
-];
+};
+
+const BRANCH_ACCENTS_BY_THEME = {
+  light: [
+    { badge: 'bg-indigo-100 text-indigo-800 border-indigo-300', card: 'border-indigo-200 bg-indigo-50/70 text-slate-900', line: 'border-indigo-400/70', dot: 'bg-indigo-600' },
+    { badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', card: 'border-emerald-200 bg-emerald-50/70 text-slate-900', line: 'border-emerald-400/70', dot: 'bg-emerald-600' },
+    { badge: 'bg-amber-100 text-amber-900 border-amber-300', card: 'border-amber-200 bg-amber-50/70 text-slate-900', line: 'border-amber-500/60', dot: 'bg-amber-600' },
+    { badge: 'bg-rose-100 text-rose-800 border-rose-300', card: 'border-rose-200 bg-rose-50/70 text-slate-900', line: 'border-rose-400/70', dot: 'bg-rose-600' },
+    { badge: 'bg-sky-100 text-sky-800 border-sky-300', card: 'border-sky-200 bg-sky-50/70 text-slate-900', line: 'border-sky-400/70', dot: 'bg-sky-600' },
+    { badge: 'bg-violet-100 text-violet-800 border-violet-300', card: 'border-violet-200 bg-violet-50/70 text-slate-900', line: 'border-violet-400/70', dot: 'bg-violet-600' }
+  ],
+  dark: [
+    { badge: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40', card: 'border-indigo-500/35 bg-indigo-950/45 text-slate-100', line: 'border-indigo-400/60', dot: 'bg-indigo-400' },
+    { badge: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40', card: 'border-emerald-500/35 bg-emerald-950/40 text-slate-100', line: 'border-emerald-400/60', dot: 'bg-emerald-400' },
+    { badge: 'bg-amber-500/25 text-amber-200 border-amber-400/40', card: 'border-amber-500/35 bg-amber-950/40 text-slate-100', line: 'border-amber-400/60', dot: 'bg-amber-400' },
+    { badge: 'bg-rose-500/25 text-rose-200 border-rose-400/40', card: 'border-rose-500/35 bg-rose-950/40 text-slate-100', line: 'border-rose-400/60', dot: 'bg-rose-400' },
+    { badge: 'bg-sky-500/25 text-sky-200 border-sky-400/40', card: 'border-sky-500/35 bg-sky-950/40 text-slate-100', line: 'border-sky-400/60', dot: 'bg-sky-400' },
+    { badge: 'bg-violet-500/25 text-violet-200 border-violet-400/40', card: 'border-violet-500/35 bg-violet-950/40 text-slate-100', line: 'border-violet-400/60', dot: 'bg-violet-400' }
+  ],
+  sepia: [
+    { badge: 'bg-[#e6dec9] text-[#3730a3] border-[#c8bc9d]', card: 'border-[#d6c5a3] bg-[#f4ebd4] text-[#2f2416]', line: 'border-[#6366f1]/60', dot: 'bg-[#4f46e5]' },
+    { badge: 'bg-[#dce8d5] text-[#065f46] border-[#b7cca9]', card: 'border-[#c6d6be] bg-[#eef3e6] text-[#2f2416]', line: 'border-[#059669]/60', dot: 'bg-[#059669]' },
+    { badge: 'bg-[#f1e1bf] text-[#92400e] border-[#d6bd8a]', card: 'border-[#dfc99e] bg-[#f7edd6] text-[#2f2416]', line: 'border-[#d97706]/60', dot: 'bg-[#b45309]' },
+    { badge: 'bg-[#eed9d5] text-[#9f1239] border-[#d8b4ad]', card: 'border-[#e0c4be] bg-[#f6e8e4] text-[#2f2416]', line: 'border-[#e11d48]/55', dot: 'bg-[#be123c]' },
+    { badge: 'bg-[#d9e7ec] text-[#075985] border-[#b3ccd6]', card: 'border-[#bfd4dc] bg-[#eaf1f4] text-[#2f2416]', line: 'border-[#0284c7]/60', dot: 'bg-[#0369a1]' },
+    { badge: 'bg-[#e6ddf0] text-[#5b21b6] border-[#c7b6dc]', card: 'border-[#d3c6e2] bg-[#f0eaf7] text-[#2f2416]', line: 'border-[#7c3aed]/55', dot: 'bg-[#6d28d9]' }
+  ]
+};
 
 function MindmapNestedPoints({ nodes, showHindi, accent }) {
   if (!Array.isArray(nodes) || nodes.length === 0) return null;
@@ -358,7 +416,7 @@ function MindmapNestedPoints({ nodes, showHindi, accent }) {
               <span className={`mt-1.5 w-1.5 h-1.5 rounded-full ${accent.dot} shrink-0`} />
               <div className="min-w-0 flex-1 break-words">
                 <span className="font-medium">{label}</span>
-                {note && <span className="block text-[11px] opacity-75 mt-0.5 break-words">{note}</span>}
+                {note && <span className="block text-[11px] opacity-80 mt-0.5 break-words">{note}</span>}
               </div>
             </div>
             {hasSub && (
@@ -373,9 +431,10 @@ function MindmapNestedPoints({ nodes, showHindi, accent }) {
   );
 }
 
-function MindmapBranchCard({ branch, index, showHindi }) {
+function MindmapBranchCard({ branch, index, showHindi, activeTheme, tokens }) {
   const [expanded, setExpanded] = useState(true);
-  const accent = BRANCH_ACCENTS[index % BRANCH_ACCENTS.length];
+  const palette = BRANCH_ACCENTS_BY_THEME[activeTheme] || BRANCH_ACCENTS_BY_THEME.light;
+  const accent = palette[index % palette.length];
   const hasChildren = Array.isArray(branch.children) && branch.children.length > 0;
   const label = showHindi && branch.label_hi ? branch.label_hi : branch.label;
   const branchNote = showHindi && branch.note_hi ? branch.note_hi : branch.note;
@@ -395,7 +454,7 @@ function MindmapBranchCard({ branch, index, showHindi }) {
           <div className="min-w-0">
             <div className="text-xs sm:text-sm font-black leading-snug break-words">{label}</div>
             {branchNote && (
-              <div className="text-[11px] opacity-75 mt-0.5 leading-snug break-words">{branchNote}</div>
+              <div className="text-[11px] opacity-80 mt-0.5 leading-snug break-words">{branchNote}</div>
             )}
           </div>
         </div>
@@ -404,7 +463,7 @@ function MindmapBranchCard({ branch, index, showHindi }) {
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="no-print w-7 h-7 rounded-lg bg-white/70 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0 opacity-80 hover:opacity-100"
+            className={`no-print w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${tokens.collapseBtn}`}
             aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
           >
             {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -421,7 +480,7 @@ function MindmapBranchCard({ branch, index, showHindi }) {
   );
 }
 
-function MindmapTree({ root, showHindi }) {
+function MindmapTree({ root, showHindi, activeTheme, tokens }) {
   if (!root) return null;
   const rootLabel = showHindi && root.label_hi ? root.label_hi : root.label;
   const rootNote = showHindi && root.note_hi ? root.note_hi : root.note;
@@ -431,14 +490,14 @@ function MindmapTree({ root, showHindi }) {
     <div className="space-y-3 min-w-0">
       {/* Root Hub Node */}
       <div className="zyvra-print-avoid-break flex flex-col items-center text-center">
-        <div className="max-w-full px-4 py-2.5 rounded-2xl bg-indigo-600 text-white border border-indigo-500 shadow-sm min-w-0">
-          <div className="text-sm sm:text-base font-black leading-snug break-words">{rootLabel}</div>
+        <div className="zyvra-mindmap-root-card max-w-full px-4 py-2.5 rounded-2xl bg-indigo-600 text-white border border-indigo-500 shadow-sm min-w-0">
+          <div className="text-sm sm:text-base font-black leading-snug break-words text-white">{rootLabel}</div>
           {rootNote && (
             <div className="text-[11px] text-indigo-100 mt-0.5 break-words">{rootNote}</div>
           )}
         </div>
         {branches.length > 0 && (
-          <div className="w-0.5 h-3.5 bg-indigo-400/60" aria-hidden="true" />
+          <div className="w-0.5 h-3.5 bg-indigo-400/70" aria-hidden="true" />
         )}
       </div>
 
@@ -450,7 +509,14 @@ function MindmapTree({ root, showHindi }) {
           }`}
         >
           {branches.map((branch, idx) => (
-            <MindmapBranchCard key={idx} branch={branch} index={idx} showHindi={showHindi} />
+            <MindmapBranchCard
+              key={idx}
+              branch={branch}
+              index={idx}
+              showHindi={showHindi}
+              activeTheme={activeTheme}
+              tokens={tokens}
+            />
           ))}
         </div>
       )}
@@ -570,12 +636,9 @@ export default function BookNoteReader({
     }
   }, [appLanguage, note, hasHindiContent]);
 
-  const themeClasses =
-    readingTheme === 'dark'
-      ? 'bg-[#0b1120] text-slate-100 border-slate-800'
-      : readingTheme === 'sepia'
-        ? 'bg-[#f8f1e0] text-[#3b2f1e] border-[#e4d5b7]'
-        : 'bg-white text-slate-900 border-slate-200';
+  const activeTheme = readingTheme === 'dark' || readingTheme === 'sepia' ? readingTheme : 'light';
+  const tokens = THEME_TOKENS[activeTheme];
+  const themeClasses = tokens.sheet;
 
   const baseFontPx = Math.round(16 * Math.max(0.8, Math.min(1.5, Number(zoom || 100) / 100)));
 
@@ -642,9 +705,9 @@ export default function BookNoteReader({
         style={{ fontSize: `${baseFontPx}px`, lineHeight: 1.72 }}
       >
         {/* Book Cover / Intro Header */}
-        <div className="pb-5 border-b border-slate-200 dark:border-slate-800 space-y-3">
+        <div className={`pb-5 border-b ${tokens.divider} space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            <div className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest ${tokens.accentText}`}>
               <BookOpen size={13} />
               <span>
                 {[
@@ -659,9 +722,9 @@ export default function BookNoteReader({
                 <button
                   type="button"
                   onClick={() => setShowHindi((prev) => !prev)}
-                  className="px-3 py-1.5 min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 hover:border-indigo-500/50 transition-colors"
+                  className={`px-3 py-1.5 min-h-[38px] rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${tokens.pillBtn}`}
                 >
-                  <Languages size={13} className="text-indigo-500" />
+                  <Languages size={13} className={tokens.accentText} />
                   <span>{showHindi ? 'EN / HI: हिंदी' : 'EN / HI: English'}</span>
                 </button>
               )}
@@ -681,7 +744,7 @@ export default function BookNoteReader({
             {showHindi && note.title_hi ? note.title_hi : note.title}
           </h1>
           {(note.subtitle || note.subtitle_hi) && (
-            <p className="text-sm sm:text-base opacity-80 leading-relaxed">
+            <p className={`text-sm sm:text-base leading-relaxed ${tokens.muted}`}>
               {showHindi && note.subtitle_hi ? note.subtitle_hi : note.subtitle}
             </p>
           )}
@@ -696,7 +759,7 @@ export default function BookNoteReader({
                 return (
                   <h2
                     key={index}
-                    className="text-xl sm:text-2xl font-black pt-3 pb-2 border-b border-slate-200/80 dark:border-slate-800 tracking-tight"
+                    className={`text-xl sm:text-2xl font-black pt-3 pb-2 border-b ${tokens.divider} tracking-tight`}
                   >
                     {headingText}
                   </h2>
@@ -704,7 +767,7 @@ export default function BookNoteReader({
               }
               if (block.level === 3) {
                 return (
-                  <h4 key={index} className="text-base sm:text-lg font-extrabold text-indigo-700 dark:text-indigo-300 pt-1">
+                  <h4 key={index} className={`text-base sm:text-lg font-extrabold ${tokens.h3} pt-1`}>
                     {headingText}
                   </h4>
                 );
@@ -722,10 +785,10 @@ export default function BookNoteReader({
               if (isCallout) {
                 const toneStyle =
                   block.tone === 'warning'
-                    ? 'border-amber-500 bg-amber-500/10'
+                    ? tokens.calloutWarning
                     : block.tone === 'tip'
-                      ? 'border-emerald-500 bg-emerald-500/10'
-                      : 'border-indigo-500 bg-indigo-500/10';
+                      ? tokens.calloutTip
+                      : tokens.calloutDefault;
                 return (
                   <div
                     key={index}
@@ -749,7 +812,7 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className="zyvra-print-avoid-break rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-500/5 p-4 sm:p-5 space-y-2.5"
+                  className={`zyvra-print-avoid-break rounded-2xl border p-4 sm:p-5 space-y-2.5 ${tokens.softBox}`}
                 >
                   {listTitle && <strong className="block text-sm sm:text-base font-black">{listTitle}</strong>}
                   <ListTag
@@ -785,10 +848,10 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 overflow-hidden bg-white dark:bg-slate-900/60"
+                  className={`zyvra-print-avoid-break rounded-2xl border overflow-hidden ${tokens.card}`}
                 >
                   {tableTitle && (
-                    <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 font-black text-sm">
+                    <div className={`px-4 py-2.5 border-b font-black text-sm ${tokens.divider}`}>
                       {tableTitle}
                     </div>
                   )}
@@ -796,7 +859,7 @@ export default function BookNoteReader({
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       {headers?.length > 0 && (
                         <thead>
-                          <tr className="bg-indigo-600/10 dark:bg-indigo-500/15 border-b border-slate-200 dark:border-slate-700">
+                          <tr className={`border-b ${tokens.tableHeader}`}>
                             {headers.map((head, hIdx) => (
                               <th key={hIdx} className="px-3.5 py-2.5 font-black whitespace-nowrap">
                                 {head}
@@ -809,8 +872,8 @@ export default function BookNoteReader({
                         {rows.map((row, rIdx) => (
                           <tr
                             key={rIdx}
-                            className={`border-b border-slate-200/70 dark:border-slate-800/70 last:border-b-0 ${
-                              rIdx % 2 === 1 ? 'bg-slate-500/5' : ''
+                            className={`border-b last:border-b-0 ${tokens.tableRowBorder} ${
+                              rIdx % 2 === 1 ? tokens.tableAltRow : ''
                             }`}
                           >
                             {row.map((cell, cIdx) => (
@@ -824,7 +887,7 @@ export default function BookNoteReader({
                     </table>
                   </div>
                   {tableCaption && (
-                    <div className="px-4 py-2 text-[11px] opacity-70 border-t border-slate-200/60 dark:border-slate-800">
+                    <div className={`px-4 py-2 text-[11px] border-t ${tokens.divider} ${tokens.muted}`}>
                       {tableCaption}
                     </div>
                   )}
@@ -833,7 +896,15 @@ export default function BookNoteReader({
             }
 
             if (block.type === 'chart') {
-              return <NoteChartRenderer key={index} block={block} isDark={readingTheme === 'dark'} showHindi={showHindi} />;
+              return (
+                <NoteChartRenderer
+                  key={index}
+                  block={block}
+                  activeTheme={activeTheme}
+                  tokens={tokens}
+                  showHindi={showHindi}
+                />
+              );
             }
 
             if (block.type === 'mindmap') {
@@ -842,26 +913,26 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60 p-4 space-y-3"
+                  className={`rounded-2xl border p-4 space-y-3 ${tokens.card}`}
                 >
                   {(mapTitle || branchCount > 0) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-800 pb-2">
+                    <div className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${tokens.divider}`}>
                       {mapTitle ? (
                         <h4 className="text-sm font-black break-words">{mapTitle}</h4>
                       ) : (
-                        <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        <span className={`text-xs font-black uppercase tracking-wider ${tokens.accentText}`}>
                           {showHindi ? 'माइंडमैप' : 'Concept Map'}
                         </span>
                       )}
                       {branchCount > 0 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${tokens.branchBadgeCount}`}>
                           {branchCount} {showHindi ? 'शाखाएँ' : branchCount === 1 ? 'Branch' : 'Branches'}
                         </span>
                       )}
                     </div>
                   )}
                   <div className="w-full min-w-0 pt-0.5">
-                    <MindmapTree root={block.root} showHindi={showHindi} />
+                    <MindmapTree root={block.root} showHindi={showHindi} activeTheme={activeTheme} tokens={tokens} />
                   </div>
                 </div>
               );
@@ -875,14 +946,14 @@ export default function BookNoteReader({
               return (
                 <figure
                   key={index}
-                  className="zyvra-print-avoid-break rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white text-slate-900 p-3.5 sm:p-4 space-y-2"
+                  className={`zyvra-print-avoid-break rounded-2xl border p-3.5 sm:p-4 space-y-2 ${tokens.svgFrame}`}
                 >
                   {svgTitle && <figcaption className="text-sm font-black text-slate-900">{svgTitle}</figcaption>}
                   <div
                     className="w-full overflow-x-auto flex justify-center"
                     dangerouslySetInnerHTML={{ __html: safeSvg }}
                   />
-                  {svgCaption && <p className="text-[11px] text-slate-600 text-center">{svgCaption}</p>}
+                  {svgCaption && <p className={`text-[11px] text-center ${tokens.svgCaption}`}>{svgCaption}</p>}
                 </figure>
               );
             }

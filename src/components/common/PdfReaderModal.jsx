@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { formatDocumentEmbedUrl } from '../../lib/content';
 import useModalBack from '../../hooks/useModalBack';
+import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 
 /**
  * Enhanced In-App PDF & Study Notes Reader
@@ -36,9 +37,10 @@ import useModalBack from '../../hooks/useModalBack';
  */
 export default function PdfReaderModal({ resource, url, onClose }) {
   useModalBack(true, onClose, 'pdf-reader');
+  const { theme: appTheme } = useThemeLanguage();
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
-  const [readingTheme, setReadingTheme] = useState('light'); // 'light' | 'dark' | 'sepia'
+  const [readingTheme, setReadingTheme] = useState(() => (appTheme === 'dark' ? 'dark' : 'light')); // 'light' | 'dark' | 'sepia'
   const [fullscreen, setFullscreen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const [engine, setEngine] = useState('auto'); // 'auto' | 'gdocs' | 'direct'

@@ -4839,6 +4839,23 @@ body.light .practice-explanation-card {
     min-height: auto !important;
   }
 
+  .zyvra-print-sheet .zyvra-print-article,
+  .zyvra-print-sheet .zyvra-print-article > div > div,
+  .zyvra-print-sheet table,
+  .zyvra-print-sheet th,
+  .zyvra-print-sheet td,
+  .zyvra-print-sheet .zyvra-mindmap-branch-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .zyvra-print-sheet .zyvra-mindmap-root-card,
+  .zyvra-print-sheet .zyvra-mindmap-root-card * {
+    background: #4f46e5 !important;
+    color: #ffffff !important;
+  }
+
   .zyvra-print-only {
     display: flex !important;
   }
