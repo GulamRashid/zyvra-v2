@@ -268,6 +268,24 @@ export async function handleNotesGithub(req, res) {
           return respond(404, { error: 'Note resource not found.' });
         }
 
+        if (!isAdmin) {
+          const validNoteStatuses = new Set(['published', 'active', 'live', 'available']);
+          const validChapterStatuses = new Set(['published', 'active', 'live', 'available', 'coming-soon', 'coming_soon']);
+          const noteStatus = String(resRow.status || '').toLowerCase();
+          if (!validNoteStatuses.has(noteStatus)) {
+            return respond(403, { error: 'This note is not published yet.' });
+          }
+          const { data: chapRow } = await adminClient
+            .from('chapters')
+            .select('status')
+            .eq('id', resRow.chapter_id)
+            .maybeSingle();
+          const chapStatus = String(chapRow?.status || '').toLowerCase();
+          if (!chapRow || !validChapterStatuses.has(chapStatus)) {
+            return respond(403, { error: 'This chapter note is not published yet.' });
+          }
+        }
+
         let allowed = Boolean(isAdmin || resRow.is_free_preview);
         if (!allowed) {
           if (!userId) {

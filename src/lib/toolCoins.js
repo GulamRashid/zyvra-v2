@@ -132,7 +132,8 @@ export async function spendCoinsForTool({
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify({
-        cost: numericCost,
+        toolId,
+        mode,
         source: 'tool_unlock',
         description: label
       })

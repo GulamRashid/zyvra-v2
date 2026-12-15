@@ -34,7 +34,7 @@ export default function AdminOrders() {
     const type = String(ord.item_type || '').toLowerCase();
     const id = String(ord.item_id || '');
     if (type === 'full_pass' || id === 'global' || id === 'full_pass') return 'Zyvra Full Pass (All Exams)';
-    if (type === 'toolbox' || type === 'tool_combo') return 'Study Toolbox Pro Pass';
+    if (type === 'toolbox' || type === 'tool_combo' || type === 'toolbox_combo') return 'Study Toolbox Pro Pass';
     if (type === 'tool') return `Toolbox Tool (${id})`;
     const mapped = productTitleMap.get(`${type}:${id}`);
     if (mapped) return mapped;
@@ -155,16 +155,25 @@ export default function AdminOrders() {
     try {
       const nextStatus = actionType === 'refund' ? 'refunded' : 'paid';
       const now = new Date().toISOString();
-      const { error: updErr } = await supabase
-        .from('payment_orders')
-        .update({ status: nextStatus, updated_at: now })
-        .eq('id', order.id);
-      if (updErr) throw updErr;
-
       const rawType = String(order.item_type || '').toLowerCase();
       const normalizedItemId = rawType === 'full_pass' ? 'global' : String(order.item_id || '');
-      if (order.user_id && rawType && normalizedItemId) {
-        if (actionType === 'refund') {
+
+      if (actionType === 'verify') {
+        const { data: verifyRes, error: verifyErr } = await supabase.rpc('admin_verify_payment_order', {
+          p_order_id: order.id
+        });
+        if (verifyErr) throw verifyErr;
+        if (!verifyRes?.success) {
+          throw new Error(verifyRes?.error || 'Unable to verify and fulfill this order.');
+        }
+      } else {
+        const { error: updErr } = await supabase
+          .from('payment_orders')
+          .update({ status: nextStatus, updated_at: now })
+          .eq('id', order.id);
+        if (updErr) throw updErr;
+
+        if (order.user_id && rawType && normalizedItemId) {
           const { error: revokeErr } = await supabase
             .from('user_access')
             .update({ is_active: false, status: 'revoked', updated_at: now })
@@ -172,22 +181,6 @@ export default function AdminOrders() {
             .eq('item_type', rawType)
             .eq('item_id', normalizedItemId);
           if (revokeErr) throw revokeErr;
-        } else if (actionType === 'verify') {
-          const { error: grantErr } = await supabase
-            .from('user_access')
-            .upsert({
-              user_id: order.user_id,
-              item_type: rawType,
-              item_id: normalizedItemId,
-              status: 'active',
-              is_active: true,
-              grant_source: 'admin_verify',
-              granted_by: user?.id || null,
-              reason: `Manually verified order ${order.id.slice(0, 8)}`,
-              starts_at: now,
-              updated_at: now
-            }, { onConflict: 'user_id,item_type,item_id' });
-          if (grantErr) throw grantErr;
         }
       }
 

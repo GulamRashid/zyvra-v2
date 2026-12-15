@@ -745,7 +745,9 @@ export default function StudentProfile() {
                     {isHindi ? 'सहेजे गए प्रश्न व बुकमार्क्स' : 'Saved Questions & Bookmarks'}
                   </span>
                   <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    रिवीजन के लिए सुरक्षित किए गए महत्वपूर्ण प्रश्न
+                    {isHindi
+                      ? 'रिवीजन के लिए सुरक्षित किए गए महत्वपूर्ण प्रश्न'
+                      : 'Important questions saved for quick revision'}
                   </span>
                 </div>
               </div>

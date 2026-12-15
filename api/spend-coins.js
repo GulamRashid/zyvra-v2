@@ -59,20 +59,78 @@ export async function handleSpendCoins(req, res) {
     }
 
     const body = await parseRequestBody(req);
-    const cost = Math.round(Number(body?.cost) || 0);
-    const source = String(body?.source || 'tool_unlock').trim().slice(0, 50);
-    const description = String(body?.description || 'Tool unlock').trim().slice(0, 200);
-    const referenceId = String(body?.referenceId || body?.reference_id || source).trim().slice(0, 120);
+    const source = String(body?.source || '').trim().slice(0, 50);
+    const toolId = String(body?.toolId || body?.tool_id || '').trim().toLowerCase().slice(0, 80);
+    const mode = String(body?.mode || '24h').trim().toLowerCase();
 
-    if (cost <= 0 || cost > 10000) {
-      return respond(400, { error: 'Invalid coin amount.' });
+    if (!['tool_unlock', 'ai_tutor'].includes(source)) {
+      return respond(400, { error: 'Unsupported coin spend source.' });
+    }
+
+    let authoritativeCost = 0;
+    let authoritativeReason = '';
+    let authoritativeRef = '';
+
+    if (source === 'tool_unlock') {
+      if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(toolId)) {
+        return respond(400, { error: 'A valid toolId is required to unlock tools with coins.' });
+      }
+      if (!['24h', 'per_use'].includes(mode)) {
+        return respond(400, { error: 'Invalid coin unlock mode.' });
+      }
+
+      const { data: pricingRow, error: pricingErr } = await adminClient
+        .from('platform_settings')
+        .select('setting_value, value')
+        .or('setting_key.eq.toolbox_pricing,key.eq.toolbox_pricing')
+        .maybeSingle();
+
+      if (pricingErr) throw pricingErr;
+      let pricingCfg = pricingRow?.setting_value ?? pricingRow?.value ?? {};
+      if (typeof pricingCfg === 'string') {
+        try { pricingCfg = JSON.parse(pricingCfg); } catch { pricingCfg = {}; }
+      }
+
+      const coinUnlock = pricingCfg?.tools?.[toolId]?.coinUnlock;
+      if (!coinUnlock || coinUnlock.enabled !== true) {
+        return respond(403, { error: 'Coin unlock is not enabled for this tool.' });
+      }
+      const allowedMode = ['24h', 'per_use', 'both'].includes(coinUnlock.mode) ? coinUnlock.mode : '24h';
+      if (allowedMode !== 'both' && allowedMode !== mode) {
+        return respond(403, { error: `The ${mode} coin unlock mode is not enabled for this tool.` });
+      }
+
+      const rawCost = mode === 'per_use'
+        ? (coinUnlock.coinsPerUse ?? 3)
+        : (coinUnlock.coins24h ?? 10);
+      authoritativeCost = Math.max(1, Math.min(10000, Math.round(Number(rawCost) || (mode === 'per_use' ? 3 : 10))));
+      authoritativeRef = `${toolId}:${mode}`;
+      authoritativeReason = String(body?.description || '').trim().slice(0, 200)
+        || (mode === 'per_use' ? `Used ${toolId} (Per-Use)` : `Unlocked ${toolId} (24h Pass)`);
+    } else if (source === 'ai_tutor') {
+      const { data: aiRow, error: aiErr } = await adminClient
+        .from('platform_settings')
+        .select('setting_value, value')
+        .or('setting_key.eq.ai_tutor_config,key.eq.ai_tutor_config')
+        .maybeSingle();
+      if (aiErr) throw aiErr;
+      let aiCfg = aiRow?.setting_value ?? aiRow?.value ?? {};
+      if (typeof aiCfg === 'string') {
+        try { aiCfg = JSON.parse(aiCfg); } catch { aiCfg = {}; }
+      }
+      if (aiCfg.enabled === false) {
+        return respond(503, { error: 'Zyvra AI Guru is currently disabled.' });
+      }
+      authoritativeCost = Math.max(1, Math.min(10000, Math.round(Number(aiCfg.coinsPerQuestion) || 2)));
+      authoritativeRef = 'ai_tutor';
+      authoritativeReason = 'Zyvra AI Guru doubt query';
     }
 
     const { data: rpcData, error: rpcErr } = await adminClient.rpc('spend_coins_atomic', {
       p_user_id: userId,
-      p_cost: cost,
-      p_reason: description,
-      p_reference_id: referenceId
+      p_cost: authoritativeCost,
+      p_reason: authoritativeReason,
+      p_reference_id: authoritativeRef
     });
 
     if (rpcErr) throw rpcErr;

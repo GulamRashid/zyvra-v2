@@ -95,8 +95,8 @@ export async function handleSaveToolboxSettings(req, res) {
   try {
     const body = await parseRequestBody(req);
     if (body?.route === 'notes-github') {
-      if (isWebStandard) {
-        const cloned = new Request(req.url, {
+      if (isWebStandard && typeof globalThis.Request !== 'undefined') {
+        const cloned = new globalThis.Request(req.url, {
           method: req.method,
           headers: req.headers,
           body: JSON.stringify(body)

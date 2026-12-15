@@ -83,8 +83,8 @@ export default function FolderView() {
       .from('tests')
       .select('id, title, duration_minutes, total_marks, is_free, solution_mode, status, pattern')
       .eq('folder_id', folder.id)
-        .is('chapter_id', null)
-        .eq('status', 'published')
+      .is('chapter_id', null)
+      .in('status', ['published', 'live', 'available'])
       .then(({ data, error: tErr }) => {
         if (!isCancelled) {
           if (!tErr && data) {
@@ -130,7 +130,7 @@ export default function FolderView() {
   return (
     <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100">
       {/* Sticky Breadcrumbs */}
-        <nav className="sticky top-0 z-20 -mx-1 px-1 py-2 dark:bg-[#0B1120]/95 bg-[#F8FAFC]/95 backdrop-blur-md flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 overflow-x-auto no-scrollbar">
+        <nav className="sticky top-0 z-20 -mx-1 px-1 py-2 dark:bg-[#0B1120]/95 bg-[#F8FAFC]/95 backdrop-blur-md flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80">
           <Link
             to={parentUrl}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 mr-1 transition-colors"
@@ -400,46 +400,56 @@ export default function FolderView() {
                 </div>
 
                 <div className="space-y-2">
-                  {folderTests.map((test) => (
-                    <article
-                      key={test.id}
-                      className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-amber-400/40 transition-colors flex items-center justify-between gap-3 group"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl dark:bg-amber-500/10 bg-amber-50 border dark:border-amber-500/20 border-amber-200 flex items-center justify-center text-amber-500 shrink-0">
-                          <Clock3 size={16} />
-                        </div>
-                        <div className="min-w-0">
-                          <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate group-hover:text-amber-400 transition-colors">
-                            {test.title}
-                          </strong>
-                          <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate mt-0.5">
-                            {test.duration_minutes || 60} {language === 'hi' ? 'मिनट' : 'mins'} • {test.total_marks ? `${test.total_marks} अंक` : 'Timed Exam'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <Link
-                        to={isCurrentFolderUnlocked ? `/quiz/${test.id}` : '#'}
-                        onClick={(e) => {
-                          if (!isCurrentFolderUnlocked) {
-                            e.preventDefault();
-                            setCheckoutItem({
-                              itemType: 'folder',
-                              itemId: folder.id,
-                              itemTitle: folder.title,
-                              tier: 'Folder Bundle',
-                              basePrice: pricing.amount
-                            });
-                          }
-                        }}
-                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-sm border border-indigo-400/20 min-h-[44px] transition-all"
+                  {folderTests.map((test) => {
+                    const canStartFolderTest = Boolean(test.is_free) || isCurrentFolderUnlocked;
+                    return (
+                      <article
+                        key={test.id}
+                        className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B]/70 bg-white shadow-xs border dark:border-slate-800 border-slate-200/80 hover:border-amber-400/40 transition-colors flex items-center justify-between gap-3 group"
                       >
-                        <span>{language === 'hi' ? 'मॉक टेस्ट दें' : 'Take Mock'}</span>
-                        <ArrowRight size={13} />
-                      </Link>
-                    </article>
-                  ))}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-xl dark:bg-amber-500/10 bg-amber-50 border dark:border-amber-500/20 border-amber-200 flex items-center justify-center text-amber-500 shrink-0">
+                            <Clock3 size={16} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate group-hover:text-amber-400 transition-colors">
+                                {test.title}
+                              </strong>
+                              {test.is_free && !isCurrentFolderUnlocked && (
+                                <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                                  FREE
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate mt-0.5">
+                              {test.duration_minutes || 60} {language === 'hi' ? 'मिनट' : 'mins'} • {test.total_marks ? `${test.total_marks} अंक` : 'Timed Exam'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <Link
+                          to={canStartFolderTest ? `/quiz/${test.id}` : '#'}
+                          onClick={(e) => {
+                            if (!canStartFolderTest) {
+                              e.preventDefault();
+                              setCheckoutItem({
+                                itemType: 'folder',
+                                itemId: folder.id,
+                                itemTitle: folder.title,
+                                tier: 'Folder Bundle',
+                                basePrice: pricing.amount
+                              });
+                            }
+                          }}
+                          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-sm border border-indigo-400/20 min-h-[44px] transition-all"
+                        >
+                          <span>{canStartFolderTest ? (language === 'hi' ? 'मॉक टेस्ट दें' : 'Take Mock') : (language === 'hi' ? 'अनलॉक करें' : 'Unlock')}</span>
+                          <ArrowRight size={13} />
+                        </Link>
+                      </article>
+                    );
+                  })}
                 </div>
               </div>
             )}

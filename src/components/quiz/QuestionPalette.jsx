@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Check, Flag, X } from 'lucide-react';
+import { Check, FileText, Flag, X } from 'lucide-react';
 import { normalizeCorrectAnswer, normalizeOptionKey } from '../../lib/tests';
 
 const QuestionPalette = memo(function QuestionPalette({
@@ -25,6 +25,7 @@ const QuestionPalette = memo(function QuestionPalette({
   language,
   goTo,
   onConfirmSubmit,
+  onOpenQuestionPaper,
   legendNode
 }) {
   return (
@@ -170,6 +171,22 @@ const QuestionPalette = memo(function QuestionPalette({
         <span><Check size={14} /> {attemptedCount}{' '}{language === 'hi' ? 'उत्तर दिए' : 'answered'}</span>
         <span><Flag size={14} /> {markedCount}{' '}{language === 'hi' ? 'समीक्षा के लिए' : 'for review'}</span>
       </div>
+
+      {onOpenQuestionPaper && (
+        <div className="px-3 pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPaletteOpen(false);
+              onOpenQuestionPaper();
+            }}
+            className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <FileText size={14} />
+            <span>{language === 'hi' ? 'संपूर्ण प्रश्न पत्र देखें' : 'Question Paper'}</span>
+          </button>
+        </div>
+      )}
 
       <div className="palette-footer">
         <span>{questions.length - attemptedCount}{' '}{language === 'hi' ? 'बिना उत्तर' : 'unanswered'}</span>

@@ -226,14 +226,14 @@ export default function ExploreExams() {
               onClick={() => switchHubTab('my')}
               className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 effectiveTab === 'my'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? '!bg-indigo-600 !text-white shadow-xs'
+                  : '!bg-transparent text-slate-700 dark:text-slate-200 hover:!bg-slate-100 dark:hover:!bg-slate-800/70'
               }`}
             >
               <CheckCircle2 size={15} />
               <span>{language === 'hi' ? 'मेरी परीक्षाएं' : 'My Exams'}</span>
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                effectiveTab === 'my' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'
+                effectiveTab === 'my' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-600 dark:text-slate-300'
               }`}>
                 {myExamIds.size}
               </span>
@@ -243,8 +243,8 @@ export default function ExploreExams() {
               onClick={() => switchHubTab('explore')}
               className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 effectiveTab === 'explore'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? '!bg-indigo-600 !text-white shadow-xs'
+                  : '!bg-transparent text-slate-700 dark:text-slate-200 hover:!bg-slate-100 dark:hover:!bg-slate-800/70'
               }`}
             >
               <GraduationCap size={15} />

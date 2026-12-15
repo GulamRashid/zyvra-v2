@@ -131,6 +131,22 @@ export function AuthProvider({ children }) {
       writeCachedJson(`${ACCESS_CACHE_PREFIX}${userId}`, nextAccess);
     }
 
+    if (profileResult?.data && !profileResult.data.email_verified) {
+      const authConfirmed = Boolean(activeSession?.user?.email_confirmed_at || activeSession?.user?.phone_confirmed_at);
+      if (authConfirmed) {
+        supabase
+          .from('profiles')
+          .update({ email_verified: true, updated_at: new Date().toISOString() })
+          .eq('id', userId)
+          .then(({ error: syncErr }) => {
+            if (!syncErr && userRef.current === userId) {
+              setProfile((current) => (current ? { ...current, email_verified: true } : current));
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
     if (profileResult?.data && !profileResult.data.referral_code) {
       ensureReferralCode(supabase, userId).then((code) => {
         if (code) setProfile((current) => current ? ({ ...current, referral_code: code }) : current);

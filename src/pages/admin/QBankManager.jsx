@@ -1251,6 +1251,7 @@ export default function QBankManager() {
   const [difficulty, setDifficulty] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [optionCountFilter, setOptionCountFilter] = useState('all');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [usageScopeFilter, setUsageScopeFilter] = useState('all');
 
   // Cascading Hierarchy Filters
@@ -1734,23 +1735,6 @@ export default function QBankManager() {
           </select>
         </label>
 
-        {/* Folder / Sub-folder */}
-        <div className="filter-select min-w-[220px]">
-          <span className="block text-xs font-semibold text-slate-400 mb-1">Folder</span>
-          <HierarchicalFolderSelect
-            folders={folders}
-            exams={exams}
-            selectedExamId={selectedExamId}
-            value={selectedFolderId}
-            onChange={(folderId) => {
-              setSelectedFolderId(folderId);
-              setSelectedChapterId('all');
-            }}
-            allOptionLabel="All folders"
-            showSearch={true}
-          />
-        </div>
-
         {/* Chapter */}
         <label className="filter-select">
           <span>Chapter</span>
@@ -1777,35 +1761,6 @@ export default function QBankManager() {
           </select>
         </label>
 
-        <label className="filter-select">
-          <span>Usage scope</span>
-          <select className="text-input" value={usageScopeFilter} onChange={(event) => setUsageScopeFilter(event.target.value)}>
-            <option value="all">All scopes</option>
-            <option value="both">Both</option>
-            <option value="practice_only">Practice Only</option>
-            <option value="test_only">Test Only</option>
-          </select>
-        </label>
-
-        {/* Options pattern */}
-        <label className="filter-select">
-          <span>Options</span>
-          <select className="text-input" value={optionCountFilter} onChange={(event) => setOptionCountFilter(event.target.value)}>
-            <option value="all">All options</option>
-            <option value="4">4-option</option>
-            <option value="5">5-option</option>
-          </select>
-        </label>
-
-        {/* Subject */}
-        <label className="filter-select">
-          <span>Subject</span>
-          <select className="text-input" value={subject} onChange={(event) => setSubject(event.target.value)}>
-            <option value="all">All subjects</option>
-            {subjects.map((item) => <option key={item}>{item}</option>)}
-          </select>
-        </label>
-
         {/* Difficulty */}
         <label className="filter-select">
           <span>Difficulty</span>
@@ -1816,6 +1771,72 @@ export default function QBankManager() {
             <option value="hard">Hard</option>
           </select>
         </label>
+
+        <div className="flex items-end">
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters((prev) => !prev)}
+            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+          >
+            <Filter size={13} />
+            <span>{showMoreFilters ? 'Hide Filters' : 'More Filters'}</span>
+            {([selectedFolderId, usageScopeFilter, optionCountFilter, subject].filter((v) => v !== 'all').length > 0) && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white">
+                {[selectedFolderId, usageScopeFilter, optionCountFilter, subject].filter((v) => v !== 'all').length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {showMoreFilters && (
+          <>
+            {/* Folder / Sub-folder */}
+            <div className="filter-select min-w-[220px]">
+              <span className="block text-xs font-semibold text-slate-400 mb-1">Folder</span>
+              <HierarchicalFolderSelect
+                folders={folders}
+                exams={exams}
+                selectedExamId={selectedExamId}
+                value={selectedFolderId}
+                onChange={(folderId) => {
+                  setSelectedFolderId(folderId);
+                  setSelectedChapterId('all');
+                }}
+                allOptionLabel="All folders"
+                showSearch={true}
+              />
+            </div>
+
+            <label className="filter-select">
+              <span>Usage scope</span>
+              <select className="text-input" value={usageScopeFilter} onChange={(event) => setUsageScopeFilter(event.target.value)}>
+                <option value="all">All scopes</option>
+                <option value="both">Both</option>
+                <option value="practice_only">Practice Only</option>
+                <option value="test_only">Test Only</option>
+              </select>
+            </label>
+
+            {/* Options pattern */}
+            <label className="filter-select">
+              <span>Options</span>
+              <select className="text-input" value={optionCountFilter} onChange={(event) => setOptionCountFilter(event.target.value)}>
+                <option value="all">All options</option>
+                <option value="4">4-option</option>
+                <option value="5">5-option</option>
+              </select>
+            </label>
+
+            {/* Subject */}
+            <label className="filter-select">
+              <span>Subject</span>
+              <select className="text-input" value={subject} onChange={(event) => setSubject(event.target.value)}>
+                <option value="all">All subjects</option>
+                {subjects.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+          </>
+        )}
       </div>
     </div>
 

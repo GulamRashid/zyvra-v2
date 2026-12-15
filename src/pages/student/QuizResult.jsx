@@ -33,6 +33,7 @@ import {
 } from '../../lib/tests';
 import { playRealisticSpeech, preloadAudio, stopSpeech } from '../../lib/hybridVoicePlayer';
 import { withTimeout } from '../../lib/examAttempt';
+import { getVirtualAttemptById, listVirtualAttemptsForTest } from '../../lib/virtualMiniTest';
 
 const RESULT_REQUEST_TIMEOUT_MS = 12000;
 
@@ -114,7 +115,14 @@ export default function QuizResult() {
   const [error, setError] = useState('');
 
   // Active Tab: 'review' (Question Review) | 'solutions' (Detailed Solutions) | 'analysis' (Topic Analysis) | 'compare' (Compare)
-  const [activeTab, setActiveTab] = useState('review');
+  const [activeTab, setActiveTab] = useState(() => {
+    const requestedTab = new URLSearchParams(location.search).get('tab');
+    return ['review', 'solutions', 'analysis', 'compare'].includes(requestedTab) ? requestedTab : 'review';
+  });
+  const [siblingAttempts, setSiblingAttempts] = useState([]);
+  const [reattemptMode, setReattemptMode] = useState(true);
+  const [revealedSolutions, setRevealedSolutions] = useState(() => new Set());
+  const [reattemptSelections, setReattemptSelections] = useState({});
   const [currentSolutionIndex, setCurrentSolutionIndex] = useState(0);
   const solutionCardRef = useRef(null);
   const { swipeHandlers: solutionSwipeHandlers } = useSwipeGesture({
@@ -490,10 +498,60 @@ export default function QuizResult() {
     }
   };
 
-  // Load Attempt Result from Supabase RPC
+  // Load Attempt Result from Supabase RPC or Virtual Mini-Test
   useEffect(() => {
     let active = true;
     const loadResult = async () => {
+      setRevealedSolutions(new Set());
+      setReattemptSelections({});
+
+      if (String(attemptId || '').startsWith('virtual-') || location.state?.virtualAttempt) {
+        const vAttempt = location.state?.virtualAttempt || getVirtualAttemptById(user?.id || 'guest', attemptId);
+        if (!vAttempt) {
+          throw new Error('This mini-test result could not be found on this device.');
+        }
+        const vTest = vAttempt.test || {};
+        const vQuestions = vAttempt.questions || [];
+        const vRespMap = new Map((vAttempt.responses || []).map((r) => [String(r.question_id), r]));
+        const builtSolutions = vQuestions.map((q) => {
+          const resp = vRespMap.get(String(q.id));
+          return {
+            question_id: q.id,
+            question: q,
+            selected_option: resp?.selected_option || null,
+            student_selected_ids: resp?.selected_option_id ? [resp.selected_option_id] : [],
+            correct_answer: q.correct_answer ?? q.correct_option ?? q.answer,
+            time_spent_seconds: resp?.time_spent_seconds || 0
+          };
+        });
+        const totalQ = vQuestions.length;
+        const maxM = Number(vAttempt.max_score || totalQ * Number(vTest.positive_marks || 1));
+        const pct = maxM > 0 ? Math.round((Number(vAttempt.score || 0) / maxM) * 100) : 0;
+        if (active) {
+          setResult({
+            attempt_id: vAttempt.id,
+            test_id: vAttempt.test_id,
+            test_title: vTest.title || 'Chapter Mini-Test',
+            chapter_id: vTest.chapter_id,
+            cutoff_marks: vTest.cutoff_marks,
+            score: vAttempt.score || 0,
+            total_marks: maxM,
+            percentage: pct,
+            total_questions: totalQ,
+            attempted_count: (vAttempt.correct_count || 0) + (vAttempt.incorrect_count || 0),
+            correct_count: vAttempt.correct_count || 0,
+            incorrect_count: vAttempt.incorrect_count || 0,
+            time_spent_seconds: vAttempt.time_taken_seconds || 0,
+            submitted_at: vAttempt.submitted_at,
+            solutions: builtSolutions
+          });
+          setSolutions(builtSolutions);
+          setSiblingAttempts(listVirtualAttemptsForTest(user?.id || 'guest', vAttempt.test_id));
+          setLoading(false);
+        }
+        return;
+      }
+
       if (!supabase) throw new Error('Supabase is not configured.');
       let resultData = null;
       let answerRows = [];
@@ -576,6 +634,21 @@ export default function QuizResult() {
         setPeerStats(resultData.peer_stats);
       }
       setSolutions(Array.isArray(answerRows) ? answerRows : []);
+      if (user?.id && resultData?.test_id) {
+        supabase
+          .from('test_attempts')
+          .select('id, score, max_score, submitted_at, completed_at, created_at, status')
+          .eq('user_id', user.id)
+          .eq('test_id', resultData.test_id)
+          .in('status', ['completed', 'submitted', 'graded', 'finished'])
+          .order('created_at', { ascending: true })
+          .then(({ data: attRows }) => {
+            if (active && Array.isArray(attRows) && attRows.length > 0) {
+              setSiblingAttempts(attRows);
+            }
+          })
+          .catch(() => {});
+      }
       refreshAccount().catch((err) => console.error('Account refresh error:', err));
       setLoading(false);
     };
@@ -1021,29 +1094,29 @@ export default function QuizResult() {
   return (
     <div className="min-h-screen dark:bg-[#0B1120] bg-[#F8FAFC] dark:text-slate-100 text-slate-900 transition-colors duration-200 overflow-x-hidden">
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 dark:bg-[#0B1120]/95 bg-white/95 backdrop-blur-md border-b dark:border-slate-800 border-slate-200 px-3.5 sm:px-6 py-2.5 sm:py-3 shadow-xs">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+      <header className="sticky top-0 z-30 dark:bg-[#0B1120]/95 bg-white/95 backdrop-blur-md border-b dark:border-slate-800 border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 shadow-xs">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => navigate(result?.chapter_id ? `/chapter/${result.chapter_id}` : returnTo, { replace: true })}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-white text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              className="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-white text-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
               aria-label="Back"
             >
               <ArrowLeft size={17} />
             </button>
-            <div className="flex items-center gap-2">
-              <Zap size={18} className="text-amber-500 dark:text-amber-400 shrink-0" />
-              <div>
+            <div className="flex items-center gap-2 min-w-0">
+              <Zap size={17} className="text-amber-500 dark:text-amber-400 shrink-0 hidden xs:block" />
+              <div className="min-w-0">
                 <span className="dark:text-white text-slate-900 font-black tracking-wider text-xs sm:text-sm block">Zyvra</span>
-                <span className="dark:text-slate-400 text-slate-600 text-[10px] font-bold block truncate max-w-[170px] sm:max-w-xs">
+                <span className="dark:text-slate-400 text-slate-600 text-[10px] font-bold block truncate max-w-[125px] sm:max-w-xs">
                   {testTitle}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {linkCopied && (
               <span
                 role="status"
@@ -1057,7 +1130,7 @@ export default function QuizResult() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
               title={appLanguage === 'hi' ? 'प्रिंट या PDF सेव करें' : 'Print / Save PDF Cheat Sheet'}
               aria-label="Print sheet"
             >
@@ -1066,7 +1139,7 @@ export default function QuizResult() {
             <button
               type="button"
               onClick={toggleBookmark}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
               aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark result'}
             >
               <Bookmark size={15} className={bookmarked ? 'fill-amber-400 text-amber-500' : ''} />
@@ -1082,7 +1155,7 @@ export default function QuizResult() {
                   setTimeout(() => setLinkCopied(false), 2500);
                 }
               }}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white transition-colors"
               aria-label={linkCopied ? 'Link copied' : 'Share'}
               title={linkCopied ? 'Link copied' : 'Share'}
             >
@@ -1097,6 +1170,47 @@ export default function QuizResult() {
         className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 overflow-x-hidden"
         {...resultTabSwipeHandlers}
       >
+        {/* Multi-Attempt Switcher (Attempt 1 | Attempt 2 | ...) */}
+        {siblingAttempts.length > 1 && (
+          <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-2xl dark:bg-[#1E293B]/80 bg-white border dark:border-slate-700/60 border-slate-200 shadow-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1 shrink-0">
+                {appLanguage === 'hi' ? 'प्रयास:' : 'Attempts:'}
+              </span>
+              {siblingAttempts.map((att, idx) => {
+                const isCurrentAtt = String(att.id) === String(attemptId);
+                return (
+                  <button
+                    key={att.id}
+                    type="button"
+                    onClick={() => {
+                      if (!isCurrentAtt) {
+                        navigate(`/quiz/result/${att.id}${activeTab === 'solutions' ? '?tab=solutions' : ''}`, {
+                          replace: true,
+                          state: att.is_virtual ? { virtualAttempt: att, returnTo } : { returnTo }
+                        });
+                      }
+                    }}
+                    className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-colors ${
+                      isCurrentAtt
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {appLanguage === 'hi' ? `प्रयास ${idx + 1}` : `Attempt ${idx + 1}`}
+                    {att.score !== undefined && att.score !== null ? ` (${formatScore(att.score)})` : ''}
+                  </button>
+                );
+              })}
+            </div>
+            {result?.submitted_at && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {new Date(result.submitted_at).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Navigation Tabs (Review Questions | Solutions | Topic Analysis | Compare) */}
         <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto select-none shadow-sm">
           <button
@@ -1157,6 +1271,43 @@ export default function QuizResult() {
         {/* ======================================================== */}
         {activeTab === 'review' && (
           <div className="space-y-4">
+            {/* Time-Sink Alert (Top 3 time-consuming questions >= 30s) */}
+            {(() => {
+              const timeSinks = solutions
+                .map((item, idx) => ({ item, idx, secs: Number(item?.time_spent_seconds || 0) }))
+                .filter((x) => x.secs >= 30)
+                .sort((a, b) => b.secs - a.secs)
+                .slice(0, 3);
+              if (timeSinks.length === 0) return null;
+              const totalSinkSecs = timeSinks.reduce((s, x) => s + x.secs, 0);
+              return (
+                <div className="p-3 sm:p-3.5 rounded-2xl dark:bg-amber-950/30 bg-amber-50/80 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold">
+                    <Clock3 size={15} className="text-amber-500 shrink-0" />
+                    <span>
+                      {appLanguage === 'hi'
+                        ? `समय चेतावनी: इन ${timeSinks.length} सवालों में ${Math.round(totalSinkSecs / 60) || 1}+ मिनट लगे—परीक्षा में इन्हें पहले स्किप करना सीखें।`
+                        : `Time-Sink Alert: You spent ${totalSinkSecs}s across ${timeSinks.length} question(s)—practice skipping these first.`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {timeSinks.map((x) => (
+                      <button
+                        key={x.idx}
+                        type="button"
+                        onClick={() => {
+                          setCurrentSolutionIndex(x.idx);
+                          setActiveTab('solutions');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 font-bold text-[11px] transition-colors"
+                      >
+                        Q{x.idx + 1} ({x.secs}s)
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             {/* 1v1 Challenger Battle Result Card (When in a 1v1 Match) */}
             {challenger && (
               <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30 shadow-xs space-y-3">
@@ -1362,10 +1513,10 @@ export default function QuizResult() {
                       {appLanguage === 'hi' ? '1v1 मुकाबला' : '1v1 Challenge'}
                     </span>
                   </div>
-                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 truncate mt-0.5">
+                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 mt-0.5">
                     {appLanguage === 'hi' ? 'किसी दोस्त को WhatsApp पर चुनौती दें' : 'Challenge a Study Partner on WhatsApp'}
                   </h4>
-                  <p className="text-[10px] sm:text-[11px] dark:text-slate-400 text-slate-500 font-medium truncate">
+                  <p className="text-[11px] dark:text-slate-400 text-slate-500 font-medium leading-snug">
                     {appLanguage === 'hi' ? 'दोस्त ठीक यही टेस्ट देगा और दोनों का स्कोर सीधे आमने-सामने तुलना होगा।' : 'Your friend solves the exact same test to compare scores head-to-head.'}
                   </p>
                 </div>
@@ -1817,8 +1968,8 @@ export default function QuizResult() {
                 </button>
               </div>
 
-              {/* Language Switcher */}
-              <div className="flex items-center gap-1 p-0.5 rounded-lg dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 shrink-0">
+              {/* Language Switcher (Desktop inline; on mobile shown cleanly in Re-attempt bar below) */}
+              <div className="hidden sm:flex items-center gap-1 p-0.5 rounded-lg dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 shrink-0">
                 <button
                   type="button"
                   onClick={() => setLanguage('en')}
@@ -1844,6 +1995,61 @@ export default function QuizResult() {
               </div>
             </div>
 
+            {/* Re-attempt Mode (Hide / Show Answer) Toggle Bar */}
+            <div className="p-2.5 sm:px-4 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-3 flex-wrap shadow-xs">
+              <div className="flex items-center gap-2 text-xs">
+                <span className={`px-2 py-0.5 rounded-full font-black text-[10px] uppercase tracking-wider ${
+                  reattemptMode
+                    ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
+                    : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                }`}>
+                  {reattemptMode
+                    ? (appLanguage === 'hi' ? 'री-अटेम्प्ट मोड: ON' : 'Re-attempt Mode: ON')
+                    : (appLanguage === 'hi' ? 'री-अटेम्प्ट मोड: OFF' : 'Re-attempt Mode: OFF')}
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 font-medium">
+                  {reattemptMode
+                    ? (appLanguage === 'hi' ? 'उत्तर छिपे हैं — किसी विकल्प पर क्लिक करके जांचें' : 'Answers hidden — click an option to test yourself')
+                    : (appLanguage === 'hi' ? 'सभी उत्तर और व्याख्या दिख रहे हैं' : 'All answers & explanations visible')}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex sm:hidden items-center gap-0.5 p-0.5 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                      language === 'en' ? '!bg-indigo-600 !text-white' : 'text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('hi')}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                      language === 'hi' ? '!bg-indigo-600 !text-white' : 'text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    HI
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReattemptMode((prev) => !prev)}
+                  className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
+                    reattemptMode
+                      ? 'bg-indigo-600 text-white border-indigo-500'
+                      : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-200 text-slate-700 border-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {reattemptMode
+                    ? (appLanguage === 'hi' ? 'सभी उत्तर दिखाएं' : 'Show All Answers')
+                    : (appLanguage === 'hi' ? 'उत्तर छिपाएं' : 'Hide Answers')}
+                </button>
+              </div>
+            </div>
+
             {/* Question & Options Card */}
             {(() => {
               const question = currentSolution.question || currentSolution;
@@ -1855,6 +2061,9 @@ export default function QuizResult() {
               const isCorrect = status.isCorrect;
               const qId = String(question.id || currentSolution?.question_id || `q-${currentSolutionIndex}`);
               const isSavedInMistakes = mistakeSavedIds.has(qId);
+              const isRevealed = !reattemptMode || revealedSolutions.has(currentSolutionIndex);
+              const reattemptPick = reattemptSelections[currentSolutionIndex] || null;
+              const reattemptCorrect = reattemptPick ? reattemptPick === correctKey : false;
 
               const qEn = question.question_text_en || getLocalizedEnglish(question.question_text) || question.text || '';
               const qHi = question.question_text_hi || getStoredHindi(question.question_text) || question.text_hi || '';
@@ -1868,14 +2077,32 @@ export default function QuizResult() {
                 >
                   <div className="dark:bg-[#1E293B]/85 bg-white shadow-sm backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-3xl p-4 sm:p-6 space-y-4">
                     {/* Meta tag */}
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-black dark:bg-indigo-500/20 bg-indigo-100 dark:text-indigo-300 text-indigo-800 border dark:border-indigo-500/30 border-indigo-300">
-                        Q{currentSolutionIndex + 1}
-                      </span>
-                      <span className="text-xs font-bold dark:text-slate-400 text-slate-600 flex items-center gap-1">
-                        <BookOpen size={13} />
-                        <span>{question.subject || 'Human Physiology'}</span>
-                      </span>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-black dark:bg-indigo-500/20 bg-indigo-100 dark:text-indigo-300 text-indigo-800 border dark:border-indigo-500/30 border-indigo-300">
+                          Q{currentSolutionIndex + 1}
+                        </span>
+                        <span className="text-xs font-bold dark:text-slate-400 text-slate-600 flex items-center gap-1">
+                          <BookOpen size={13} />
+                          <span>{question.subject || 'General'}</span>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {Number(currentSolution?.time_spent_seconds || 0) > 0 && (
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            ⏱ {currentSolution.time_spent_seconds}s
+                          </span>
+                        )}
+                        {reattemptMode && !isRevealed && (
+                          <button
+                            type="button"
+                            onClick={() => setRevealedSolutions((prev) => new Set([...prev, currentSolutionIndex]))}
+                            className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-colors"
+                          >
+                            {appLanguage === 'hi' ? 'समाधान देखें' : 'View Solution'}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Localized Question Text */}
@@ -1885,7 +2112,22 @@ export default function QuizResult() {
                       </h3>
                     </div>
 
-                    {/* Options list with High-Fidelity Status Highlights */}
+                    {reattemptPick && isRevealed && (
+                      <div className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                        reattemptCorrect
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                          : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                      }`}>
+                        {reattemptCorrect ? <CheckCircle2 size={15} /> : <CircleX size={15} />}
+                        <span>
+                          {reattemptCorrect
+                            ? (appLanguage === 'hi' ? 'शाबाश! बिल्कुल सही उत्तर।' : 'You got it right!')
+                            : (appLanguage === 'hi' ? `गलत चुना (${reattemptPick}) — सही उत्तर ${correctKey} है।` : `Not quite (${reattemptPick}) — Correct answer is ${correctKey}.`)}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Options list with Hide/Show Answer & High-Fidelity Status Highlights */}
                     <div className="space-y-2 pt-1">
                       {options.map(([key, opt]) => {
                         const optEn = getLocalizedEnglish(opt);
@@ -1894,24 +2136,35 @@ export default function QuizResult() {
                         const optId = isOptionUuid(opt?.id) ? opt.id : null;
                         const selectedIds = Array.isArray(currentSolution.student_selected_ids) ? currentSolution.student_selected_ids : [];
                         const correctIds = Array.isArray(currentSolution.correct_option_ids) ? currentSolution.correct_option_ids : [];
-                        const isThisCorrect = (optId && (opt?.is_correct === true || correctIds.includes(optId))) || (!optId && key === correctKey);
-                        const isThisSelected = (optId && selectedIds.length > 0 && selectedIds.includes(optId)) || (!selectedIds.length && chosenKey === key);
+                        const isThisCorrect = isRevealed && ((optId && (opt?.is_correct === true || correctIds.includes(optId))) || (!optId && key === correctKey));
+                        const isOriginalSelected = (optId && selectedIds.length > 0 && selectedIds.includes(optId)) || (!selectedIds.length && chosenKey === key);
+                        const isThisWrongReattempt = isRevealed && reattemptPick === key && !isThisCorrect;
+                        const isThisWrongOriginal = isRevealed && !reattemptPick && isOriginalSelected && !isThisCorrect;
 
                         let optionClasses = 'border dark:border-slate-700/60 border-slate-200 dark:bg-slate-900/60 bg-slate-50 dark:text-slate-200 text-slate-800';
                         let badgeClasses = 'dark:bg-slate-800 bg-slate-200 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700';
 
-                        if (isThisCorrect) {
+                        if (!isRevealed) {
+                          optionClasses += ' hover:border-indigo-500 hover:bg-indigo-500/5 cursor-pointer';
+                        } else if (isThisCorrect) {
                           optionClasses = 'border-2 border-emerald-500 dark:bg-emerald-500/10 bg-emerald-50/90 dark:text-white text-slate-900 shadow-xs';
                           badgeClasses = 'bg-emerald-500 text-slate-950 font-black border-emerald-500';
-                        } else if (isThisSelected && !isThisCorrect) {
+                        } else if (isThisWrongReattempt || isThisWrongOriginal) {
                           optionClasses = 'border-2 border-red-500/80 dark:bg-red-950/40 bg-red-50 dark:text-red-100 text-red-900';
                           badgeClasses = 'bg-red-500 text-white font-black border-red-500';
                         }
 
+                        const OptionTag = !isRevealed ? 'button' : 'div';
+
                         return (
-                          <div
+                          <OptionTag
                             key={optId || key}
-                            className={`p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-colors ${optionClasses}`}
+                            type={!isRevealed ? 'button' : undefined}
+                            onClick={!isRevealed ? () => {
+                              setReattemptSelections((prev) => ({ ...prev, [currentSolutionIndex]: key }));
+                              setRevealedSolutions((prev) => new Set([...prev, currentSolutionIndex]));
+                            } : undefined}
+                            className={`w-full text-left p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-colors min-h-[52px] ${optionClasses}`}
                           >
                             <div className="flex items-center gap-3 flex-1 min-w-0">
                               <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badgeClasses}`}>
@@ -1922,19 +2175,28 @@ export default function QuizResult() {
                               </div>
                             </div>
 
-                            {isThisCorrect && (
-                              <CheckCircle2 size={20} className="text-emerald-400 shrink-0" />
-                            )}
-                            {isThisSelected && !isThisCorrect && (
-                              <CircleX size={20} className="text-red-500 shrink-0" />
-                            )}
-                          </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isRevealed && isOriginalSelected && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  {appLanguage === 'hi' ? 'आपका प्रयास' : 'Your Attempt'}
+                                </span>
+                              )}
+                              {isThisCorrect && (
+                                <CheckCircle2 size={20} className="text-emerald-400 shrink-0" />
+                              )}
+                              {(isThisWrongReattempt || isThisWrongOriginal) && (
+                                <CircleX size={20} className="text-red-500 shrink-0" />
+                              )}
+                            </div>
+                          </OptionTag>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Correct Answer Confirmation Bar (Matching Mockup 1794580723887.png) */}
+                  {isRevealed && (
+                    <>
+                  {/* Correct Answer Confirmation Bar */}
                   <div className="p-3.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-400">
                       <CheckCircle2 size={18} />
@@ -2039,7 +2301,7 @@ export default function QuizResult() {
                         )}
                         {/* Main explanation body */}
                         <div className="p-3.5 dark:bg-slate-900/60 bg-slate-50 rounded-2xl border dark:border-slate-700/50 border-slate-200">
-                          <QuestionFormatter text={currentParsed.mainExplanation || 'Explanation details for this question.'} language={language} />
+                          <QuestionFormatter text={currentParsed.mainExplanation || 'Explanation details for this question.'} language={language} variant="explanation" />
                         </div>
 
                         {/* Why other options are wrong section (Matching Mockup 1794580723887.png) */}
@@ -2084,32 +2346,34 @@ export default function QuizResult() {
                       </div>
                     )}
                   </div>
+                    </>
+                  )}
 
                   {/* Navigation Controls */}
-                  <div className="pt-2 flex items-center justify-between gap-2 sm:gap-3">
+                  <div className="p-2.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 shadow-sm grid grid-cols-[auto_1fr_auto] items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setCurrentSolutionIndex((prev) => Math.max(0, prev - 1))}
                       disabled={currentSolutionIndex === 0}
-                      className="px-3 sm:px-4 py-2.5 rounded-full dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 min-h-[44px]"
+                      className="px-3.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 min-h-[44px] whitespace-nowrap"
                     >
-                      <ChevronLeft size={16} /> <span className="hidden xs:inline">Previous</span>
+                      <ChevronLeft size={16} /> <span>{appLanguage === 'hi' ? 'पिछला' : 'Prev'}</span>
                     </button>
 
                     <Link
                       to="/tests"
-                      className="px-3 sm:px-4 py-2.5 rounded-full dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs flex items-center gap-1.5 min-h-[44px]"
+                      className="justify-self-center px-3.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800/70 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
                     >
-                      <Target size={14} /> <span>Practice Hub</span>
+                      <Target size={14} /> <span>{appLanguage === 'hi' ? 'टेस्ट हब' : 'Tests'}</span>
                     </Link>
 
                     <button
                       type="button"
                       onClick={() => setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1))}
                       disabled={currentSolutionIndex === solutions.length - 1}
-                      className="px-4 sm:px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-xs hover:bg-indigo-500 transition-colors flex items-center gap-1 min-h-[44px]"
+                      className="px-4 sm:px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1 min-h-[44px] whitespace-nowrap"
                     >
-                      <span>Next</span> <ChevronRight size={16} />
+                      <span>{appLanguage === 'hi' ? 'अगला' : 'Next'}</span> <ChevronRight size={16} />
                     </button>
                   </div>
                 </div>
@@ -2316,7 +2580,7 @@ export default function QuizResult() {
               </div>
             ) : (() => {
               const totalAttempts = Number(peerStats?.total_attempts ?? 1);
-              const hasEnoughPeers = totalAttempts >= 3;
+              const hasEnoughPeers = totalAttempts >= 10;
               const sumSolutionTime = questionTimingRows.reduce((sum, r) => sum + r.timeSpent, 0);
               const timeSpent = Math.max(
                 Number(result?.time_spent_seconds || 0),
@@ -2326,51 +2590,73 @@ export default function QuizResult() {
               const divisor = totalQuestions > 0 ? totalQuestions : Math.max(1, solutions.length);
               const avgTimePerQuestion = timeSpent > 0 && divisor > 0 ? Math.round(timeSpent / divisor) : null;
               const userScore = score;
+              const maxScoreVal = totalMarks || divisor;
+              const targetCutoff = Number(result?.cutoff_marks) > 0
+                ? Number(result.cutoff_marks)
+                : Math.round(maxScoreVal * 0.6 * 100) / 100;
+              const cutoffDiff = Math.round((userScore - targetCutoff) * 100) / 100;
               const avgScore = peerStats?.average_score;
               const scoreDiff = peerStats?.score_diff ?? 0;
               const percentile = peerStats?.percentile;
               const highestScore = peerStats?.highest_score;
+              const accuracyPct = stats.attemptedCount > 0 ? Math.round((stats.correctCount / stats.attemptedCount) * 100) : 0;
 
               return (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                  {/* Card 1: Percentile */}
+                  {/* Card 1: Percentile OR Target Cutoff */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">Your Percentile</div>
-                    <div className="text-base sm:text-xl font-black dark:text-amber-400 text-amber-600 my-1">
-                      {hasEnoughPeers && percentile !== undefined && percentile !== null ? `${percentile}%` : 'Not enough data yet'}
+                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                      {hasEnoughPeers ? 'Your Percentile' : 'Target Cutoff'}
                     </div>
-                    <span className="text-[11px] font-semibold dark:text-indigo-400 text-indigo-600">
+                    <div className="text-lg sm:text-xl font-black dark:text-amber-400 text-amber-600 my-1">
+                      {hasEnoughPeers && percentile !== undefined && percentile !== null
+                        ? `${percentile}%`
+                        : `${formatScore(targetCutoff)} / ${formatScore(maxScoreVal)}`}
+                    </div>
+                    <span className={`text-[11px] font-semibold ${hasEnoughPeers ? 'dark:text-indigo-400 text-indigo-600' : cutoffDiff >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                       {hasEnoughPeers
                         ? `Top ${Math.max(1, Math.round(100 - Number(percentile || 0)))}% (${formatCount(totalAttempts, 'attempt')})`
-                        : `${totalAttempts}/3 attempts recorded`}
+                        : cutoffDiff >= 0
+                        ? `+${formatScore(cutoffDiff)} above cutoff`
+                        : `${formatScore(Math.abs(cutoffDiff))} below cutoff`}
                     </span>
                   </div>
 
-                  {/* Card 2: Average Score */}
+                  {/* Card 2: Average Score OR Accuracy Verdict */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">Average Score</div>
-                    <div className="text-base sm:text-xl font-black dark:text-white text-slate-900 my-1">
-                      {hasEnoughPeers && avgScore !== undefined && avgScore !== null ? avgScore : 'Not enough data yet'}
+                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                      {hasEnoughPeers ? 'Average Score' : 'Accuracy'}
                     </div>
-                    <span className={`text-[11px] font-semibold ${!hasEnoughPeers ? 'dark:text-slate-400 text-slate-500' : scoreDiff >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                      {hasEnoughPeers ? `${scoreDiff >= 0 ? `+${scoreDiff}` : scoreDiff} vs Avg` : `Your score: ${userScore}`}
+                    <div className="text-lg sm:text-xl font-black dark:text-white text-slate-900 my-1">
+                      {hasEnoughPeers && avgScore !== undefined && avgScore !== null ? avgScore : `${accuracyPct}%`}
+                    </div>
+                    <span className={`text-[11px] font-semibold ${
+                      hasEnoughPeers
+                        ? (scoreDiff >= 0 ? 'text-emerald-500' : 'text-rose-500')
+                        : (accuracyPct >= 75 ? 'text-emerald-500' : accuracyPct >= 50 ? 'text-amber-500' : 'text-rose-500')
+                    }`}>
+                      {hasEnoughPeers
+                        ? `${scoreDiff >= 0 ? `+${scoreDiff}` : scoreDiff} vs Avg`
+                        : (accuracyPct >= 75 ? 'High Precision' : accuracyPct >= 50 ? 'Good, keep improving' : 'Review Mistakes')}
                     </span>
                   </div>
 
-                  {/* Card 3: Topper vs You */}
+                  {/* Card 3: Topper vs You OR Your Best */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">Topper vs You</div>
-                    <div className="text-base sm:text-xl font-black text-amber-500 dark:text-amber-400 my-1">
+                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                      {hasEnoughPeers ? 'Topper vs You' : 'Your Score'}
+                    </div>
+                    <div className="text-lg sm:text-xl font-black text-amber-500 dark:text-amber-400 my-1">
                       {hasEnoughPeers && highestScore !== undefined && highestScore !== null ? (
                         <>{score} <span className="text-xs font-semibold text-slate-400">vs {highestScore}</span></>
                       ) : (
-                        'Not enough data yet'
+                        `${formatScore(userScore)} / ${formatScore(maxScoreVal)}`
                       )}
                     </div>
                     <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                       {hasEnoughPeers && highestScore !== undefined && highestScore !== null
                         ? (score >= highestScore ? 'You are the Topper!' : `Diff: -${Math.max(0, highestScore - score)} marks`)
-                        : 'Needs 3+ peer attempts'}
+                        : `${siblingAttempts.length || 1} attempt(s) saved`}
                     </span>
                   </div>
 

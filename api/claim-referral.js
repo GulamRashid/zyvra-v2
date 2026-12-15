@@ -156,9 +156,11 @@ export async function handleClaimReferral(req, res) {
       await adminClient.from('coin_ledger').insert({
         user_id: referrer.id,
         amount: referrerCoins,
-        transaction_type: 'credit',
+        tx_type: 'credit',
+        source: 'referral_bonus',
         reason: 'Referral reward: invited a student',
-        description: `Referral bonus for inviting a student`
+        reference_id: String(user.id),
+        balance_after: newRefBal
       });
     } catch {}
 
@@ -167,7 +169,8 @@ export async function handleClaimReferral(req, res) {
         user_id: referrer.id,
         amount: referrerCoins,
         transaction_type: 'credit',
-        reason: 'Referral reward: invited a student'
+        reason: 'Referral reward: invited a student',
+        description: 'Referral bonus for inviting a student'
       });
     } catch {}
 
@@ -187,9 +190,11 @@ export async function handleClaimReferral(req, res) {
       await adminClient.from('coin_ledger').insert({
         user_id: user.id,
         amount: referredCoins,
-        transaction_type: 'credit',
+        tx_type: 'credit',
+        source: 'referral_bonus',
         reason: 'Referral bonus: joined with invite code',
-        description: `Welcome bonus for using referral code ${cleanCode}`
+        reference_id: String(referrer.id),
+        balance_after: newMyBal
       });
     } catch {}
 
@@ -198,7 +203,8 @@ export async function handleClaimReferral(req, res) {
         user_id: user.id,
         amount: referredCoins,
         transaction_type: 'credit',
-        reason: 'Referral bonus: joined with invite code'
+        reason: 'Referral bonus: joined with invite code',
+        description: `Welcome bonus for using referral code ${cleanCode}`
       });
     } catch {}
 

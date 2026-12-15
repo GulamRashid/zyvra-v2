@@ -72,17 +72,19 @@ export default function TestHub() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Tab State: 'subjects' | 'chapters' | 'tests' | 'custom'
+  // Tab State: 'tests' (default unified Test Series) | 'chapters' | 'subjects' | 'custom'
   const [activeTab, setActiveTab] = useState(() => {
     const params = new URLSearchParams(location.search);
-    if (params.get('tab') === 'mock' || params.get('tab') === 'tests') return 'tests';
-    return 'subjects';
+    const requested = params.get('tab');
+    if (requested === 'mock' || requested === 'tests') return 'tests';
+    if (['subjects', 'chapters', 'custom'].includes(requested)) return requested;
+    return 'tests';
   });
 
   useEffect(() => {
     const requestedTab = new URLSearchParams(location.search).get('tab');
     const nextTab = requestedTab === 'mock' ? 'tests' : requestedTab;
-    setActiveTab(['subjects', 'chapters', 'tests', 'custom'].includes(nextTab) ? nextTab : 'subjects');
+    setActiveTab(['subjects', 'chapters', 'tests', 'custom'].includes(nextTab) ? nextTab : 'tests');
   }, [location.search]);
 
   const [tests, setTests] = useState([]);
@@ -130,72 +132,68 @@ export default function TestHub() {
   }, [folders, selectedExamId]);
 
   // Hierarchy Resolver for Chapter
-  const getChapterHierarchy = useCallback((chapter) => {
-    if (!chapter) return { examId: null, classFolderId: null, examTitle: '', classTitle: '', subjectTitle: '', chapterTitle: '', badge: '' };
-    const folder = folderById.get(chapter.folder_id);
-    if (!folder) return { examId: null, classFolderId: null, examTitle: '', classTitle: '', subjectTitle: chapter.subject || '', chapterTitle: chapter.title || '', badge: '' };
-
-    const parent = (folder.parent_folder_id || folder.parent_id)
-      ? folderById.get(folder.parent_folder_id || folder.parent_id)
-      : null;
-    const rootParent = parent && (parent.parent_folder_id || parent.parent_id)
-      ? folderById.get(parent.parent_folder_id || parent.parent_id)
-      : null;
-
-    const examId = folder.exam_id || parent?.exam_id || rootParent?.exam_id;
-    const exam = examId ? examById.get(examId) : null;
-    const classFolder = rootParent || parent;
-
-    if (classFolder) {
-      const examName = exam?.title || '';
-      const className = classFolder.title || '';
-      return {
-        examId,
-        classFolderId: classFolder.id,
-        examTitle: examName,
-        classTitle: className,
-        subjectTitle: folder.title || chapter.subject || '',
-        chapterTitle: chapter.title || '',
-        badge: examName && className ? `${examName} • ${className}` : (examName || className)
-      };
+  const getFolderChain = useCallback((startFolderId) => {
+    const chain = [];
+    const seen = new Set();
+    let curr = startFolderId ? folderById.get(startFolderId) : null;
+    while (curr && !seen.has(curr.id)) {
+      seen.add(curr.id);
+      chain.unshift(curr);
+      const parentId = curr.parent_folder_id || curr.parent_id;
+      curr = parentId ? folderById.get(parentId) : null;
     }
+    return chain;
+  }, [folderById]);
 
+  const getChapterHierarchy = useCallback((chapter) => {
+    if (!chapter) return { examId: null, classFolderId: null, examTitle: '', classTitle: '', subjectTitle: '', chapterTitle: '', folderPath: '', badge: '' };
+    const chain = getFolderChain(chapter.folder_id);
+    if (chain.length === 0) return { examId: null, classFolderId: null, examTitle: '', classTitle: '', subjectTitle: chapter.subject || '', chapterTitle: chapter.title || '', folderPath: '', badge: '' };
+
+    const leafFolder = chain[chain.length - 1];
+    const rootFolder = chain[0];
+    const examId = [...chain].reverse().find((f) => f.exam_id)?.exam_id || null;
+    const exam = examId ? examById.get(examId) : null;
     const examName = exam?.title || '';
-    const className = folder.title || '';
+    const className = rootFolder.title || '';
+    const folderPath = chain.map((f) => f.title).filter(Boolean).join(' / ');
+
     return {
       examId,
-      classFolderId: folder.id,
+      classFolderId: rootFolder.id,
       examTitle: examName,
       classTitle: className,
-      subjectTitle: chapter.subject || '',
+      subjectTitle: chain.length > 1 ? leafFolder.title : (chapter.subject || ''),
       chapterTitle: chapter.title || '',
+      folderPath,
       badge: examName && className ? `${examName} • ${className}` : (examName || className)
     };
-  }, [folderById, examById]);
+  }, [getFolderChain, examById]);
 
   // Hierarchy Resolver for Test
   const getTestHierarchy = useCallback((test) => {
-    if (!test) return { badge: '', examId: null, classFolderId: null, subjectTitle: '', classTitle: '', chapterTitle: '' };
+    if (!test) return { badge: '', examId: null, classFolderId: null, subjectTitle: '', classTitle: '', chapterTitle: '', folderPath: '' };
     if (test.chapter_id) {
       const ch = chapterById.get(test.chapter_id);
       if (ch) return getChapterHierarchy(ch);
     }
     if (test.folder_id) {
-      const folder = folderById.get(test.folder_id);
-      if (folder) {
-        const parent = (folder.parent_folder_id || folder.parent_id)
-          ? folderById.get(folder.parent_folder_id || folder.parent_id)
-          : null;
-        const examId = folder.exam_id || parent?.exam_id || test.exam_id;
+      const chain = getFolderChain(test.folder_id);
+      if (chain.length > 0) {
+        const leafFolder = chain[chain.length - 1];
+        const rootFolder = chain[0];
+        const examId = [...chain].reverse().find((f) => f.exam_id)?.exam_id || test.exam_id || null;
         const exam = examId ? examById.get(examId) : null;
         const examName = exam?.title || '';
-        const className = parent?.title || folder.title || '';
+        const className = rootFolder.title || '';
+        const folderPath = chain.map((f) => f.title).filter(Boolean).join(' / ');
         return {
           examId,
-          classFolderId: parent?.id || folder.id,
+          classFolderId: rootFolder.id,
           classTitle: className,
-          subjectTitle: parent ? folder.title : '',
+          subjectTitle: chain.length > 1 ? leafFolder.title : '',
           chapterTitle: '',
+          folderPath,
           badge: examName && className ? `${examName} • ${className}` : (examName || className)
         };
       }
@@ -208,11 +206,12 @@ export default function TestHub() {
         classTitle: '',
         subjectTitle: '',
         chapterTitle: '',
+        folderPath: '',
         badge: exam?.title || ''
       };
     }
-    return { badge: '', examId: null, classFolderId: null, subjectTitle: '', classTitle: '', chapterTitle: '' };
-  }, [chapterById, folderById, examById, getChapterHierarchy]);
+    return { badge: '', examId: null, classFolderId: null, subjectTitle: '', classTitle: '', chapterTitle: '', folderPath: '' };
+  }, [chapterById, getFolderChain, examById, getChapterHierarchy]);
 
 
   // Fetch tests and user attempts strictly from Supabase
@@ -285,8 +284,12 @@ export default function TestHub() {
         }
       }
     } catch (err) {
-      console.error('Failed to load test hub:', err);
-      setLoadError('Could not load tests. Please try again.');
+      if (!user) {
+        setLoadError('');
+      } else {
+        console.error('Failed to load test hub:', err);
+        setLoadError('Could not load tests. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -502,24 +505,27 @@ export default function TestHub() {
         const matchesBadge = String(h.badge || '').toLowerCase().includes(q);
         if (!matchesTitle && !matchesDesc && !matchesBadge) return false;
       }
-      if (testFilter === 'timed') {
-        return test.solution_mode === 'after_submit';
+      if (testFilter === 'full_mock') {
+        const qCnt = questionCounts[test.id] ?? (Number(test.question_count) || 0);
+        return test.test_type === 'full_mock' || (!test.test_type && qCnt >= 50);
+      }
+      if (testFilter === 'sectional') {
+        return test.test_type === 'sectional_test';
       }
       if (testFilter === 'free') {
         return test.is_free || !test.price;
       }
       if (testFilter === 'chapter') {
-        return Boolean(test.chapter_id);
+        return test.test_type === 'chapter_test' || Boolean(test.chapter_id);
       }
       if (testFilter === 'pyq') {
-        const h = getTestHierarchy(test);
-        return isPyqFolderOrTitle(test.title) || isPyqFolderOrTitle(h.badge) || isPyqFolderOrTitle(h.folderPath);
+        return test.test_type === 'pyq' || isPyqFolderOrTitle(test.title) || isPyqFolderOrTitle(h.badge) || isPyqFolderOrTitle(h.folderPath);
       }
       return true;
     });
-  }, [tests, getTestHierarchy, selectedExamId, selectedClassId, searchQuery, testFilter]);
+  }, [tests, questionCounts, getTestHierarchy, selectedExamId, selectedClassId, searchQuery, testFilter]);
 
-  const testHubTabs = ['subjects', 'chapters', 'tests'];
+  const testHubTabs = ['tests', 'chapters', 'subjects'];
   const { containerRef: testHubSwipeRef, swipeHandlers: testHubSwipeHandlers } = useSmoothSwipe({
     tabs: testHubTabs,
     activeTab,
@@ -545,7 +551,27 @@ export default function TestHub() {
       </div>
 
       <div className="space-y-4 sm:space-y-6 relative z-10">
-        {loadError && (
+        {!user && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/30 px-4 py-3.5 text-sm text-indigo-950 dark:text-indigo-100">
+            <div className="space-y-0.5">
+              <strong className="block text-sm font-black">
+                {language === 'hi' ? 'टेस्ट सीरीज और प्रगति देखने के लिए साइन इन करें' : 'Sign in to access your Test Series & Progress'}
+              </strong>
+              <span className="text-xs text-indigo-700 dark:text-indigo-300">
+                {language === 'hi'
+                  ? 'गेस्ट मोड में लाइव टेस्ट और पिछले प्रयास लॉक रहते हैं।'
+                  : 'Full mocks, chapter mini-tests, and attempt history require a free Zyvra account.'}
+              </span>
+            </div>
+            <Link
+              to="/auth"
+              className="shrink-0 min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black inline-flex items-center justify-center shadow-xs transition-colors"
+            >
+              {language === 'hi' ? 'साइन इन करें →' : 'Sign In →'}
+            </Link>
+          </div>
+        )}
+        {loadError && user && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
             <span>{loadError}</span>
             <button
@@ -625,21 +651,21 @@ export default function TestHub() {
           </div>
         )}
 
-        {/* Navigation Tabs with Distinct Section Separation (Practice vs Chapter Tests vs Custom) */}
-        <div role="tablist" aria-label={language === 'hi' ? 'अभ्यास अनुभाग' : 'Practice sections'} className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto shadow-sm">
+        {/* Navigation Tabs: Unified Test Series Hub */}
+        <div role="tablist" aria-label={language === 'hi' ? 'टेस्ट अनुभाग' : 'Test sections'} className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto shadow-sm">
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'subjects'}
-            onClick={() => navigate('/tests?tab=subjects', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
-              activeTab === 'subjects'
+            aria-selected={activeTab === 'tests'}
+            onClick={() => navigate('/tests?tab=tests', { replace: true })}
+            className={`flex-1 min-w-[95px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+              activeTab === 'tests'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <Layers size={14} />
-            <span>{language === 'hi' ? 'विषय' : 'Subjects'}</span>
+            <Target size={14} />
+            <span>{language === 'hi' ? 'मॉक व मिनी-टेस्ट' : 'Mock & Mini-Tests'}</span>
           </button>
 
           <button
@@ -647,29 +673,29 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'chapters'}
             onClick={() => navigate('/tests?tab=chapters', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`flex-1 min-w-[85px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'chapters'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
             <BookOpen size={14} />
-            <span>{language === 'hi' ? 'अध्याय अभ्यास' : 'Chapter Practice'}</span>
+            <span>{language === 'hi' ? 'अध्याय' : 'Chapters'}</span>
           </button>
 
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'tests'}
-            onClick={() => navigate('/tests?tab=tests', { replace: true })}
-            className={`flex-1 min-w-[75px] sm:min-w-[90px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
-              activeTab === 'tests'
+            aria-selected={activeTab === 'subjects'}
+            onClick={() => navigate('/tests?tab=subjects', { replace: true })}
+            className={`flex-1 min-w-[75px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+              activeTab === 'subjects'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <Target size={14} />
-            <span>{language === 'hi' ? 'टेस्ट एवं सेट' : 'Tests & Sets'}</span>
+            <Layers size={14} />
+            <span>{language === 'hi' ? 'विषय' : 'Subjects'}</span>
           </button>
         </div>
 
@@ -683,7 +709,7 @@ export default function TestHub() {
               {activeTab === 'chapters'
                 ? (language === 'hi' ? 'अध्याय-वार अभ्यास (Self-Paced Practice)' : 'Chapter-Wise Practice')
                 : activeTab === 'tests'
-                ? (language === 'hi' ? 'अध्याय टेस्ट और अभ्यास सेट (समयबद्ध + तुरंत उत्तर)' : 'Chapter Assessments & Practice Sets')
+                ? (language === 'hi' ? 'फुल मॉक्स, PYQs और 10-प्रश्नों वाले चैप्टर मिनी-टेस्ट (सबमिट के बाद समाधान)' : 'Full Mocks, PYQs & 10-Q Chapter Mini-Tests')
                 : activeTab === 'custom'
                 ? (language === 'hi' ? 'कस्टम टेस्ट जनरेटर (Personalized Test Builder)' : 'Custom Test Builder')
                 : (language === 'hi' ? 'विषय-वार अध्ययन संरचना (Subject Hierarchy)' : 'Subject Learning Hierarchy')}
@@ -692,7 +718,7 @@ export default function TestHub() {
               {activeTab === 'chapters'
                 ? (language === 'hi' ? 'अपनी गति से सीखें, हर सवाल का विस्तृत समाधान तुरंत देखें।' : 'Learn at your own pace with instant step-by-step solutions.')
                 : activeTab === 'tests'
-                ? (language === 'hi' ? 'समयबद्ध अध्याय मास्टरी टेस्ट और अभ्यास सेट। पूर्ण-सिलेबस मॉक टेस्ट जल्द उपलब्ध होंगे।' : 'Timed chapter mastery tests and instant-solution practice sets. Full-syllabus mocks are coming soon.')
+                ? (language === 'hi' ? 'एक ही टेस्टबुक-स्टाइल इंजन पर सभी मॉक, मिनी-टेस्ट और री-अटेम्प्ट समाधान।' : 'Unified Testbook-style CBT engine with attempt history and Hide/Show solutions.')
                 : activeTab === 'custom'
                 ? (language === 'hi' ? 'अपनी पसंद के विषय, प्रश्न संख्या और समय चुनकर अपना खुद का टेस्ट बनाएं।' : 'Choose subjects, questions and duration to generate your custom test.')
                 : (language === 'hi' ? 'कक्षा और विषय चुनकर अपनी अध्ययन सामग्री ब्राउज़ करें।' : 'Browse your syllabus topics grouped by subject and level.')}
@@ -1018,46 +1044,57 @@ export default function TestHub() {
                 />
               </div>
 
-              <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5">
-                {['all', 'timed', 'free', 'chapter', 'pyq'].map((f) => (
+              <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5 no-scrollbar">
+                {[
+                  { key: 'all', en: 'All Tests', hi: 'सभी' },
+                  { key: 'full_mock', en: 'Full Mocks', hi: 'फुल मॉक' },
+                  { key: 'chapter', en: 'Chapter Tests', hi: 'चैप्टर टेस्ट' },
+                  { key: 'sectional', en: 'Sectional', hi: 'सेक्शनल' },
+                  { key: 'pyq', en: 'PYQs', hi: 'PYQ' },
+                  { key: 'free', en: 'Free', hi: 'मुफ़्त' }
+                ].map(({ key, en, hi }) => (
                   <button
-                    key={f}
+                    key={key}
                     type="button"
-                    onClick={() => setTestFilter(f)}
+                    onClick={() => setTestFilter(key)}
                     className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] ${
-                      testFilter === f
+                      testFilter === key
                         ? 'bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white shadow-xs'
                         : 'dark:bg-slate-800 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    {f === 'all'
-                      ? (language === 'hi' ? 'सभी टेस्ट' : 'All Tests')
-                      : f === 'timed'
-                      ? (language === 'hi' ? 'समयबद्ध टेस्ट' : 'Timed Tests')
-                      : f === 'free'
-                      ? (language === 'hi' ? 'मुफ़्त टेस्ट' : 'Free Tests')
-                      : f === 'chapter'
-                      ? (language === 'hi' ? 'अध्याय टेस्ट' : 'Chapter Tests')
-                      : (language === 'hi' ? 'केवल PYQ' : 'PYQ only')}
+                    {language === 'hi' ? hi : en}
                   </button>
                 ))}
               </div>
             </div>
 
-            {!loading && tests.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200 text-xs dark:text-slate-300 text-slate-700">
-                <span className="font-semibold">
-                  {language === 'hi'
-                    ? `दिख रहे टेस्ट: ${filteredTests.length} / ${tests.length}`
-                    : `Showing ${filteredTests.length} of ${tests.length} published tests`}
-                </span>
-                <span className="text-[11px] dark:text-slate-400 text-slate-500">
-                  {language === 'hi'
-                    ? `${tests.filter((t) => t.solution_mode === 'after_submit').length} समयबद्ध मास्टरी टेस्ट · ${totalPracticeSetsCount} अभ्यास सेट`
-                    : `${tests.filter((t) => t.solution_mode === 'after_submit').length} Timed Mastery · ${totalPracticeSetsCount} Practice Sets`}
-                </span>
-              </div>
-            )}
+            {!loading && tests.length > 0 && (() => {
+              const completedTestsCount = tests.filter((t) => (attemptsByTestId.get(t.id) || []).some(isComplete)).length;
+              const completionPct = Math.round((completedTestsCount / tests.length) * 100);
+              return (
+                <div className="px-3.5 py-2.5 rounded-2xl dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs dark:text-slate-300 text-slate-700">
+                    <span className="font-bold">
+                      {language === 'hi'
+                        ? `प्रगति: ${completedTestsCount} / ${tests.length} टेस्ट पूर्ण (${completionPct}%)`
+                        : `Series Progress: ${completedTestsCount} / ${tests.length} Tests Completed (${completionPct}%)`}
+                    </span>
+                    <span className="text-[11px] dark:text-slate-400 text-slate-500">
+                      {language === 'hi'
+                        ? `दिख रहे टेस्ट: ${filteredTests.length}`
+                        : `Showing ${filteredTests.length} tests`}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                      style={{ width: `${completionPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
 
             {loading ? (
               <LoadingSkeleton variant="cards" count={3} />
@@ -1073,10 +1110,26 @@ export default function TestHub() {
                     !isComplete(attempt)
                     && (attempt.state_json || attempt.answers || attempt.responses)
                   ));
-                  const completedAttempt = attempts.find(isComplete);
+                  const completedAttemptsList = attempts.filter(isComplete);
+                  const completedAttempt = completedAttemptsList[0];
                   const qCount = questionCounts[test.id] ?? (Number(test.question_count) || 0);
                   const hInfo = getTestHierarchy(test);
-                  const isTimedAssessment = test.solution_mode === 'after_submit';
+                  const maxMarks = (qCount > 0 ? qCount : (Number(completedAttempt?.total_questions) || 10)) * (Number(test.positive_marks) || 1);
+                  const cutoffMarks = Number(test.cutoff_marks) > 0 ? Number(test.cutoff_marks) : Math.round(maxMarks * 0.6 * 100) / 100;
+                  const scoreNum = completedAttempt ? Number(completedAttempt.score ?? 0) : 0;
+                  const aboveCutoff = completedAttempt ? scoreNum >= cutoffMarks : false;
+                  const scoreFillPct = completedAttempt && maxMarks > 0
+                    ? Math.max(4, Math.min(100, Math.round((scoreNum / maxMarks) * 100)))
+                    : 0;
+                  const typeLabel = test.test_type === 'full_mock'
+                    ? (language === 'hi' ? 'फुल मॉक' : 'Full Mock')
+                    : test.test_type === 'pyq'
+                    ? 'PYQ'
+                    : test.test_type === 'sectional_test'
+                    ? (language === 'hi' ? 'सेक्शनल' : 'Sectional')
+                    : (test.chapter_id || test.test_type === 'chapter_test')
+                    ? (language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test')
+                    : (language === 'hi' ? 'मॉक टेस्ट' : 'Mock Test');
                   const titleParts = [
                     hInfo.subjectTitle,
                     hInfo.classTitle,
@@ -1089,7 +1142,13 @@ export default function TestHub() {
                   return (
                     <div
                       key={test.id}
-                      className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 hover:border-indigo-500 transition-colors shadow-sm"
+                      className={`relative overflow-hidden p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 transition-colors shadow-sm ${
+                        completedAttempt
+                          ? aboveCutoff
+                            ? 'dark:bg-emerald-950/20 bg-emerald-50/40 dark:border-emerald-500/30 border-emerald-200 hover:border-emerald-500/50'
+                            : 'dark:bg-rose-950/15 bg-rose-50/35 dark:border-rose-500/25 border-rose-200 hover:border-rose-500/45'
+                          : 'dark:bg-[#1E293B] bg-white dark:border-slate-700/60 border-slate-200 hover:border-indigo-500'
+                      }`}
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1098,17 +1157,16 @@ export default function TestHub() {
                               {hInfo.badge}
                             </span>
                           )}
-                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border ${
-                            isTimedAssessment
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                              : 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20'
-                          }`}>
-                            {isTimedAssessment
-                              ? (language === 'hi' ? 'समयबद्ध टेस्ट' : 'Timed Test')
-                              : (language === 'hi' ? 'अभ्यास सेट' : 'Practice Set')}
+                          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
+                            {typeLabel}
                           </span>
+                          {completedAttemptsList.length > 1 && (
+                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              {completedAttemptsList.length} {language === 'hi' ? 'प्रयास' : 'Attempts'}
+                            </span>
+                          )}
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900">{displayTitle}</h4>
                           {test.is_free ? (
                             <span className="px-2 py-0.5 rounded text-[9px] font-black dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-600 border dark:border-emerald-500/30 border-emerald-300">
@@ -1127,8 +1185,11 @@ export default function TestHub() {
                           {completedAttempt && (
                             <>
                               <span>•</span>
-                              <span className="text-emerald-500 dark:text-emerald-400 font-bold">
-                                {language === 'hi' ? 'स्कोर' : 'Score'}: {completedAttempt.score}/{completedAttempt.total_questions}
+                              <span className={`font-bold ${aboveCutoff ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                {language === 'hi' ? 'स्कोर' : 'Score'}: {completedAttempt.score}/{maxMarks}
+                              </span>
+                              <span className="text-[11px] text-slate-400">
+                                ({language === 'hi' ? 'कटऑफ' : 'Cutoff'}: {cutoffMarks})
                               </span>
                             </>
                           )}
@@ -1140,43 +1201,59 @@ export default function TestHub() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        {completedAttempt && !resumableAttempt && (
+                      <div className="flex items-center gap-2 flex-wrap shrink-0">
+                        {completedAttempt && !resumableAttempt ? (
+                          <>
+                            <Link
+                              to={`/quiz/result/${completedAttempt.id}?tab=solutions`}
+                              className="px-3 py-2 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 text-xs font-bold hover:border-indigo-500 transition-colors min-h-[44px] inline-flex items-center"
+                            >
+                              {language === 'hi' ? 'समाधान' : 'Solution'}
+                            </Link>
+                            <Link
+                              to={`/quiz/result/${completedAttempt.id}`}
+                              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors min-h-[44px] inline-flex items-center shadow-xs"
+                            >
+                              {language === 'hi' ? 'विश्लेषण' : 'Analysis'}
+                            </Link>
+                            <Link
+                              to={`/quiz/${test.id}?reattempt=1`}
+                              onMouseEnter={warmQuiz}
+                              onTouchStart={warmQuiz}
+                              className="px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[44px] inline-flex items-center"
+                            >
+                              {language === 'hi' ? 'पुनः दें →' : 'Reattempt →'}
+                            </Link>
+                          </>
+                        ) : (
                           <Link
                             to={`/quiz/${test.id}`}
+                            className={`px-4 py-2 rounded-xl text-sm font-black transition-colors flex items-center gap-1.5 min-h-[44px] ${
+                              resumableAttempt
+                                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs'
+                                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs'
+                            }`}
                             onMouseEnter={warmQuiz}
                             onTouchStart={warmQuiz}
-                            className="px-3 py-1.5 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 text-xs font-bold hover:text-slate-900 dark:hover:text-white transition-colors min-h-[44px] flex items-center"
                           >
-                            {language === 'hi' ? 'फिर से दें' : 'Retake'}
+                            <Play size={13} fill="currentColor" />
+                            <span>
+                              {resumableAttempt
+                                ? (language === 'hi' ? 'जारी रखें' : 'Resume Test')
+                                : (language === 'hi' ? 'टेस्ट शुरू करें' : 'Start Now')}
+                            </span>
                           </Link>
                         )}
-                        <Link
-                          to={resumableAttempt
-                            ? `/quiz/${test.id}`
-                            : completedAttempt
-                              ? `/quiz/result/${completedAttempt.id}`
-                              : `/quiz/${test.id}`}
-                          className={`px-4 py-2 rounded-xl text-sm font-black transition-colors flex items-center gap-1.5 min-h-[44px] ${
-                            resumableAttempt
-                              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xs'
-                              : completedAttempt
-                                ? 'dark:bg-slate-800 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600'
-                                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs'
-                          }`}
-                          onMouseEnter={warmQuiz}
-                          onTouchStart={warmQuiz}
-                        >
-                          {resumableAttempt ? <Play size={13} fill="currentColor" /> : completedAttempt ? <CheckCircle2 size={15} /> : <Play size={13} fill="currentColor" />}
-                          <span>
-                            {resumableAttempt
-                              ? (language === 'hi' ? 'जारी रखें' : 'Resume')
-                              : completedAttempt
-                                ? (language === 'hi' ? 'परिणाम देखें' : 'Review result')
-                                : (language === 'hi' ? 'टेस्ट शुरू करें' : 'Start Test')}
-                          </span>
-                        </Link>
                       </div>
+
+                      {completedAttempt && (
+                        <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-200/70 dark:bg-slate-800/80">
+                          <div
+                            className={`h-full transition-all duration-300 ${aboveCutoff ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                            style={{ width: `${scoreFillPct}%` }}
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

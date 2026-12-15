@@ -81,7 +81,12 @@ test('api/spend-coins enforces POST and Bearer auth', async () => {
 
   const unauthRes = await handleSpendCoins(new Request('https://zyvra.me/api/spend-coins', {
     method: 'POST',
-    body: JSON.stringify({ cost: 10 })
+    body: JSON.stringify({ toolId: 'flashcards', mode: '24h', source: 'tool_unlock' })
   }));
   assert.equal(unauthRes.status, 401);
+});
+
+test('spendCoinsForTool requires userId and valid numeric cost cleanly', async () => {
+  const invalidCost = await spendCoinsForTool({ userId: 'u1', currentBalance: 50, toolId: 'flashcards', cost: 0 });
+  assert.equal(invalidCost.success, false);
 });

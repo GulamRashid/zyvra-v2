@@ -252,9 +252,7 @@ export default function NotesHub() {
     setNotice('');
 
     supabase
-      .from('chapter_resources')
-      .select('id,chapter_id,title,resource_type,note_format,storage_provider,block_count,metadata,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
-      .eq('chapter_id', selectedChapter.id)
+      .rpc('get_published_chapter_resources', { p_chapter_id: selectedChapter.id })
       .then(({ data, error: resError }) => {
         if (!active) return;
         if (resError) throw resError;
@@ -290,24 +288,14 @@ export default function NotesHub() {
     setReaderLoading(resource.id);
     setNotice('');
     try {
-      let authPayload = null;
       const { data: rpcData, error: rpcErr } = await supabase.rpc('get_authorized_chapter_resource_url', {
         p_resource_id: resource.id
       });
-      if (!rpcErr && rpcData) {
-        if (rpcData.allowed === false) {
-          throw new Error(rpcData.error || 'Notes access is locked for this resource.');
-        }
-        authPayload = rpcData;
-      } else {
-        const { data: file, error: fileError } = await supabase
-          .from('chapter_resources')
-          .select('file_url, raw_url, github_path, storage_provider, note_format, metadata')
-          .eq('id', resource.id)
-          .single();
-        if (fileError) throw fileError;
-        authPayload = file;
+      if (rpcErr) throw rpcErr;
+      if (!rpcData || rpcData.allowed === false) {
+        throw new Error(rpcData?.error || 'Notes access is locked for this resource.');
       }
+      const authPayload = rpcData;
 
       const mergedResource = { ...resource, ...authPayload };
       const fileUrl = authPayload?.raw_url || authPayload?.file_url || '';

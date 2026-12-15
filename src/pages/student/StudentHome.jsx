@@ -51,11 +51,11 @@ const HUB_ICON_MAP = {
 // Quick Utility 4-Tile Row with bilingual support
 const quickActionTiles = [
   {
-    id: 'leaderboard',
-    titleEn: 'Ranks',
-    titleHi: 'लीडरबोर्ड',
-    subtitle: 'Top ranks',
-    path: '/analytics',
+    id: 'tests',
+    titleEn: 'Mock Tests',
+    titleHi: 'मॉक टेस्ट',
+    subtitle: 'All test series',
+    path: '/tests',
     icon: TrophyIcon,
     color: 'text-amber-600 dark:text-amber-400'
   },
@@ -377,7 +377,7 @@ export default function StudentHome() {
                       </>
                     );
                   })()}
-                  <div className="w-full max-w-xs h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
+                  <div className="w-full h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
                     <div
                       className="h-full bg-indigo-500 rounded-full transition-all duration-500"
                       style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}

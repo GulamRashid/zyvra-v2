@@ -2315,6 +2315,11 @@ body.light .folder-item-footer { border-top-color: rgba(0, 0, 0, .05); }
   background: #F8FAFC !important;
   border-color: #CBD5E1 !important;
 }
+.live-quiz.quiz-theme-light .matching-table-card > div:first-child {
+  background: #E2E8F0 !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
 .live-quiz.quiz-theme-light .statement-badge {
   background: #FEF3C7 !important;
   color: #78350F !important;

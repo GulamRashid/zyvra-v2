@@ -124,24 +124,27 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
   };
 
   const pricing = useMemo(() => {
-    const base = Math.max(0, Number(basePrice) || 0);
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const base = Math.max(0, round2(basePrice));
 
     let couponDiscount = 0;
     if (appliedCoupon) {
       if (appliedCoupon.discount_type === 'percent' || appliedCoupon.discount_type === 'percentage') {
         const pct = Math.max(0, Math.min(100, Number(appliedCoupon.discount_value) || 0));
-        couponDiscount = Math.round((base * pct) / 100);
+        couponDiscount = round2((base * pct) / 100);
       } else {
-        couponDiscount = Math.min(base, Math.max(0, Number(appliedCoupon.discount_value) || 0));
+        couponDiscount = round2(Math.min(base, Math.max(0, Number(appliedCoupon.discount_value) || 0)));
       }
     }
-    const afterCoupon = Math.max(0, base - couponDiscount);
+    const afterCoupon = Math.max(0, round2(base - couponDiscount));
 
-    const discountLimit = Math.round(afterCoupon * config.max_discount_percent) / 100;
+    const discountLimit = round2(afterCoupon * config.max_discount_percent) / 100;
     const maxCoins = Math.min(walletBalance, Math.floor(discountLimit * config.coins_per_rupee));
     const coinsUsed = redeemCoins ? maxCoins : 0;
-    const coinDiscount = Math.min(afterCoupon, coinsUsed / config.coins_per_rupee);
-    const payable = Math.max(0, Math.round((afterCoupon - coinDiscount) * 100) / 100);
+    const coinDiscount = Math.min(afterCoupon, round2(coinsUsed / config.coins_per_rupee));
+    const rawPayable = Math.max(0, round2(afterCoupon - coinDiscount));
+    const minFloorApplied = base > 0 && rawPayable < 1;
+    const payable = minFloorApplied ? 1 : rawPayable;
 
     return {
       base,
@@ -150,7 +153,8 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       maxCoins,
       coinsUsed,
       coinDiscount,
-      discount: couponDiscount + coinDiscount,
+      discount: Math.max(0, round2(base - payable)),
+      minFloorApplied,
       payable
     };
   }, [basePrice, appliedCoupon, config, redeemCoins, walletBalance]);
@@ -482,6 +486,13 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       {formatRupees(pricing.payable)}
                     </strong>
                   </div>
+                  {pricing.minFloorApplied && (
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 text-right">
+                      {language === 'hi'
+                        ? 'ऑनलाइन पेमेंट गेटवे के लिए न्यूनतम ₹1 शुल्क लागू होता है।'
+                        : 'Minimum ₹1 gateway charge applies to discounted checkout orders.'}
+                    </p>
+                  )}
                 </div>
 
                 {error && (

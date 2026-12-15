@@ -37,8 +37,8 @@ export default function ZyvraAiGuruModal({
   initialContext = '',
   examTitle = ''
 }) {
-  // Enforce GEMINI.md Live Exam Integrity: AI Guru must remain strictly inaccessible during live quizzes.
-  const isLiveExamRoute = typeof window !== 'undefined' && /^\/quiz(?:\/|$)/i.test(window.location.pathname);
+  // Enforce GEMINI.md Live Exam Integrity: AI Guru must remain strictly inaccessible during live quizzes (but accessible on /quiz/result/...).
+  const isLiveExamRoute = typeof window !== 'undefined' && /^\/quiz\/(?!result(?:\/|$))/i.test(window.location.pathname);
   const modalActive = Boolean(isOpen && !isLiveExamRoute);
   useModalBack(modalActive, onClose, 'ai-guru');
   const { user, coinBalance, supabase, refreshAccount } = useAuth();
@@ -102,14 +102,42 @@ export default function ZyvraAiGuruModal({
     return () => { active = false; };
   }, [supabase]);
 
-  // Update quota state
-  const refreshQuota = useCallback(() => {
-    const q = checkAiPermission(user?.id || 'guest', coinBalance || 0, config, false);
-    setQuotaState(q);
-  }, [user?.id, coinBalance, config]);
+  // Update quota state (uses authoritative server quota when signed in, local fallback otherwise)
+  const refreshQuota = useCallback(async () => {
+    const localQuota = checkAiPermission(user?.id || 'guest', coinBalance || 0, config, false);
+    setQuotaState(localQuota);
+    if (!supabase || !user?.id || !isOpen) return;
+    try {
+      const { data: sq, error: sqErr } = await supabase.rpc('get_ai_guru_quota');
+      if (!sqErr && sq && typeof sq === 'object') {
+        const isFree = Boolean(sq.is_free);
+        const freeLeft = Math.max(0, Number(sq.free_left) || 0);
+        const coinsNeeded = Math.max(0, Number(sq.coins_needed) || 0);
+        const reason = sq.reason || '';
+        setQuotaState({
+          ...localQuota,
+          allowed: Boolean(sq.allowed),
+          isFree,
+          freeLeft,
+          coinsNeeded,
+          reason,
+          messageEn: reason === 'ai_disabled'
+            ? 'Zyvra AI Guru is temporarily undergoing maintenance.'
+            : reason === 'insufficient_coins'
+              ? `Daily free limit reached (${sq.free_limit || 3} queries). Need ${coinsNeeded} Zyvra Coins per query.`
+              : '',
+          messageHi: reason === 'ai_disabled'
+            ? 'Zyvra AI Guru अस्थायी रूप से रखरखाव में है।'
+            : reason === 'insufficient_coins'
+              ? `दैनिक मुफ़्त सीमा (${sq.free_limit || 3} प्रश्न) समाप्त। प्रति प्रश्न ${coinsNeeded} Zyvra Coins चाहिए।`
+              : ''
+        });
+      }
+    } catch { /* retain local fallback if offline */ }
+  }, [user?.id, coinBalance, config, supabase, isOpen]);
 
   useEffect(() => {
-    refreshQuota();
+    void refreshQuota();
   }, [refreshQuota]);
 
   // Initialize Speech Recognition with accurate interim/final accumulation
@@ -244,10 +272,10 @@ export default function ZyvraAiGuruModal({
       return;
     }
 
-    // Check permission
-    const quota = checkAiPermission(user.id, coinBalance || 0, config, false);
+    // Check permission using authoritative quota state
+    const quota = quotaState || checkAiPermission(user.id, coinBalance || 0, config, false);
     if (!quota.allowed) {
-      setErrorMsg(isHi ? quota.messageHi : quota.messageEn);
+      setErrorMsg(isHi ? (quota.messageHi || quota.messageEn) : (quota.messageEn || quota.messageHi));
       return;
     }
 
@@ -286,30 +314,10 @@ export default function ZyvraAiGuruModal({
         config
       });
 
-      // Increment daily usage
+      // Sync authoritative server quota + coin wallet after /api/ai-guru completes
       incrementDailyAiUsage(user?.id || 'guest');
-
-      // Deduct coins if not free via server endpoint
-      if (!quota.isFree && quota.coinsNeeded > 0 && accessToken && user?.id) {
-        try {
-          const spendRes = await fetch('/api/spend-coins', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`
-            },
-            body: JSON.stringify({
-              cost: quota.coinsNeeded,
-              source: 'ai_tutor',
-              description: 'Zyvra AI Guru doubt query'
-            })
-          });
-          if (spendRes.ok && refreshAccount) {
-            refreshAccount();
-          }
-        } catch (coinErr) {
-          console.warn('Could not record coin deduction:', coinErr);
-        }
+      if (response?.quota?.coins_deducted > 0 && refreshAccount) {
+        refreshAccount();
       }
 
       // Finalize the streamed message

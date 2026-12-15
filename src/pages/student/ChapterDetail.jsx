@@ -3,11 +3,11 @@ import {
   ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, BookOpen, CheckCircle2,
   ChevronRight, Clock3, FileText, LoaderCircle, LockKeyhole, Play, Sparkles, Target
 } from 'lucide-react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import PdfReaderModal from '../../components/common/PdfReaderModal';
 import CheckoutModal from '../../components/common/CheckoutModal';
-import QuestionPracticeModal from '../../components/common/QuestionPracticeModal';
+import { buildVirtualChapterTest, normalizeVirtualQuestions } from '../../lib/virtualMiniTest';
 import useContentCatalog from '../../hooks/useContentCatalog';
 import {
   chunkPracticeQuestions,
@@ -39,10 +39,11 @@ const chapterDetailCache = new Map();
 export default function ChapterDetail() {
   const { chapterId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { exams, folders, chapters, loading, error } = useContentCatalog();
   const { user, isAdmin } = useAuth();
   const { t, language } = useThemeLanguage();
-  const [activeTab, setActiveTab] = useState('practice');
+  const [activeTab, setActiveTab] = useState('tests');
   const [notice, setNotice] = useState('');
   const [chapterTests, setChapterTests] = useState([]);
   const [testAttempts, setTestAttempts] = useState({});
@@ -52,10 +53,7 @@ export default function ChapterDetail() {
   const [testsError, setTestsError] = useState('');
   const [practiceQuestions, setPracticeQuestions] = useState([]);
   const [practiceQuestionsCount, setPracticeQuestionsCount] = useState(0);
-  const [activePracticeSetQuestions, setActivePracticeSetQuestions] = useState(null);
-  const [activePracticeSetTitle, setActivePracticeSetTitle] = useState('');
   const [practiceLoading, setPracticeLoading] = useState(false);
-  const [practiceActive, setPracticeActive] = useState(false);
   const [resources, setResources] = useState([]);
   const [resourcesLoading, setResourcesLoading] = useState(true);
   const [resourcesError, setResourcesError] = useState('');
@@ -138,28 +136,19 @@ export default function ChapterDetail() {
       practiceSets.length ||
       practiceChunks.length ||
       getPracticeSetChunkCount(practiceQuestionsCount, 10);
+    const totalChapterTestsCount = practiceCount + mockTests.length;
 
-    // 1. Practice Sets: Only if enabled and has content
-    if (hasPractice && practiceCount > 0) {
+    // 1. Unified Chapter Tests (10-Q Mini-Tests + Chapter Tests merged into one clean tab)
+    if ((hasPractice || hasTests) && totalChapterTestsCount > 0) {
       list.push({
-        id: 'practice',
-        label: language === 'hi' ? 'अभ्यास सेट्स' : 'Practice Sets',
-        count: practiceCount,
+        id: 'tests',
+        label: language === 'hi' ? 'अध्याय टेस्ट' : 'Chapter Tests',
+        count: totalChapterTestsCount,
         icon: Sparkles
       });
     }
 
-    // 2. Mock Tests: Only if enabled and has at least 1 mock test (eliminates empty "मॉक टेस्ट 0")
-    if (hasTests && mockTests.length > 0) {
-      list.push({
-        id: 'tests',
-        label: language === 'hi' ? 'मॉक टेस्ट' : 'Mock Tests',
-        count: mockTests.length,
-        icon: Clock3
-      });
-    }
-
-    // 3. Notes & PDFs: Only if enabled and has resources
+    // 2. Notes & PDFs: Only if enabled and has resources
     if (hasNotes && resources.length > 0) {
       list.push({
         id: 'notes',
@@ -169,23 +158,14 @@ export default function ChapterDetail() {
       });
     }
 
-    // Fallback: If chapter currently has 0 items across all enabled categories,
-    // display only the enabled categories with 0 so student sees clean "Coming soon" state without fake tabs
+    // Fallback: If chapter currently has 0 items across all enabled categories
     if (list.length === 0) {
-      if (hasPractice) {
-        list.push({
-          id: 'practice',
-          label: language === 'hi' ? 'अभ्यास सेट्स' : 'Practice Sets',
-          count: 0,
-          icon: Sparkles
-        });
-      }
-      if (hasTests) {
+      if (hasPractice || hasTests) {
         list.push({
           id: 'tests',
-          label: language === 'hi' ? 'मॉक टेस्ट' : 'Mock Tests',
+          label: language === 'hi' ? 'अध्याय टेस्ट' : 'Chapter Tests',
           count: 0,
-          icon: Clock3
+          icon: Sparkles
         });
       }
       if (hasNotes) {
@@ -213,7 +193,7 @@ export default function ChapterDetail() {
     tabs: chapterTabIds,
     activeTab,
     onTabChange: setActiveTab,
-    disabled: tabsList.length <= 1 || practiceActive,
+    disabled: tabsList.length <= 1,
   });
 
   useEffect(() => {
@@ -335,10 +315,7 @@ export default function ChapterDetail() {
     const loadAllChapterData = async () => {
       const [resourceResult, bookmarkResult, testsResult, attemptsResult] = await Promise.all([
         hasNotes && !isComingSoon
-          ? supabase
-              .from('chapter_resources')
-              .select('id,chapter_id,title,resource_type,note_format,storage_provider,block_count,metadata,file_size,page_count,is_downloadable,is_free_preview,status,display_order')
-              .eq('chapter_id', chapter.id)
+          ? supabase.rpc('get_published_chapter_resources', { p_chapter_id: chapter.id })
           : Promise.resolve({ data: [], error: null }),
         user?.id && hasNotes && !isComingSoon
           ? supabase.from('student_bookmarks').select('id,chapter_id,resource_id,user_id').eq('user_id', user.id).eq('chapter_id', chapter.id)
@@ -477,15 +454,31 @@ export default function ChapterDetail() {
     return () => { active = false; };
   }, [chapter?.id, hasNotes, hasTests, hasPractice, isComingSoon, user?.id, fetchChapterPracticeQuestions]);
 
+  const launchVirtualMiniTest = (rawSetQuestions, subsetTitle, setIdx = 0) => {
+    const normalizedQs = normalizeVirtualQuestions(rawSetQuestions, chapter?.subject || '');
+    const virtualTest = buildVirtualChapterTest({
+      chapter,
+      setIdx: Number.isInteger(setIdx) ? setIdx : 0,
+      questions: normalizedQs,
+      title: subsetTitle || `${chapter?.title || 'Chapter'} · Mini-Test ${(setIdx ?? 0) + 1}`
+    });
+    sessionStorage.setItem('last_quiz_return_url', location.pathname);
+    navigate(`/quiz/${virtualTest.id}`, {
+      state: {
+        virtualTest,
+        virtualQuestions: normalizedQs,
+        returnTo: location.pathname
+      }
+    });
+  };
+
   const handleStartPractice = async (subsetQuestions = null, subsetTitle = '', chunkIndex = null) => {
     if (isLocked) {
       setNotice(language === 'hi' ? 'अभ्यास अनलॉक करने के लिए कृपया अध्याय खरीदें।' : 'Please unlock this chapter to start question practice.');
       return;
     }
     if (Array.isArray(subsetQuestions) && subsetQuestions.length > 0) {
-      setActivePracticeSetQuestions(subsetQuestions);
-      setActivePracticeSetTitle(subsetTitle);
-      setPracticeActive(true);
+      launchVirtualMiniTest(subsetQuestions, subsetTitle, chunkIndex ?? 0);
       return;
     }
     setPracticeLoading(true);
@@ -502,12 +495,13 @@ export default function ChapterDetail() {
         return;
       }
       const chunks = chunkPracticeQuestions(qs, 10);
-      const selectedChunk = Number.isInteger(chunkIndex) && chunks[chunkIndex]
-        ? chunks[chunkIndex]
-        : chunks[0];
-      setActivePracticeSetQuestions(selectedChunk ? selectedChunk.questions : qs.slice(0, 10));
-      setActivePracticeSetTitle(subsetTitle || `${chapter.title} — Set ${(chunkIndex ?? 0) + 1}`);
-      setPracticeActive(true);
+      const safeIndex = Number.isInteger(chunkIndex) && chunks[chunkIndex] ? chunkIndex : 0;
+      const selectedChunk = chunks[safeIndex];
+      launchVirtualMiniTest(
+        selectedChunk ? selectedChunk.questions : qs.slice(0, 10),
+        subsetTitle || `${chapter.title} · Mini-Test ${safeIndex + 1}`,
+        safeIndex
+      );
     } catch (err) {
       console.error('Error starting practice:', err);
       setNotice('Unable to load practice questions at this moment.');
@@ -566,24 +560,14 @@ export default function ChapterDetail() {
     setReaderLoading(resource.id);
     setNotice('');
     try {
-      let authPayload = null;
       const { data: rpcData, error: rpcErr } = await supabase.rpc('get_authorized_chapter_resource_url', {
         p_resource_id: resource.id
       });
-      if (!rpcErr && rpcData) {
-        if (rpcData.allowed === false) {
-          throw new Error(rpcData.error || 'Notes access is locked for this resource.');
-        }
-        authPayload = rpcData;
-      } else {
-        const { data: file, error: fileError } = await supabase
-          .from('chapter_resources')
-          .select('file_url, raw_url, github_path, storage_provider, note_format, metadata')
-          .eq('id', resource.id)
-          .single();
-        if (fileError) throw fileError;
-        authPayload = file;
+      if (rpcErr) throw rpcErr;
+      if (!rpcData || rpcData.allowed === false) {
+        throw new Error(rpcData?.error || 'Notes access is locked for this resource.');
       }
+      const authPayload = rpcData;
 
       const mergedResource = { ...resource, ...authPayload };
       const fileUrl = authPayload?.raw_url || authPayload?.file_url || '';
@@ -613,7 +597,7 @@ export default function ChapterDetail() {
       {...chapterTabSwipeHandlers}
     >
       {/* Breadcrumb Navigation */}
-        <nav className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 overflow-x-auto no-scrollbar py-1">
+        <nav className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-indigo-400/80 py-1">
           <Link
             to={folder ? `/folder/${folder.id}` : '/explore'}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 mr-1 transition-colors"
@@ -835,21 +819,21 @@ export default function ChapterDetail() {
               </section>
             )}
 
-            {/* Tab 1: Practice Sets */}
-            {activeTab === 'practice' && (
+            {/* Unified Tab 1: Chapter Tests (10-Q Mini-Tests + Chapter Sets) */}
+            {activeTab === 'tests' && (
               <section className="space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <div>
                     <div className="text-[10px] uppercase font-bold text-emerald-500 tracking-wider">
-                      {language === 'hi' ? 'अपनी गति से सीखें और अभ्यास करें' : 'Learn & Practice at your own pace'}
+                      {language === 'hi' ? 'टेस्टबुक-स्टाइल 10-प्रश्नों के मिनी-टेस्ट' : 'Testbook-Style Chapter Mini-Tests'}
                     </div>
                     <h2 className="text-base font-black dark:text-white text-slate-900">
-                      {language === 'hi' ? 'अध्याय अभ्यास सेट्स' : 'Chapter Practice Sets'}
+                      {language === 'hi' ? 'अध्याय टेस्ट (Mini-Tests)' : 'Chapter Tests'}
                     </h2>
                   </div>
                   <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    {(practiceSets.length || practiceChunks.length) > 0
-                      ? `${practiceSets.length || practiceChunks.length} ${language === 'hi' ? 'सेट्स उपलब्ध' : 'Sets Available'}`
+                    {(practiceSets.length || practiceChunks.length || mockTests.length) > 0
+                      ? `${(practiceSets.length || practiceChunks.length) + mockTests.length} ${language === 'hi' ? 'टेस्ट उपलब्ध' : 'Tests Available'}`
                       : ''}
                   </span>
                 </div>
@@ -897,7 +881,7 @@ export default function ChapterDetail() {
                                 {test.title}
                               </strong>
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
-                                {language === 'hi' ? '⚡ तुरंत समाधान' : '⚡ Instant Solution'}
+                                {language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test'}
                               </span>
                               {!isLocked && (
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
@@ -910,7 +894,7 @@ export default function ChapterDetail() {
                               )}
                             </div>
                             <span className="text-xs dark:text-slate-400 text-slate-500">
-                              {formatQuestions(20, language)} • {language === 'hi' ? 'असीमित अभ्यास • नो टाइमर' : 'Untimed Practice'}
+                              {formatQuestions(20, language)} • {language === 'hi' ? 'सबमिट के बाद समाधान देखें' : 'Testbook Mode • Solutions after submit'}
                             </span>
                           </div>
                         </div>
@@ -965,8 +949,8 @@ export default function ChapterDetail() {
                       const end = chunk ? chunk.end : Math.min(practiceQuestionsCount, (setIdx + 1) * 10);
                       const setQs = chunk ? chunk.questions : null;
                       const setLabel = language === 'hi'
-                        ? `अभ्यास सेट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
-                        : `Practice Set ${setIdx + 1} (Q ${start + 1}–${end})`;
+                        ? `मिनी-टेस्ट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
+                        : `Mini-Test ${setIdx + 1} (Q ${start + 1}–${end})`;
                       return (
                         <div key={setIdx} className="p-4 sm:p-5 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
@@ -997,77 +981,43 @@ export default function ChapterDetail() {
                             onClick={() => handleStartPractice(setQs, `${chapter.title} · Set ${setIdx + 1}`, setIdx)}
                           >
                             {practiceLoading ? <LoaderCircle className="spin" size={15} /> : <Play size={15} />}
-                            <span>{t('startPractice')}</span>
+                            <span>{language === 'hi' ? 'टेस्ट शुरू करें' : 'Start Mini-Test'}</span>
                           </button>
                         </div>
                       );
                     })}
                   </div>
-                ) : (
+                ) : mockTests.length === 0 ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <Sparkles size={24} className="mx-auto text-emerald-500 opacity-60" />
                     <strong className="block text-sm dark:text-white text-slate-900">
-                      {language === 'hi' ? 'जल्द आ रहा है: अभ्यास सेट्स' : 'Coming Soon: Practice Sets'}
+                      {language === 'hi' ? 'जल्द आ रहा है: अध्याय टेस्ट' : 'Coming Soon: Chapter Tests'}
                     </strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {language === 'hi' ? 'इस अध्याय के अभ्यास प्रश्न जल्द ही जोड़े जाएँगे।' : 'Practice questions for this chapter will be added soon.'}
+                      {language === 'hi' ? 'इस अध्याय के टेस्ट जल्द ही जोड़े जाएँगे।' : 'Mini-tests for this chapter will be added soon.'}
                     </span>
                   </div>
-                )}
-              </section>
-            )}
+                ) : null}
 
-            {/* Tab 2: Mock Tests */}
-            {activeTab === 'tests' && (
-              <section className="space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <div>
-                    <div className="text-[10px] uppercase font-bold text-indigo-500 tracking-wider">
-                      {language === 'hi' ? 'परीक्षा हॉल जैसा अनुभव' : 'Timed Exam Simulation'}
-                    </div>
-                    <h2 className="text-base font-black dark:text-white text-slate-900">
-                      {language === 'hi' ? 'अध्याय मॉक टेस्ट' : 'Chapter Mock Tests'}
-                    </h2>
-                  </div>
-                  <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    {mockTests.length} {language === 'hi' ? 'टेस्ट उपलब्ध' : 'Tests Available'}
-                  </span>
-                </div>
-
-                {!hasTests ? (
-                  <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
-                    <Clock3 size={24} className="mx-auto text-indigo-400 opacity-60" />
-                    <strong className="block text-sm dark:text-white text-slate-900">{t('testsUnavailable')}</strong>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{t('chooseAnotherTab')}</span>
-                  </div>
-                ) : accessLoading ? (
-                  <LoadingSkeleton rows={2} />
-                ) : accessError ? (
-                  <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
-                ) : testsLoading && mockTests.length === 0 ? (
-                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{t('loadingTests')}</p>
-                ) : isLocked ? (
-                  <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
-                    <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
-                    <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
-                  </div>
-                ) : testsError ? (
-                  <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
-                    {testsError}
-                  </div>
-                ) : !mockTests.length ? (
-                  <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
-                    <Clock3 size={24} className="mx-auto text-indigo-400 opacity-60" />
-                    <strong className="block text-sm dark:text-white text-slate-900">
-                      {language === 'hi' ? 'अभी कोई टाइम्ड मॉक टेस्ट निर्धारित नहीं है' : 'No timed mock tests scheduled yet'}
-                    </strong>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {language === 'hi' ? 'प्रश्नों को तुरंत हल करने के लिए "अभ्यास सेट्स" टैब देखें।' : 'Check the "Practice Sets" tab to practice with instant solutions.'}
-                    </span>
-                  </div>
-                ) : (
-                  mockTests.map((test) => {
+                {/* Merged Chapter Tests from tests table */}
+                {mockTests.length > 0 && (
+                  <div className="space-y-3 pt-1">
+                    {accessLoading ? (
+                      <LoadingSkeleton rows={2} />
+                    ) : accessError ? (
+                      <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
+                    ) : isLocked ? (
+                      <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
+                        <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
+                        <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
+                      </div>
+                    ) : testsError ? (
+                      <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
+                        {testsError}
+                      </div>
+                    ) : (
+                      mockTests.map((test) => {
                     const attempts = testAttempts[test.id] || 0;
                     const limit = Number(test.attempt_limit || 1);
                     const pausedInfo = resumeAttempts[test.id];
@@ -1152,6 +1102,8 @@ export default function ChapterDetail() {
                       </div>
                     );
                   })
+                )}
+                  </div>
                 )}
               </section>
             )}
@@ -1315,17 +1267,6 @@ export default function ChapterDetail() {
             {...checkoutItem}
             onClose={() => setCheckoutItem(null)}
             onCompleted={() => setAccessRefreshKey((value) => value + 1)}
-          />
-        )}
-        {practiceActive && (activePracticeSetQuestions?.length > 0 || practiceQuestions.length > 0) && (
-          <QuestionPracticeModal
-            questions={activePracticeSetQuestions || practiceQuestions}
-            chapterTitle={activePracticeSetTitle || chapter.title}
-            subject={chapter.subject}
-            onClose={() => {
-              setPracticeActive(false);
-              setActivePracticeSetQuestions(null);
-            }}
           />
         )}
       </div>

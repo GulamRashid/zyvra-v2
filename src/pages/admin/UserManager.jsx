@@ -486,6 +486,26 @@ export default function UserManager() {
 
   return <div className="user-manager-page">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRATION / ACCESS CONTROL</div><h1>Users & access</h1><p>Review student accounts, balances, purchases and learning grants.</p></div><div className="user-directory-count"><Users size={16} /> {filteredUsers.length} users</div></div>
+
+    {/* Quick KPI Summary Strip */}
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Total Accounts</span>
+        <strong className="text-lg font-black text-slate-900 dark:text-white">{users.length}</strong>
+      </div>
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">Verified</span>
+        <strong className="text-lg font-black text-emerald-600 dark:text-emerald-400">{users.filter((u) => u.email_verified).length}</strong>
+      </div>
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 block">Pending</span>
+        <strong className="text-lg font-black text-amber-600 dark:text-amber-400">{users.filter((u) => !u.email_verified).length}</strong>
+      </div>
+      <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">Admins & Staff</span>
+        <strong className="text-lg font-black text-indigo-600 dark:text-indigo-400">{users.filter((u) => ['admin', 'super_admin'].includes(u.role)).length}</strong>
+      </div>
+    </div>
     <div className="rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/90 dark:bg-indigo-950/30 px-3.5 py-2.5 text-xs text-indigo-950 dark:text-indigo-200 flex items-center gap-2 mb-4">
       <span>💡 <strong>त्वरित सहायता:</strong> किसी भी छात्र पर क्लिक करके उसका एक्टिव कोर्स, ऑर्डर हिस्ट्री व वॉलेट देखें। आप वहाँ से सीधे मुफ़्त कोर्स का लाइफटाइम एक्सेस ग्रांट या कॉइन क्रेडिट कर सकते हैं।</span>
     </div>
@@ -527,10 +547,90 @@ export default function UserManager() {
         <label className="filter-select">Role<select className="text-input" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="student">Students</option><option value="admin">Admins & Staff</option></select></label>
         <label className="filter-select">Target exam<select className="text-input" value={examFilter} onChange={(event) => setExamFilter(event.target.value)}><option value="all">All exams</option>{targetExamOptions.map((exam) => <option key={exam.value} value={exam.value}>{exam.label}</option>)}</select></label>
       </div>
-      {loading ? <LoadingSkeleton variant="table" count={5} /> : !filteredUsers.length ? <div className="empty-content"><UserRound size={23} /><strong>No matching users.</strong><span>Adjust your search or filters to see more accounts.</span></div> : <div className="user-directory-list">{filteredUsers.map((profile) => {
+      {loading ? <LoadingSkeleton variant="table" count={5} /> : !filteredUsers.length ? <div className="empty-content"><UserRound size={23} /><strong>No matching users.</strong><span>Adjust your search or filters to see more accounts.</span></div> : <div className="divide-y divide-slate-200 dark:divide-slate-800/80">{filteredUsers.map((profile) => {
         const name = profile.full_name || 'Student';
         const isAdmin = ['admin', 'super_admin'].includes(profile.role);
-        return <button className="user-directory-row" key={profile.id} onClick={() => setSelected(profile)}><span className={`user-avatar ${isAdmin ? 'admin' : ''}`}>{name.slice(0, 1).toUpperCase()}</span><span className="user-directory-name"><strong>{name}</strong><small>{profile.email || 'Email unavailable'}{profile.mobile ? ` · 📱 +91 ${profile.mobile}` : ''}</small></span><span className={`user-role-badge ${isAdmin ? 'admin' : ''}`}>{isAdmin ? 'super_admin' : 'student'}</span><span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 7px', borderRadius: '999px', background: profile.email_verified ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)', color: profile.email_verified ? '#34d399' : '#fbbf24' }}>{profile.email_verified ? 'Verified' : 'Pending'}</span><span className="user-target-tags">{(profile.target_exams || []).length ? profile.target_exams.map((exam) => <i key={exam}>{exam}</i>) : <small>No target exam</small>}</span><span className="user-wallet-pill"><Coins size={14} /> {(wallets[profile.id] || 0).toLocaleString()}</span><span className="user-join-date">{profile.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</span></button>;
+        const examsList = Array.isArray(profile.target_exams) ? profile.target_exams : [];
+        const visibleExams = examsList.slice(0, 2);
+        const extraExamsCount = Math.max(0, examsList.length - 2);
+
+        return (
+          <button
+            type="button"
+            key={profile.id}
+            onClick={() => setSelected(profile)}
+            className="w-full text-left px-3.5 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4 hover:bg-slate-100/70 dark:hover:bg-slate-800/45 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <span className={`user-avatar shrink-0 ${isAdmin ? 'admin' : ''}`}>
+                {name.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <strong className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {name}
+                  </strong>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold w-fit shrink-0 ${
+                    isAdmin
+                      ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30'
+                      : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  }`}>
+                    {isAdmin ? profile.role : 'student'}
+                  </span>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold w-fit shrink-0 ${
+                    profile.email_verified
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25'
+                  }`}>
+                    {profile.email_verified ? 'Verified' : 'Pending'}
+                  </span>
+                </div>
+                <small className="text-xs text-slate-500 dark:text-slate-400 block truncate mt-0.5">
+                  {profile.email || 'Email unavailable'}{profile.mobile ? ` · +91 ${profile.mobile}` : ''}
+                </small>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between lg:justify-end gap-2.5 sm:gap-3 flex-wrap shrink-0 pl-11 lg:pl-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {visibleExams.length > 0 ? (
+                  <>
+                    {visibleExams.map((exam) => (
+                      <span
+                        key={exam}
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/70 max-w-[130px] truncate"
+                        title={exam}
+                      >
+                        {exam}
+                      </span>
+                    ))}
+                    {extraExamsCount > 0 && (
+                      <span
+                        className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
+                        title={examsList.join(', ')}
+                      >
+                        +{extraExamsCount}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500">No exam</span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 tabular-nums">
+                  <Coins size={13} /> {(wallets[profile.id] || 0).toLocaleString()}
+                </span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
+                  {profile.created_at
+                    ? new Date(profile.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          </button>
+        );
       })}</div>}
     </section>
     {selected && <UserDrawer key={selected.id} profile={selected} balance={wallets[selected.id]} catalog={catalog} onClose={() => setSelected(null)} onUpdated={refreshUsers} />}

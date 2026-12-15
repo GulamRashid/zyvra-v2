@@ -41,10 +41,14 @@ export async function handlePhoneLogin(req, res) {
     const idToken = String(body.idToken || '').trim();
     const providedMobile = String(body.mobile || '').replace(/\D/g, '').slice(-10);
     const clientIp = getClientIp(req);
+    let rateAdminClient = null;
+    try {
+      rateAdminClient = getPaymentAdminClient();
+    } catch { /* fallback cleanly when service-role env is absent in isolated unit tests */ }
 
     if (
-      await isRateLimited({ scope: 'phone', key: `ip:${clientIp}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX }) ||
-      (providedMobile && await isRateLimited({ scope: 'phone', key: `mob:${providedMobile}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX }))
+      await isRateLimited({ scope: 'phone', key: `ip:${clientIp}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX, adminClient: rateAdminClient }) ||
+      (providedMobile && await isRateLimited({ scope: 'phone', key: `mob:${providedMobile}`, windowMs: PHONE_RATE_WINDOW_MS, maxHits: PHONE_RATE_MAX, adminClient: rateAdminClient }))
     ) {
       return respond(429, { error: 'Too many login attempts. Please try again in 15 minutes.' });
     }

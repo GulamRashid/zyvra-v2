@@ -270,7 +270,8 @@ export async function queryZyvraAiGuru({
   return {
     text: data.text,
     modelUsed: data.modelUsed || 'gemini',
-    finishReason: data.finishReason || 'STOP'
+    finishReason: data.finishReason || 'STOP',
+    quota: data.quota || null
   };
 }
 

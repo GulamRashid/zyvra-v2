@@ -508,14 +508,15 @@ export default function PricingManager() {
     };
 
     try {
-      // 1. Update the real DB record in Supabase
+      // 1. Update the real DB record in Supabase (strictly valid DB check-constraint values)
       const itemType = currentSelectedItem.type;
+      const safeAccessType = formAccessType === 'subscription' ? 'paid' : formAccessType;
       if (itemType === 'folder') {
         const cleanNotesPrice = ['free', 'included'].includes(formNotesAccessMode) ? 0 : Math.max(0, Number(formNotesPrice) || 0);
         const { error } = await supabase
           .from('folders')
           .update({
-            pricing_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
+            pricing_mode: safeAccessType === 'paid' ? 'paid_own' : safeAccessType,
             price: finalPrice,
             effective_price: finalPrice,
             notes_access_mode: formNotesAccessMode,
@@ -528,7 +529,7 @@ export default function PricingManager() {
         const { error } = await supabase
           .from('chapters')
           .update({
-            access_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
+            access_mode: safeAccessType === 'paid' ? 'paid_own' : safeAccessType,
             price: finalPrice,
             custom_price: finalPrice,
             notes_access_mode: formNotesAccessMode,
@@ -538,10 +539,11 @@ export default function PricingManager() {
         if (error) throw error;
       } else if (itemType === 'exam') {
         const cleanNotesPrice = ['free', 'included'].includes(formNotesAccessMode) ? 0 : Math.max(0, Number(formNotesPrice) || 0);
+        const examAccessMode = safeAccessType === 'free' ? 'free' : 'paid_own';
         const { error } = await supabase
           .from('exams')
           .update({
-            access_mode: formAccessType === 'paid' ? 'paid_own' : formAccessType,
+            access_mode: examAccessMode,
             price: finalPrice,
             notes_access_mode: formNotesAccessMode,
             notes_price: cleanNotesPrice
@@ -552,7 +554,7 @@ export default function PricingManager() {
         const { error } = await supabase
           .from('tests')
           .update({
-            is_free: formAccessType === 'free',
+            is_free: safeAccessType === 'free',
             price: finalPrice
           })
           .eq('id', selectedItemId);
@@ -1303,9 +1305,10 @@ export default function PricingManager() {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { id: 'free', label: 'Free (Everyone)', desc: 'Instant access without payment' },
-                  { id: 'paid', label: 'Paid (One-time)', desc: 'Requires purchase or bundle' },
-                  { id: 'subscription', label: 'Full Pass Included', desc: 'Included in Zyvra Full Pass' },
-                  { id: 'inherit', label: 'Inherit from Parent', desc: 'Use parent access & price' }
+                  { id: 'paid', label: 'Paid (One-time)', desc: 'Requires purchase (auto-included in Full Pass)' },
+                  ...(selectedItemType === 'folder' || selectedItemType === 'chapter'
+                    ? [{ id: 'inherit', label: 'Inherit from Parent', desc: 'Use parent access & price' }]
+                    : [])
                 ].map((type) => (
                   <label
                     key={type.id}
@@ -2389,16 +2392,24 @@ export default function PricingManager() {
                   {couponDraft.scope === 'folder' && (
                     <div>
                       <label htmlFor="coupon-draft-folder" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                        Target Folder ID
+                        Select Folder / Book Bundle
                       </label>
-                      <input
+                      <select
                         id="coupon-draft-folder"
-                        type="text"
-                        placeholder="e.g. folder UUID"
                         value={couponDraft.target_folder_id}
                         onChange={(e) => setCouponDraft((prev) => ({ ...prev, target_folder_id: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-amber-400"
-                      />
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                      >
+                        <option value="">-- Choose Folder / Book --</option>
+                        {folders.map((folder) => {
+                          const ex = exams.find((x) => x.id === folder.exam_id);
+                          return (
+                            <option key={folder.id} value={folder.id}>
+                              {ex ? `${ex.title} › ` : ''}{folder.title}
+                            </option>
+                          );
+                        })}
+                      </select>
                     </div>
                   )}
 
@@ -2676,6 +2687,30 @@ export default function PricingManager() {
                         {exam.title}
                       </option>
                     ))}
+                  </select>
+                </div>
+              )}
+
+              {couponDraft.scope === 'folder' && (
+                <div>
+                  <label htmlFor="coupon-modal-folder" className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                    Select Folder / Book Bundle
+                  </label>
+                  <select
+                    id="coupon-modal-folder"
+                    value={couponDraft.target_folder_id}
+                    onChange={(e) => setCouponDraft((prev) => ({ ...prev, target_folder_id: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="">-- Choose Folder / Book --</option>
+                    {folders.map((folder) => {
+                      const ex = exams.find((x) => x.id === folder.exam_id);
+                      return (
+                        <option key={folder.id} value={folder.id}>
+                          {ex ? `${ex.title} › ` : ''}{folder.title}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               )}

@@ -8,13 +8,15 @@ import { getContentErrorMessage } from '../../lib/content';
 import { fetchAllSupabaseRows } from '../../lib/supabaseQuery';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import HierarchicalChapterSelect from '../../components/admin/HierarchicalChapterSelect';
+import HierarchicalFolderSelect from '../../components/admin/HierarchicalFolderSelect';
 
 const initialTest = {
   title: '', instructions: '', pattern: TEST_PATTERNS[0].value, duration_minutes: 60,
-  attempt_limit: 1, positive_marks: 1, negative_marks: 0.25,
+  attempt_limit: 99, positive_marks: 1, negative_marks: 0.25,
   mandatory_option_e_penalty: 0.25, coin_reward_enabled: true,
   shuffle_options: false,
-  chapter_id: '', solution_mode: 'after_submit', status: 'draft'
+  chapter_id: '', folder_id: '', test_type: 'chapter_test',
+  solution_mode: 'after_submit', status: 'draft'
 };
 
 function slugifyTestTitle(title) {
@@ -33,6 +35,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
   const [values, setValues] = useState(() => test
     ? { ...initialTest, ...test, status: String(test.status || 'draft').toLowerCase() }
     : { ...initialTest });
+  const [placementMode, setPlacementMode] = useState(() => (test?.folder_id && !test?.chapter_id ? 'folder' : 'chapter'));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const setField = (field, value) => setValues((current) => ({ ...current, [field]: value }));
@@ -49,7 +52,15 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
     setError('');
     const title = String(values.title || '').trim();
     if (title.length < 3 || title.length > 120) { setError('Test title must be between 3 and 120 characters.'); return; }
-    if (!values.chapter_id || !chapters.some((chapter) => chapter.id === values.chapter_id)) { setError('Select a valid chapter for this test.'); return; }
+    if (placementMode === 'chapter') {
+      if (!values.chapter_id || !chapters.some((chapter) => chapter.id === values.chapter_id)) {
+        setError('Select a valid chapter for this test (or switch placement to Book / Folder).');
+        return;
+      }
+    } else if (!values.folder_id || !folders.some((folder) => folder.id === values.folder_id)) {
+      setError('Select a valid Book / Folder for this test.');
+      return;
+    }
     if (!Number.isInteger(Number(values.duration_minutes)) || Number(values.duration_minutes) < 1 || Number(values.duration_minutes) > 1440) { setError('Duration must be between 1 and 1440 minutes.'); return; }
     if (!Number.isInteger(Number(values.attempt_limit)) || Number(values.attempt_limit) < 1 || Number(values.attempt_limit) > 100) { setError('Attempt limit must be between 1 and 100.'); return; }
     if (!(Number(values.positive_marks) > 0) || !Number.isFinite(Number(values.positive_marks))) { setError('Positive marks must be greater than zero.'); return; }
@@ -58,6 +69,9 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
     const requiredOptions = TEST_PATTERNS.find((pattern) => pattern.value === values.pattern)?.optionCount;
     if (linkedOptionCounts.some((count) => count !== requiredOptions)) { setError(`This test contains questions that do not match the ${requiredOptions}-option pattern. Remove incompatible questions before changing its pattern.`); return; }
     if (!supabase) { setError('Supabase is not configured.'); return; }
+    const selectedChapterObj = placementMode === 'chapter' ? chapters.find((c) => c.id === values.chapter_id) : null;
+    const resolvedFolderId = placementMode === 'folder' ? values.folder_id : (selectedChapterObj?.folder_id || null);
+    const resolvedFolderObj = resolvedFolderId ? folders.find((f) => f.id === resolvedFolderId) : null;
     const payload = {
       title,
       slug: slugifyTestTitle(title),
@@ -70,7 +84,10 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       mandatory_option_e_penalty: values.pattern === 'bpsc-mandatory-e' ? Number(values.mandatory_option_e_penalty) : 0,
       coin_reward_enabled: Boolean(values.coin_reward_enabled),
       shuffle_options: Boolean(values.shuffle_options),
-      chapter_id: values.chapter_id,
+      chapter_id: placementMode === 'chapter' ? values.chapter_id : null,
+      folder_id: resolvedFolderId,
+      exam_id: resolvedFolderObj?.exam_id || null,
+      test_type: values.test_type || 'chapter_test',
       solution_mode: values.solution_mode || 'after_submit',
       status: String(values.status || 'draft').toLowerCase()
     };
@@ -151,37 +168,88 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
               ...cur,
               pattern: 'standard-4',
               positive_marks: 1,
-              negative_marks: 0,
+              negative_marks: 0.25,
               mandatory_option_e_penalty: 0,
-              duration_minutes: 30,
-              attempt_limit: 10,
-              solution_mode: 'immediate'
+              duration_minutes: 10,
+              attempt_limit: 99,
+              solution_mode: 'after_submit'
             }));
           }}
         >
-          📖 NCERT Practice Mode (0 Negative, Instant Solution)
+          ⚡ Chapter 10-Q Mini-Test (10m, Reattempts ON)
         </button>
       </div>
     </div>
 
-    <label className="field-label">Test title *<input className="text-input" value={values.title} onChange={(event) => setField('title', event.target.value)} minLength="3" maxLength="120" required placeholder="e.g. Indian Polity — Chapter Test" /></label>
-    <div className="field-label">
-      <span>Chapter mapping *</span>
-      <HierarchicalChapterSelect
-        chapters={chapters}
-        folders={folders}
-        exams={exams}
-        value={values.chapter_id}
-        onChange={(chapterId) => setField('chapter_id', chapterId)}
-        required
-      />
+    <label className="field-label">Test title *<input className="text-input" value={values.title} onChange={(event) => setField('title', event.target.value)} minLength="3" maxLength="120" required placeholder="e.g. Indian Polity — Full Mock 1" /></label>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label className="field-label">Test type
+        <select className="text-input" value={values.test_type || 'chapter_test'} onChange={(event) => setField('test_type', event.target.value)}>
+          <option value="chapter_test">Chapter Mini-Test (10 Qs)</option>
+          <option value="full_mock">Full Mock Test (Book / Exam)</option>
+          <option value="sectional_test">Sectional / Subject Test</option>
+          <option value="pyq">Previous Year Paper (PYQ)</option>
+        </select>
+      </label>
+      <div className="field-label">
+        <span>Placement (Attach to) *</span>
+        <div className="flex gap-1.5 mt-1">
+          <button
+            type="button"
+            onClick={() => setPlacementMode('chapter')}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-colors ${
+              placementMode === 'chapter'
+                ? 'bg-indigo-600 text-white border-indigo-500'
+                : 'bg-slate-800/50 text-slate-300 border-slate-700'
+            }`}
+          >
+            Chapter
+          </button>
+          <button
+            type="button"
+            onClick={() => setPlacementMode('folder')}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold border transition-colors ${
+              placementMode === 'folder'
+                ? 'bg-indigo-600 text-white border-indigo-500'
+                : 'bg-slate-800/50 text-slate-300 border-slate-700'
+            }`}
+          >
+            Book / Folder
+          </button>
+        </div>
+      </div>
     </div>
+    {placementMode === 'chapter' ? (
+      <div className="field-label">
+        <span>Chapter mapping *</span>
+        <HierarchicalChapterSelect
+          chapters={chapters}
+          folders={folders}
+          exams={exams}
+          value={values.chapter_id}
+          onChange={(chapterId) => setField('chapter_id', chapterId)}
+          required
+        />
+      </div>
+    ) : (
+      <div className="field-label">
+        <span>Book / Folder mapping *</span>
+        <HierarchicalFolderSelect
+          folders={folders}
+          exams={exams}
+          value={values.folder_id}
+          onChange={(folderId) => setField('folder_id', folderId)}
+          allOptionLabel="Select a Book or Folder…"
+          showSearch={true}
+        />
+      </div>
+    )}
     <label className="field-label">Question pattern *<select className="text-input" value={values.pattern} onChange={(event) => setField('pattern', event.target.value)}>{TEST_PATTERNS.map((pattern) => <option value={pattern.value} key={pattern.value}>{pattern.label}</option>)}</select><small>{TEST_PATTERNS.find((item) => item.value === values.pattern)?.optionCount} options per question.</small></label>
     {values.pattern === 'bpsc-mandatory-e' && <label className="field-label">Penalty when student leaves Option E blank *<div className="number-input"><input aria-label="Mandatory Option E blank penalty" type="number" min="0" step="0.01" value={values.mandatory_option_e_penalty} onChange={(event) => setField('mandatory_option_e_penalty', event.target.value)} required /><span>marks deducted</span></div><small>Applies only when no answer is selected. Selecting option E is a valid response.</small></label>}
     <div className="test-config-grid"><label className="field-label">Duration (minutes) *<input className="text-input" type="number" min="1" max="1440" step="1" value={values.duration_minutes} onChange={(event) => setField('duration_minutes', event.target.value)} required /></label><label className="field-label">Attempt limit *<input className="text-input" type="number" min="1" max="100" step="1" value={values.attempt_limit} onChange={(event) => setField('attempt_limit', event.target.value)} required /></label><label className="field-label">Positive marks *<input className="text-input" type="number" min="0.01" step="0.01" value={values.positive_marks} onChange={(event) => setField('positive_marks', event.target.value)} required /></label><label className="field-label">Negative marks *<input className="text-input" type="number" min="0" step="0.01" value={values.negative_marks} onChange={(event) => setField('negative_marks', event.target.value)} required /></label></div>
     <label className="field-label">Instructions<textarea className="text-input content-textarea" rows="3" value={values.instructions || ''} onChange={(event) => setField('instructions', event.target.value)} placeholder="Instructions shown before the student starts." /></label>
     <label className="content-switch"><input type="checkbox" checked={Boolean(values.coin_reward_enabled)} onChange={(event) => setField('coin_reward_enabled', event.target.checked)} /><span>Enable Zyvra Coins reward (qualification and first-attempt rules enforced by server)</span></label>
-    <label className="content-switch"><input type="checkbox" checked={Boolean(values.shuffle_options)} onChange={(event) => setField('shuffle_options', event.target.checked)} /><span>Shuffle options per attempt (anti-cheating — deterministic per-student order)</span></label>
+    <label className="content-switch"><input type="checkbox" checked={Boolean(values.shuffle_options)} onChange={(event) => setField('shuffle_options', event.target.checked)} /><span>Shuffle options per attempt (deterministic per-attempt order; Option E &amp; &ldquo;All/None of the above&rdquo; stay pinned at the bottom)</span></label>
     <label className="field-label">Answer & explanation display
       <select className="text-input" value={values.solution_mode || 'after_submit'} onChange={(event) => setField('solution_mode', event.target.value)}>
         <option value="after_submit">Exam Mode (परीक्षा मोड — सबमिट करने के बाद रिजल्ट व समाधान दिखेगा)</option>
@@ -247,7 +315,7 @@ export default function TestManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
     const [loadedTests, loadedQuestions, loadedTq] = await Promise.all([
       fetchAllSupabaseRows((start, end) =>
-        supabase.from('tests').select('id, chapter_id, title, slug, instructions, pattern, duration_minutes, attempt_limit, positive_marks, negative_marks, mandatory_option_e_penalty, coin_reward_enabled, shuffle_options, solution_mode, is_free, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
+        supabase.from('tests').select('id, chapter_id, folder_id, exam_id, test_type, title, slug, instructions, pattern, duration_minutes, attempt_limit, positive_marks, negative_marks, mandatory_option_e_penalty, coin_reward_enabled, shuffle_options, solution_mode, is_free, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
       ),
       fetchAllSupabaseRows((start, end) =>
         supabase.from('questions').select('id, chapter_id, question_type, question_text, question_text_hi, options, correct_answer, explanation, explanation_hi, distractor_notes, subject, topic, difficulty, tags, usage_scope, status, created_at, updated_at').order('created_at', { ascending: false }).range(start, end)
@@ -267,6 +335,25 @@ export default function TestManager() {
   const testPattern = TEST_PATTERNS.find((pattern) => pattern.value === selectedTest?.pattern) || TEST_PATTERNS[0];
   const testById = useMemo(() => new Map(tests.map((test) => [test.id, test])), [tests]);
 
+  const scopedChapterIds = useMemo(() => {
+    if (!selectedTest) return new Set();
+    if (selectedTest.chapter_id) return new Set([selectedTest.chapter_id]);
+    if (!selectedTest.folder_id) return new Set();
+    const folderIds = new Set([selectedTest.folder_id]);
+    let added = true;
+    while (added) {
+      added = false;
+      folders.forEach((f) => {
+        const parentId = f.parent_folder_id || f.parent_id;
+        if (parentId && folderIds.has(parentId) && !folderIds.has(f.id)) {
+          folderIds.add(f.id);
+          added = true;
+        }
+      });
+    }
+    return new Set(chapters.filter((c) => folderIds.has(c.folder_id)).map((c) => c.id));
+  }, [selectedTest, folders, chapters]);
+
   // Map from question_id to array of tests where this question is assigned
   const questionUsageMap = useMemo(() => {
     const map = new Map();
@@ -282,41 +369,45 @@ export default function TestManager() {
     return map;
   }, [allTestQuestions, testById]);
 
-  // Unique tags across questions in this chapter
+  // Unique tags across questions in this chapter or folder bundle
   const availableTags = useMemo(() => {
-    if (!selectedTest) return [];
+    if (!selectedTest || scopedChapterIds.size === 0) return [];
     const tagSet = new Set();
     questions.forEach((q) => {
-      if (q.chapter_id === selectedTest.chapter_id) {
+      if (scopedChapterIds.has(q.chapter_id)) {
         getQuestionTags(q).forEach((tag) => tagSet.add(tag));
       }
     });
     return Array.from(tagSet).sort((a, b) => a.localeCompare(b));
-  }, [questions, selectedTest]);
+  }, [questions, selectedTest, scopedChapterIds]);
 
-  // Count of compatible questions in this chapter already used in other tests
+  // Count of compatible questions in scope already used in other tests
   const usedInOtherSetsCount = useMemo(() => {
-    if (!selectedTest) return 0;
+    if (!selectedTest || scopedChapterIds.size === 0) return 0;
     const currentTestQuestionIds = new Set(testQuestions.map((tq) => tq.question_id));
     return questions.filter((q) => {
-      if (q.chapter_id !== selectedTest.chapter_id) return false;
+      if (!scopedChapterIds.has(q.chapter_id)) return false;
       if (currentTestQuestionIds.has(q.id)) return false;
       const otherTests = (questionUsageMap.get(q.id) || []).filter(
-        (t) => t.chapter_id === selectedTest.chapter_id && t.id !== selectedTest.id
+        (t) => t.id !== selectedTest.id && (
+          selectedTest.chapter_id
+            ? t.chapter_id === selectedTest.chapter_id
+            : (scopedChapterIds.has(t.chapter_id) || t.folder_id === selectedTest.folder_id)
+        )
       );
       return otherTests.length > 0;
     }).length;
-  }, [questions, selectedTest, testQuestions, questionUsageMap]);
+  }, [questions, selectedTest, scopedChapterIds, testQuestions, questionUsageMap]);
 
   const compatibleQuestions = useMemo(() => {
-    if (!selectedTest) return [];
+    if (!selectedTest || scopedChapterIds.size === 0) return [];
     return questions.filter((question) => {
       const optionCount = getOptionEntries(question.options).length;
       if (optionCount !== testPattern.optionCount || question.status !== 'published') return false;
       const usageScope = question.usage_scope || 'both';
       if (!['both', 'test_only'].includes(usageScope)) return false;
       if (usageScopeFilter !== 'all' && usageScope !== usageScopeFilter) return false;
-      if (question.chapter_id !== selectedTest.chapter_id) return false;
+      if (!scopedChapterIds.has(question.chapter_id)) return false;
 
       // Tag filter
       if (tagFilter !== 'all') {
@@ -324,10 +415,14 @@ export default function TestManager() {
         if (!qTags.includes(tagFilter.toLowerCase())) return false;
       }
 
-      // Hide questions already used in other sets in the same chapter
+      // Hide questions already used in other sets in the same scope
       if (hideUsedInOtherSets) {
         const otherTests = (questionUsageMap.get(question.id) || []).filter(
-          (t) => t.chapter_id === selectedTest.chapter_id && t.id !== selectedTest.id
+          (t) => t.id !== selectedTest.id && (
+            selectedTest.chapter_id
+              ? t.chapter_id === selectedTest.chapter_id
+              : (scopedChapterIds.has(t.chapter_id) || t.folder_id === selectedTest.folder_id)
+          )
         );
         if (otherTests.length > 0) return false;
       }
@@ -343,7 +438,7 @@ export default function TestManager() {
       const combined = `${qTextEn} ${qTextHi} ${qSubject} ${qType} ${qTags}`.toLowerCase();
       return combined.includes(search);
     });
-  }, [questions, selectedTest, testPattern, questionSearch, usageScopeFilter, tagFilter, hideUsedInOtherSets, questionUsageMap]);
+  }, [questions, selectedTest, scopedChapterIds, testPattern, questionSearch, usageScopeFilter, tagFilter, hideUsedInOtherSets, questionUsageMap]);
 
   const unlinkedQuestions = useMemo(() => {
     const existing = new Set(testQuestions.map((item) => item.question_id));
@@ -362,6 +457,33 @@ export default function TestManager() {
   };
   const orderedQuestions = testQuestions.map((link) => ({ ...link, question: questions.find((question) => question.id === link.question_id) })).filter((item) => item.question);
   const chapterTitle = useCallback((chapterId) => chapters.find((chapter) => chapter.id === chapterId)?.title || 'Unmapped chapter', [chapters]);
+  const resolveTestExamId = useCallback((test) => {
+    if (!test) return null;
+    if (test.exam_id) return test.exam_id;
+    if (test.chapter_id) {
+      const ch = chapters.find((c) => c.id === test.chapter_id);
+      const fo = ch ? folders.find((f) => f.id === ch.folder_id) : null;
+      if (fo?.exam_id) return fo.exam_id;
+    }
+    if (test.folder_id) {
+      const fo = folders.find((f) => f.id === test.folder_id);
+      if (fo?.exam_id) return fo.exam_id;
+    }
+    return null;
+  }, [chapters, folders]);
+  const testLocationLabel = useCallback((test) => {
+    if (!test) return 'Unmapped chapter';
+    if (test.chapter_id) return chapterTitle(test.chapter_id);
+    if (test.folder_id) {
+      const fo = folders.find((f) => f.id === test.folder_id);
+      return fo ? `Book/Folder · ${fo.title}` : 'Folder Bundle';
+    }
+    if (test.exam_id) {
+      const ex = exams.find((e) => e.id === test.exam_id);
+      return ex ? `Exam · ${ex.title}` : 'Exam Mock';
+    }
+    return 'Unmapped chapter';
+  }, [chapterTitle, folders, exams]);
   const loadTestQuestions = async (testId) => {
     if (!testId || !supabase) { setTestQuestions([]); return; }
     const { data, error: loadError } = await supabase.from('test_questions').select('id, test_id, question_id, display_order, created_at, updated_at').eq('test_id', testId).order('display_order', { ascending: true });
@@ -507,9 +629,7 @@ export default function TestManager() {
   const filteredTests = useMemo(() => {
     return tests.filter((test) => {
       if (selectedExamFilter !== 'all') {
-        const ch = chapters.find((c) => c.id === test.chapter_id);
-        const fo = ch ? folders.find((f) => f.id === ch.folder_id) : null;
-        if (!fo || fo.exam_id !== selectedExamFilter) return false;
+        if (resolveTestExamId(test) !== selectedExamFilter) return false;
       }
       const qCount = questionCountByTest.get(test.id) || 0;
       const st = String(test.status || 'draft').toLowerCase();
@@ -520,12 +640,12 @@ export default function TestManager() {
 
       if (!query.trim()) return true;
       const q = query.trim().toLowerCase();
-      const chName = chapterTitle(test.chapter_id).toLowerCase();
+      const locName = testLocationLabel(test).toLowerCase();
       const title = (test.title || '').toLowerCase();
       const pattern = (test.pattern || '').toLowerCase();
-      return title.includes(q) || pattern.includes(q) || chName.includes(q);
+      return title.includes(q) || pattern.includes(q) || locName.includes(q);
     });
-  }, [tests, selectedExamFilter, statusFilter, questionCountByTest, chapters, folders, query, chapterTitle]);
+  }, [tests, selectedExamFilter, resolveTestExamId, statusFilter, questionCountByTest, query, testLocationLabel]);
 
   return <div className="test-manager-page">
     <div className="page-heading"><div><div className="eyebrow">ADMINISTRATION / ASSESSMENT DESIGN</div><h1>Test manager</h1><p>Configure BPSC patterns, scoring rules and question order.</p></div><button className="button button-primary" onClick={() => setEditor({ test: null })}><Plus size={15} /> Create test</button></div>
@@ -547,9 +667,7 @@ export default function TestManager() {
             >
               <option value="all">📚 All Exams ({tests.length})</option>
               {exams.map((exam) => {
-                const examFolderIds = new Set(folders.filter((f) => f.exam_id === exam.id).map((f) => f.id));
-                const examChapterIds = new Set(chapters.filter((c) => examFolderIds.has(c.folder_id)).map((c) => c.id));
-                const count = tests.filter((t) => examChapterIds.has(t.chapter_id)).length;
+                const count = tests.filter((t) => resolveTestExamId(t) === exam.id).length;
                 return (
                   <option value={exam.id} key={exam.id}>
                     {exam.title} ({count})
@@ -591,7 +709,7 @@ export default function TestManager() {
             {bulkMovingEmpty ? 'Moving empty tests…' : `Move ${emptyPublishedTests.length} Empty Published → Draft`}
           </button>
         )}
-        <label className="content-search"><Search size={14} /><input aria-label="Find a test" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a test…" /></label>
+        <label className="content-search min-h-[42px] py-2"><Search size={14} /><input aria-label="Find a test" className="py-1" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a test…" /></label>
         <div className="test-list-items">
           {loading ? <LoadingSkeleton rows={3} /> : filteredTests.map((test) => {
             const qCount = questionCountByTest.get(test.id) || 0;
@@ -605,7 +723,7 @@ export default function TestManager() {
                   <span className="test-list-icon"><ClipboardList size={17} /></span>
                   <span className="min-w-0 flex-1">
                     <strong>{test.title}</strong>
-                    <small className="truncate block">{chapterTitle(test.chapter_id)} · {test.duration_minutes} min</small>
+                    <small className="truncate block">{testLocationLabel(test)} · {test.duration_minutes} min</small>
                     <span className="flex items-center gap-1.5 pt-1">
                       <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${qCount > 0 ? 'bg-indigo-500/20 text-indigo-300' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
                         {qCount > 0 ? `${qCount} Qs` : '⚠️ 0 Qs (Empty)'}
@@ -636,8 +754,19 @@ export default function TestManager() {
       </aside>
       <section className="test-builder-panel panel-card">{!selectedTest ? <div className="content-empty-state"><div className="placeholder-icon"><ClipboardList size={23} /></div><h2>Create a test or select one.</h2><p>Then add eligible published questions and arrange them in the order students will see.</p></div> : <>
         <div className="workspace-title-row">
-          <div><div className="eyebrow">TEST BUILDER</div><h2>{selectedTest.title}</h2><p>{chapterTitle(selectedTest.chapter_id)} · {testPattern.label}</p></div>
+          <div><div className="eyebrow">TEST BUILDER</div><h2>{selectedTest.title}</h2><p>{testLocationLabel(selectedTest)} · {testPattern.label}</p></div>
           <div className="test-builder-actions">
+            {selectedTest.status === 'published' && (
+              <a
+                href={`/quiz/${selectedTest.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button button-outline"
+                title="Open this test in student view"
+              >
+                Preview as Student
+              </a>
+            )}
             <button type="button" className="button button-outline" onClick={() => setEditor({ test: selectedTest })}>Edit settings</button>
             <button
               type="button"

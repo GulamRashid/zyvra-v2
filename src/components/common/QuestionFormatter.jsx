@@ -24,7 +24,7 @@ export {
  * - Clean Vertical Indented List for Statement Questions with bold badges and gap: 8px
  * - Preserves line breaks and renders LaTeX formulas via MathRenderer
  */
-export default function QuestionFormatter({ text, language, className = '' }) {
+export default function QuestionFormatter({ text, language, className = '', variant = 'question' }) {
   if (!text) return null;
   const rawInput = normalizeQuestionTokens(
     stripEmbeddedOptions(typeof text === 'string' ? text : String(text || ''))
@@ -98,8 +98,8 @@ export default function QuestionFormatter({ text, language, className = '' }) {
     );
   }
 
-  // 2. Statement-based question parsing (Inline or Multi-line)
-  const statementData = parseStatementQuestion(rawText);
+  // 2. Statement-based question parsing (Inline or Multi-line) — skip mid-sentence splitting in explanation prose
+  const statementData = variant === 'explanation' ? null : parseStatementQuestion(rawText);
   if (statementData && statementData.statements.length > 0) {
     return (
       <div lang={language} className={`question-formatted-container text-slate-900 dark:text-slate-100 ${className}`.trim()}>

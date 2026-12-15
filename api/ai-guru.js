@@ -116,6 +116,28 @@ export async function handleAiGuru(req, res) {
       return respond(500, { error: 'AI engine is not configured on the server.' });
     }
 
+    if (adminClient) {
+      const { data: preQuota, error: preQuotaErr } = await adminClient.rpc('consume_ai_guru_quota', {
+        p_user_id: userId,
+        p_commit: false
+      });
+      if (preQuotaErr) {
+        console.error('AI quota pre-check failed:', preQuotaErr.message);
+        return respond(503, { error: 'Unable to verify AI quota right now.' });
+      }
+      if (!preQuota?.allowed) {
+        const status = preQuota?.reason === 'ai_disabled'
+          ? 503
+          : preQuota?.reason === 'insufficient_coins'
+            ? 402
+            : 403;
+        return respond(status, {
+          error: preQuota?.error || 'Daily AI quota limit reached.',
+          quota: preQuota
+        });
+      }
+    }
+
     const modelsToTry = [
       dbModel || 'gemini-2.5-flash-lite',
       ...(dbFallbackModels || ['gemini-2.5-flash', 'gemini-flash-lite-latest'])
@@ -169,10 +191,22 @@ export async function handleAiGuru(req, res) {
           throw new Error('AI returned an empty response. Please try rephrasing your question.');
         }
 
+        let committedQuota = null;
+        if (adminClient) {
+          const { data: quotaData, error: quotaErr } = await adminClient.rpc('consume_ai_guru_quota', {
+            p_user_id: userId,
+            p_commit: true
+          });
+          if (!quotaErr && quotaData) {
+            committedQuota = quotaData;
+          }
+        }
+
         return respond(200, {
           text: answerText,
           modelUsed: model,
-          finishReason: candidate?.finishReason || 'STOP'
+          finishReason: candidate?.finishReason || 'STOP',
+          quota: committedQuota
         });
       } catch (err) {
         lastError = err;

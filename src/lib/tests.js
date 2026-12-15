@@ -1199,4 +1199,123 @@ export function calculateSubjectWiseScores({
   }));
 }
 
+/**
+ * Mutual-exclusive 5-state palette counts where every question belongs to
+ * exactly one state so the sum always equals total.
+ */
+export function getDetailedPaletteCounts(questions = [], responses = {}, visitedQuestions = new Set(), subjectFilter = 'ALL') {
+  const filteredQuestions = (Array.isArray(questions) ? questions : []).filter((question) => {
+    if (subjectFilter === 'ALL') return true;
+    return String(question?.subject || question?.section || '').trim() === subjectFilter;
+  });
+
+  let answered = 0;
+  let markedAndAnswered = 0;
+  let marked = 0;
+  let notAnswered = 0;
+  let notVisited = 0;
+
+  filteredQuestions.forEach((question) => {
+    const qId = question?.id;
+    const response = responses?.[qId] || {};
+    const hasAnswer = Boolean(response.selected_option || response.selected_option_id);
+    const isMarked = Boolean(response.marked_for_review);
+    const isVisited = visitedQuestions instanceof Set ? visitedQuestions.has(qId) : Boolean(visitedQuestions?.[qId]);
+
+    if (hasAnswer && isMarked) {
+      markedAndAnswered += 1;
+    } else if (hasAnswer) {
+      answered += 1;
+    } else if (isMarked) {
+      marked += 1;
+    } else if (isVisited) {
+      notAnswered += 1;
+    } else {
+      notVisited += 1;
+    }
+  });
+
+  return {
+    total: filteredQuestions.length,
+    answered,
+    markedAndAnswered,
+    marked,
+    notAnswered,
+    notVisited
+  };
+}
+
+const PINNED_OPTION_PATTERN = /\b(none of the above|all of the above|more than one of the above|both [a-d] and [a-d]|neither [a-d] nor [a-d])\b|उपरोक्त में से कोई नहीं|उपर्युक्त में से|उपरोक्त सभी|इनमें से कोई नहीं|एक से अधिक/i;
+
+function getOptionTextForPinCheck(opt) {
+  if (!opt) return '';
+  if (typeof opt === 'string') return opt;
+  if (typeof opt === 'object') {
+    return [opt.en, opt.hi, opt.text_en, opt.text_hi, opt.text, opt.label, opt.value]
+      .filter(Boolean)
+      .join(' ');
+  }
+  return '';
+}
+
+function hashSeedString(seedStr) {
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Deterministically shuffle option entries [key, opt] for a given seed
+ * while pinning Option E and "None/All/More than one/Both" options at the end.
+ */
+export function shuffleQuestionOptionsDeterministically(entries = [], seed = '') {
+  if (!Array.isArray(entries) || entries.length <= 1) return entries;
+  const movable = [];
+  const pinned = [];
+
+  entries.forEach((entry) => {
+    const [key, opt] = entry;
+    const text = getOptionTextForPinCheck(opt);
+    if (String(key).toUpperCase() === 'E' || PINNED_OPTION_PATTERN.test(text)) {
+      pinned.push(entry);
+    } else {
+      movable.push(entry);
+    }
+  });
+
+  let state = hashSeedString(String(seed || 'zyvra'));
+  const nextRand = () => {
+    state += 0x6D2B79F5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  for (let i = movable.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    [movable[i], movable[j]] = [movable[j], movable[i]];
+  }
+
+  return [...movable, ...pinned];
+}
+
+/**
+ * Determines whether a test qualifies for the 1-step compact start screen
+ * (Chapter Mini-Tests / short 10-20Q drills) vs 2-step Full Instructions.
+ */
+export function isMiniTestConfig(test, questionCount = 0) {
+  if (!test) return false;
+  const type = String(test.test_type || '').toLowerCase();
+  if (type === 'chapter_test' || type === 'mini_test' || type === 'current_affairs') return true;
+  if (type === 'full_mock' || type === 'pyq') return false;
+  const count = Number(questionCount || 0);
+  const mins = Number(test.duration_minutes || 0);
+  return count > 0 && count <= 20 && mins > 0 && mins <= 25;
+}
+
+
 

@@ -1266,10 +1266,12 @@ export default function ContentManager() {
               {visibleExams.map((exam) => {
                 const counts = hierarchyCounts(exam.id);
                 const hasImg = isIconUrl(exam?.icon_url || exam?.icon);
-                return <div key={exam.id} className={`exam-rail-row ${selectedExamId === exam.id ? 'selected' : ''}`}>
-                  <button type="button" className="exam-rail-main" onClick={() => beginExam(exam)}><span className={`exam-rail-icon ${hasImg ? 'has-image-logo' : ''}`}>{examIcon(exam, 'w-7 h-7')}</span><span className="exam-rail-copy"><strong>{exam.title}</strong><small>{counts.folders} total folders · {counts.chapters} total chapters</small></span><ChevronRight size={15} /></button>
-                  <span className={`content-status status-${String(exam.status || 'draft').toLowerCase()}`}>{exam.status || 'draft'}</span>
-                  <div className="row-actions"><CopyIdButton id={exam.id} label="exam_id" /><button type="button" title="Edit exam" aria-label={`Edit ${exam.title}`} onClick={(event) => { event.stopPropagation(); setDialog({ kind: 'exam', item: exam }); }}><Pencil size={14} /></button><button type="button" title="Delete exam" aria-label={`Delete ${exam.title}`} disabled={deletingExam} onClick={(event) => { event.stopPropagation(); handleDeleteClick(exam); }}><Trash2 size={14} /></button><button type="button" title="Archive exam" aria-label={`Archive ${exam.title}`} disabled={savingArchive === exam.id} onClick={(event) => { event.stopPropagation(); void archive('exam', exam); }}><Archive size={14} /></button></div>
+                return <div key={exam.id} className={`exam-rail-row !flex !flex-col !items-stretch !gap-2 ${selectedExamId === exam.id ? 'selected' : ''}`}>
+                  <button type="button" className="exam-rail-main !w-full" onClick={() => beginExam(exam)}><span className={`exam-rail-icon ${hasImg ? 'has-image-logo' : ''}`}>{examIcon(exam, 'w-7 h-7')}</span><span className="exam-rail-copy min-w-0 flex-1"><strong className="truncate block">{exam.title}</strong><small>{counts.folders} folders · {counts.chapters} chapters</small></span><ChevronRight size={15} className="shrink-0" /></button>
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800/70">
+                    <span className={`content-status status-${String(exam.status || 'draft').toLowerCase()}`}>{exam.status || 'draft'}</span>
+                    <div className="row-actions"><CopyIdButton id={exam.id} label="exam_id" /><button type="button" title="Edit exam" aria-label={`Edit ${exam.title}`} onClick={(event) => { event.stopPropagation(); setDialog({ kind: 'exam', item: exam }); }}><Pencil size={14} /></button><button type="button" title="Delete exam" aria-label={`Delete ${exam.title}`} disabled={deletingExam} onClick={(event) => { event.stopPropagation(); handleDeleteClick(exam); }}><Trash2 size={14} /></button><button type="button" title="Archive exam" aria-label={`Archive ${exam.title}`} disabled={savingArchive === exam.id} onClick={(event) => { event.stopPropagation(); void archive('exam', exam); }}><Archive size={14} /></button></div>
+                  </div>
                 </div>;
               })}
               {emptyExams.length > 0 && !normalizedSearch && nonEmptyExams.length > 0 && (
