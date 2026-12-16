@@ -131,7 +131,7 @@ const QuizHeader = memo(function QuizHeader({
                 key={sz}
                 type="button"
                 onClick={() => setFontSizeLevel(sz)}
-                className={`px-1.5 py-0.5 rounded ${fontSizeLevel === sz ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-slate-200'}`}
+                className={`px-2 py-1 min-h-[30px] rounded transition-colors ${fontSizeLevel === sz ? 'bg-indigo-600 text-white font-black' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}
                 aria-label={sz === 'sm' ? 'Small text' : sz === 'lg' ? 'Large text' : 'Normal text'}
               >
                 {sz === 'sm' ? 'A-' : sz === 'lg' ? 'A+' : 'A'}
@@ -237,7 +237,28 @@ const QuizHeader = memo(function QuizHeader({
       </div>
 
       {overflowOpen && (
-        <div className="quiz-overflow-menu" role="menu" aria-label="More test options">
+        <div className="quiz-overflow-menu" role="menu" aria-label={language === 'hi' ? 'अतिरिक्त विकल्प' : 'More test options'}>
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b border-slate-200 dark:border-slate-700/60 mb-1">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              {language === 'hi' ? 'फ़ॉन्ट आकार' : 'Text Size'}
+            </span>
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5">
+              {['sm', 'md', 'lg'].map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => setFontSizeLevel(sz)}
+                  className={`min-w-[30px] min-h-[30px] px-1.5 rounded text-[11px] font-bold ${
+                    fontSizeLevel === sz
+                      ? 'bg-indigo-600 text-white font-black'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {sz === 'sm' ? 'A-' : sz === 'lg' ? 'A+' : 'A'}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             type="button"
             className="quiz-overflow-menu-item min-h-[44px]"
@@ -247,7 +268,7 @@ const QuizHeader = memo(function QuizHeader({
               onConfirmSubmit();
             }}
           >
-            <CheckCircle2 size={16} /> Submit Test
+            <CheckCircle2 size={16} /> {language === 'hi' ? 'टेस्ट सबमिट करें' : 'Submit Test'}
           </button>
           <button
             type="button"
@@ -258,7 +279,7 @@ const QuizHeader = memo(function QuizHeader({
               onOpenInstructions();
             }}
           >
-            <Info size={16} /> Instructions
+            <Info size={16} /> {language === 'hi' ? 'निर्देश देखें' : 'Instructions'}
           </button>
           <button
             type="button"
@@ -269,7 +290,7 @@ const QuizHeader = memo(function QuizHeader({
               onOpenPause();
             }}
           >
-            <Pause size={16} /> Pause test
+            <Pause size={16} /> {language === 'hi' ? 'टेस्ट रोकें' : 'Pause test'}
           </button>
           <button
             type="button"
@@ -281,16 +302,16 @@ const QuizHeader = memo(function QuizHeader({
               setPaletteOpen(true);
             }}
           >
-            <Grid3X3 size={16} /> Question palette
+            <Grid3X3 size={16} /> {language === 'hi' ? 'प्रश्न पैलेट' : 'Question palette'}
           </button>
         </div>
       )}
 
       <div className="quiz-header-sub-bar">
         <div className="quiz-question-counter tabular-nums">
-          <span className="counter-label">Question</span>
+          <span className="counter-label">{language === 'hi' ? 'प्रश्न' : 'Question'}</span>
           <strong className="counter-current">{currentIndex + 1}</strong>
-          <span className="counter-divider">of</span>
+          <span className="counter-divider">{language === 'hi' ? '/' : 'of'}</span>
           <span className="counter-total">{questionsCount}</span>
         </div>
 

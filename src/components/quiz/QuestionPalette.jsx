@@ -32,10 +32,10 @@ const QuestionPalette = memo(function QuestionPalette({
     <aside className={`quiz-palette ${paletteOpen ? 'palette-open' : ''}`} {...paletteSwipeHandlers}>
       <div className="palette-heading">
         <div>
-          <div className="eyebrow">YOUR PROGRESS</div>
-          <h2>Question {currentIndex + 1} of {questions.length}</h2>
+          <div className="eyebrow">{language === 'hi' ? 'आपकी प्रगति' : 'YOUR PROGRESS'}</div>
+          <h2>{language === 'hi' ? `प्रश्न ${currentIndex + 1} / ${questions.length}` : `Question ${currentIndex + 1} of ${questions.length}`}</h2>
         </div>
-        <button ref={paletteCloseRef} className="icon-button palette-close" onClick={() => setPaletteOpen(false)} aria-label="Close palette">
+        <button ref={paletteCloseRef} className="icon-button palette-close min-w-[44px] min-h-[44px]" onClick={() => setPaletteOpen(false)} aria-label={language === 'hi' ? 'पैलेट बंद करें' : 'Close palette'}>
           <X size={18} />
         </button>
       </div>
@@ -74,22 +74,22 @@ const QuestionPalette = memo(function QuestionPalette({
         </div>
       )}
 
-      <div className="quiz-palette-filter-bar flex flex-wrap gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2 text-[10px] font-bold">
+      <div className="quiz-palette-filter-bar grid grid-cols-4 gap-1 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl my-2.5 text-[11px] font-bold">
         {[
           { key: 'all', label: language === 'hi' ? 'सभी' : 'All', count: paletteCounts.total, activeCls: 'bg-indigo-600 text-white font-black' },
-          { key: 'answered', label: language === 'hi' ? 'उत्तर' : 'Ans', count: paletteCounts.answered, activeCls: 'bg-emerald-800 text-white font-black' },
+          { key: 'answered', label: language === 'hi' ? 'उत्तर' : 'Ans', count: paletteCounts.answered, activeCls: 'bg-emerald-700 text-white font-black' },
           { key: 'unanswered', label: language === 'hi' ? 'बाकी' : 'Unans', count: paletteCounts.unanswered, activeCls: 'bg-rose-700 text-white font-black' },
-          { key: 'marked', label: language === 'hi' ? 'चिह्नित' : 'Marked', count: paletteCounts.marked, activeCls: 'bg-violet-800 text-white font-black' }
+          { key: 'marked', label: language === 'hi' ? 'चिह्नित' : 'Marked', count: paletteCounts.marked, activeCls: 'bg-purple-700 text-white font-black' }
         ].map(({ key, label, count, activeCls }) => (
           <button
             key={key}
             type="button"
             onClick={() => setPaletteFilter(key)}
             aria-pressed={paletteFilter === key}
-            className={`min-h-[44px] sm:min-h-[36px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+            className={`min-h-[40px] py-1.5 px-1 rounded-lg transition-colors text-center whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
               paletteFilter === key
                 ? activeCls
-                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             {label} ({count})
@@ -173,14 +173,14 @@ const QuestionPalette = memo(function QuestionPalette({
       </div>
 
       {onOpenQuestionPaper && (
-        <div className="px-3 pb-2">
+        <div className="pt-2 pb-2">
           <button
             type="button"
             onClick={() => {
               setPaletteOpen(false);
               onOpenQuestionPaper();
             }}
-            className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
           >
             <FileText size={14} />
             <span>{language === 'hi' ? 'संपूर्ण प्रश्न पत्र देखें' : 'Question Paper'}</span>
@@ -188,9 +188,11 @@ const QuestionPalette = memo(function QuestionPalette({
         </div>
       )}
 
-      <div className="palette-footer">
-        <span>{questions.length - attemptedCount}{' '}{language === 'hi' ? 'बिना उत्तर' : 'unanswered'}</span>
-        <button type="button" className="button button-primary" onClick={onConfirmSubmit}>
+      <div className="palette-footer flex flex-col gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-800">
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 text-center">
+          {questions.length - attemptedCount}{' '}{language === 'hi' ? 'बिना उत्तर के शेष' : 'unanswered remaining'}
+        </span>
+        <button type="button" className="button button-primary w-full min-h-[44px] text-xs font-black rounded-xl" onClick={onConfirmSubmit}>
           {language === 'hi' ? 'टेस्ट सबमिट करें' : 'Submit Test'}
         </button>
       </div>

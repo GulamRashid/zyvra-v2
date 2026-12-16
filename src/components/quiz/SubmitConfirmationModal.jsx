@@ -130,15 +130,15 @@ export default function SubmitConfirmationModal({
           <X size={18} />
         </button>
 
-        <div className="flex items-center gap-2.5 mb-2">
+        <div className="flex items-start gap-3 mb-2 pr-10">
           <div className="w-10 h-10 rounded-2xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/20 border-emerald-200 flex items-center justify-center text-emerald-500 shrink-0">
-            <ListChecks size={22} />
+            <ListChecks size={20} />
           </div>
-          <div>
-            <h2 id={titleId} className="text-base sm:text-lg font-black dark:text-white text-slate-900 m-0 text-left">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-base sm:text-lg font-black dark:text-white text-slate-900 m-0 text-left leading-tight">
               {strings.title}
             </h2>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
               <Clock3 size={13} />
               <span>
                 {strings.timeRemaining}: <strong>{formatRemainingTime(remaining)}</strong>
@@ -207,11 +207,11 @@ export default function SubmitConfirmationModal({
 
         {error && <div className="feedback error-feedback my-2">{typeof error === 'object' ? error.message : error}</div>}
 
-        <div className="modal-actions pt-2">
-          <button type="button" className="button button-outline min-h-[44px]" onClick={onClose}>
+        <div className="grid grid-cols-2 gap-2.5 pt-3">
+          <button type="button" className="button button-outline min-h-[44px] w-full justify-center" onClick={onClose}>
             {strings.continueBtn}
           </button>
-          <button type="button" className="button button-primary min-h-[44px]" disabled={submitting} onClick={onConfirm}>
+          <button type="button" className="button button-primary min-h-[44px] w-full justify-center" disabled={submitting} onClick={onConfirm}>
             {submitting ? strings.submittingBtn : strings.submitBtn}
           </button>
         </div>

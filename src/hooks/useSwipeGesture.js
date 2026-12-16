@@ -36,6 +36,8 @@ export default function useSwipeGesture({
   canSwipeRight = true,
   enablePointer = false,
   dragVisual = true,
+  autoAnimateOnSwipe = true,
+  ignoreSelector = '',
   maxDrag = 160,
   minDistance = 44,
   ignoreButtons = false,
@@ -43,6 +45,7 @@ export default function useSwipeGesture({
 } = {}) {
   const gestureRef = useRef(null);
   const rafRef = useRef(0);
+  const activeAnimRef = useRef(null);
   const suppressClickUntilRef = useRef(0);
 
   const applyTransform = useCallback((x, immediate = false) => {
@@ -52,11 +55,19 @@ export default function useSwipeGesture({
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     rafRef.current = requestAnimationFrame(() => {
       if (!targetRef?.current) return;
+      if (immediate && activeAnimRef.current) {
+        activeAnimRef.current.cancel();
+        activeAnimRef.current = null;
+      }
       targetRef.current.style.transition = (immediate || reduced)
         ? 'none'
-        : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+        : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)';
       targetRef.current.style.transform = x === 0 ? '' : `translate3d(${x}px, 0, 0)`;
-      if (x === 0) targetRef.current.style.opacity = '';
+      if (x === 0) {
+        targetRef.current.style.opacity = '';
+      } else {
+        targetRef.current.style.opacity = String(Math.max(0.7, 1 - Math.abs(x) / 420));
+      }
     });
   }, [targetRef, dragVisual]);
 
@@ -69,17 +80,32 @@ export default function useSwipeGesture({
       return;
     }
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    const startX = direction === 'left' ? 32 : -32;
     el.style.transition = 'none';
+    el.style.transform = '';
+    el.style.opacity = '';
+    const startX = direction === 'left' ? 40 : -40;
+    if (typeof el.animate === 'function') {
+      if (activeAnimRef.current) activeAnimRef.current.cancel();
+      activeAnimRef.current = el.animate(
+        [
+          { transform: `translate3d(${startX}px, 0, 0)`, opacity: 0.2 },
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      activeAnimRef.current.onfinish = () => { activeAnimRef.current = null; };
+      activeAnimRef.current.oncancel = () => { activeAnimRef.current = null; };
+      return;
+    }
     el.style.transform = `translate3d(${startX}px, 0, 0)`;
-    el.style.opacity = '0.55';
+    el.style.opacity = '0.4';
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = requestAnimationFrame(() => {
         if (!targetRef?.current) return;
         targetRef.current.style.transition =
-          'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)';
-        targetRef.current.style.transform = 'translate3d(0, 0, 0)';
-        targetRef.current.style.opacity = '1';
+          'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        targetRef.current.style.transform = '';
+        targetRef.current.style.opacity = '';
       });
     });
   }, [targetRef, dragVisual, applyTransform]);
@@ -92,12 +118,13 @@ export default function useSwipeGesture({
   const startGesture = useCallback((x, y, pointer, target, currentTarget) => {
     if (disabled) return;
     if (ignoreButtons && target?.closest?.('button, a')) return;
+    if (ignoreSelector && target?.closest?.(ignoreSelector)) return;
     if (hasScrollableHorizontalAncestor(target, currentTarget)) {
       gestureRef.current = null;
       return;
     }
-    gestureRef.current = { x, y, t: Date.now(), pointer, swiping: false, lockedVertical: false };
-  }, [disabled, ignoreButtons]);
+    gestureRef.current = { x, y, t: Date.now(), pointer, swiping: false, lockedVertical: false, lastDx: 0 };
+  }, [disabled, ignoreButtons, ignoreSelector]);
 
   const moveGesture = useCallback((x, y) => {
     const g = gestureRef.current;
@@ -120,6 +147,7 @@ export default function useSwipeGesture({
     const clamped = atEdge
       ? dx * 0.25
       : Math.max(-maxDrag, Math.min(maxDrag, dx));
+    g.lastDx = clamped;
     applyTransform(clamped, true);
   }, [canSwipeLeft, canSwipeRight, maxDrag, applyTransform]);
 
@@ -142,18 +170,18 @@ export default function useSwipeGesture({
 
     if (isClearHorizontal) {
       if (dx < 0 && canSwipeLeft && typeof onSwipeLeft === 'function') {
-        onSwipeLeft(dx);
-        animateSlideIn('left');
+        onSwipeLeft(g.lastDx || dx);
+        if (autoAnimateOnSwipe) animateSlideIn('left');
         return;
       }
       if (dx > 0 && canSwipeRight && typeof onSwipeRight === 'function') {
-        onSwipeRight(dx);
-        animateSlideIn('right');
+        onSwipeRight(g.lastDx || dx);
+        if (autoAnimateOnSwipe) animateSlideIn('right');
         return;
       }
     }
     applyTransform(0, false);
-  }, [minDistance, canSwipeLeft, canSwipeRight, onSwipeLeft, onSwipeRight, applyTransform, animateSlideIn]);
+  }, [minDistance, canSwipeLeft, canSwipeRight, onSwipeLeft, onSwipeRight, autoAnimateOnSwipe, applyTransform, animateSlideIn]);
 
   const swipeHandlers = {
     style: { touchAction: 'pan-y' },

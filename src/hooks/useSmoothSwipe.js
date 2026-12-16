@@ -15,6 +15,7 @@ export default function useSmoothSwipe({
   maxDrag = 140,
   enablePointer = false,
   ignoreButtons = true,
+  ignoreSelector = '[data-no-tab-swipe="true"]',
 }) {
   const containerRef = useRef(null);
   const activeIndex = tabs.indexOf(activeTab);
@@ -29,6 +30,7 @@ export default function useSmoothSwipe({
     maxDrag,
     enablePointer,
     ignoreButtons,
+    ignoreSelector,
     canSwipeLeft,
     canSwipeRight,
     onSwipeLeft: () => {

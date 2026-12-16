@@ -29,6 +29,7 @@ import {
 import { getLocalizedText } from '../../lib/question-parser';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import { useAuth } from '../../context/AuthContext';
+import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import MathRenderer from '../../components/common/MathRenderer';
 import QuestionFormatter from '../../components/common/QuestionFormatter';
@@ -70,7 +71,12 @@ import InstructionsScreen from '../../components/quiz/InstructionsScreen';
 import QuestionPaperModal from '../../components/quiz/QuestionPaperModal';
 import SubmitConfirmationModal from '../../components/quiz/SubmitConfirmationModal';
 import CbtBottomBar from '../../components/quiz/CbtBottomBar';
-import { saveVirtualAttempt } from '../../lib/virtualMiniTest';
+import {
+  buildVirtualChapterTest,
+  normalizeVirtualQuestions,
+  parseVirtualChapterTestId,
+  saveVirtualAttempt
+} from '../../lib/virtualMiniTest';
 import { recordStudyActivity } from '../../lib/streak';
 import {
   filterMistakeQuestions,
@@ -362,6 +368,7 @@ function LiveQuizSyncBanners({ showOnlineToast, isOnline, progressSyncBanner, la
 export default function LiveQuiz() {
   const { testId } = useParams();
   const { user, supabase, refreshAccount } = useAuth();
+  const { resolvedTheme } = useThemeLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -563,8 +570,8 @@ export default function LiveQuiz() {
   const autoSubmitTriggeredRef = useRef(false);
   const slideStageRef = useRef(null);
   const questionStripRef = useRef(null);
-  const slideTimerRef = useRef(null);
-  const [slidePhase, setSlidePhase] = useState('idle');
+  const activeSlideAnimRef = useRef(null);
+  const slideSessionRef = useRef(0);
   const [expiredAttemptInfo, setExpiredAttemptInfo] = useState(null);
   const lastViolationAt = useRef(0);
   const violationCountRef = useRef(0);
@@ -572,9 +579,27 @@ export default function LiveQuiz() {
   const hasWarned1MinRef = useRef(false);
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('ALL');
   const [quizTheme, setQuizTheme] = useState(() => {
-    try { return normalizeQuizTheme(localStorage.getItem('zyvra_quiz_theme')); } catch { return 'light'; }
+    try {
+      const saved = localStorage.getItem('zyvra_quiz_theme');
+      if (saved) return normalizeQuizTheme(saved);
+    } catch { /* ignore */ }
+    return typeof document !== 'undefined' && document.documentElement?.classList?.contains('dark')
+      ? 'dark'
+      : 'light';
   });
+  const prevResolvedThemeRef = useRef(resolvedTheme);
+  useEffect(() => {
+    if (prevResolvedThemeRef.current !== resolvedTheme) {
+      prevResolvedThemeRef.current = resolvedTheme;
+      setQuizTheme(resolvedTheme === 'dark' ? 'dark' : 'light');
+    }
+  }, [resolvedTheme]);
   useLayoutEffect(() => applyQuizDocumentTheme(quizTheme, document), [quizTheme]);
+  useEffect(() => () => {
+    if (typeof window !== 'undefined' && typeof window.Event === 'function') {
+      window.dispatchEvent(new window.Event('zyvra:sync-app-theme'));
+    }
+  }, []);
   const [focusWidth, setFocusWidth] = useState(false);
   const cycleQuizTheme = () => {
     setQuizTheme((prev) => (prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light'));
@@ -637,9 +662,14 @@ export default function LiveQuiz() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusFrame = window.requestAnimationFrame(() => paletteCloseRef.current?.focus());
+    const handlePaletteEsc = (event) => {
+      if (event.key === 'Escape') setPaletteOpen(false);
+    };
+    document.addEventListener('keydown', handlePaletteEsc);
 
     return () => {
       window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handlePaletteEsc);
       document.body.style.overflow = previousOverflow;
     };
   }, [paletteOpen]);
@@ -1010,6 +1040,17 @@ export default function LiveQuiz() {
 
     const initialize = async () => {
       mistakeTimerMetadataRef.current = null;
+      if (active) {
+        setLoading(true);
+        setError(null);
+        setTestPhase('loading');
+        setTest(null);
+        setQuestions([]);
+        setResponses({});
+        setAttemptId('');
+        setCurrentIndex(0);
+        setVisitedQuestions(new Set());
+      }
       if (!user) {
         setError({
           message: 'User session not found. Please log in first.',
@@ -1036,6 +1077,76 @@ export default function LiveQuiz() {
         setRemaining((vTest.duration_minutes || 8) * 60);
         setTestPhase('instructions');
         setLoading(false);
+        return;
+      }
+
+      const parsedVirtual = parseVirtualChapterTestId(testId);
+      if (parsedVirtual) {
+        const { chapterId: vChapterId, setIdx: vSetIdx } = parsedVirtual;
+        const [chapterRes, practiceRes] = await withTimeout(
+          Promise.all([
+            supabase.from('chapters').select('id,title').eq('id', vChapterId).maybeSingle(),
+            supabase.rpc('get_practice_questions', { p_chapter_id: vChapterId })
+          ]),
+          QUIZ_REQUEST_TIMEOUT_MS,
+          'Loading mini-test questions timed out. Check your connection and retry.'
+        );
+        if (practiceRes.error) throw practiceRes.error;
+        const rawList = Array.isArray(practiceRes.data?.questions)
+          ? practiceRes.data.questions
+          : Array.isArray(practiceRes.data)
+            ? practiceRes.data
+            : [];
+        const seenQIds = new Set();
+        const dedupedRaw = rawList.filter((item) => {
+          const idKey = String(item?.id || '');
+          if (!idKey || seenQIds.has(idKey)) return false;
+          seenQIds.add(idKey);
+          return true;
+        });
+        const allNormalized = normalizeVirtualQuestions(dedupedRaw, chapterRes.data?.title || '');
+        const start = vSetIdx * 10;
+        let sliceQuestions = allNormalized.slice(start, start + 10);
+
+        if (isMistakesMode) {
+          let mIds = Array.isArray(location.state?.mistakeIds) ? location.state.mistakeIds : [];
+          if (!mIds.length) {
+            try {
+              const storedIds = JSON.parse(sessionStorage.getItem('zyvra_mistake_quiz_ids') || '[]');
+              if (Array.isArray(storedIds)) mIds = storedIds;
+            } catch { /* ignore */ }
+          }
+          if (mIds.length > 0) {
+            const mSet = new Set(mIds.map(String));
+            const filteredSlice = sliceQuestions.filter((q) => mSet.has(String(q.id || q.question_id)));
+            if (filteredSlice.length > 0) sliceQuestions = filteredSlice;
+          }
+        }
+
+        if (sliceQuestions.length === 0) {
+          if (active) {
+            setError({
+              message: 'No questions found for this mini-test set.',
+              technical: ''
+            });
+            setLoading(false);
+          }
+          return;
+        }
+
+        const vTest = buildVirtualChapterTest({
+          chapter: chapterRes.data || { id: vChapterId, title: 'Chapter' },
+          setIdx: vSetIdx,
+          questions: sliceQuestions
+        });
+        if (active) {
+          setTest(vTest);
+          setTotalQuestionCount(sliceQuestions.length);
+          setQuestions(sliceQuestions);
+          setRemaining((vTest.duration_minutes || 8) * 60);
+          setTestPhase('instructions');
+          setLoading(false);
+        }
         return;
       }
 
@@ -1906,13 +2017,41 @@ export default function LiveQuiz() {
 
     if (test?.is_virtual) {
       try {
+        let serverGrade = null;
+        const questionIds = questions
+          .map((q) => q?.id || q?.question_id)
+          .filter((id) => isOptionUuid(id));
+        const responsePayload = Object.entries(curResponses || {}).map(([qId, resp]) => ({
+          question_id: qId,
+          selected_option: resp?.selected_option || null,
+          selected_option_id: resp?.selected_option_id || null,
+          time_spent_seconds: Number(timeSpentRef.current?.[qId] ?? resp?.time_spent_seconds ?? 0)
+        }));
+
+        if (supabase && test?.chapter_id && questionIds.length > 0) {
+          const { data: gradeData, error: gradeErr } = await withTimeout(
+            supabase.rpc('grade_virtual_mini_test', {
+              p_chapter_id: test.chapter_id,
+              p_question_ids: questionIds,
+              p_responses: responsePayload,
+              p_positive_marks: Number(test.positive_marks || 1),
+              p_negative_marks: Number(test.negative_marks ?? 0.25)
+            }),
+            QUIZ_REQUEST_TIMEOUT_MS,
+            'Evaluating mini-test answers timed out. Please retry submit.'
+          );
+          if (gradeErr) throw gradeErr;
+          serverGrade = normalizeRpcObject(gradeData) || gradeData;
+        }
+
         const record = saveVirtualAttempt({
           userId: user?.id || 'guest',
           test,
           questions,
           responses: curResponses,
           timeSpentMap: timeSpentRef.current,
-          startedAt: virtualStartedAtRef.current
+          startedAt: virtualStartedAtRef.current,
+          serverGrade
         });
         if (user?.id) {
           recordStudyActivity(user.id, supabase, {
@@ -2252,9 +2391,10 @@ export default function LiveQuiz() {
     setResponses(nextResponses);
 
     // Defer localStorage serialization & snapshot sync to microtask so UI updates at 0ms
+    const isVirtualSession = Boolean(test?.is_virtual || String(attemptId).startsWith('vatt-'));
     const queueMicro = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
     queueMicro(() => {
-      if (attemptId) {
+      if (attemptId && !isVirtualSession) {
         enqueuePendingAnswer(attemptId, {
           question_id: question.id,
           target_question_id: question.question_id || question.id,
@@ -2341,7 +2481,7 @@ export default function LiveQuiz() {
           });
         }
       })();
-    } else if (attemptId && supabase) {
+    } else if (attemptId && supabase && !test?.is_virtual && !String(attemptId).startsWith('vatt-')) {
       // Test Mode (or immediate with known answer): record updated answer to backend or offline queue
       const pendingPayload = {
         question_id: qId,
@@ -2368,7 +2508,7 @@ export default function LiveQuiz() {
           });
       }
     }
-  }, [question, submitting, pausing, test?.solution_mode, responses, saveProgressSnapshot, supabase, attemptId, testId]);
+  }, [question, submitting, pausing, test?.solution_mode, test?.is_virtual, responses, saveProgressSnapshot, supabase, attemptId, testId]);
 
   const clearResponse = useCallback(() => {
     if (!question?.id || submitting || pausing) return;
@@ -2392,9 +2532,10 @@ export default function LiveQuiz() {
     setResponses(nextResponses);
 
     // Defer localStorage serialization & snapshot sync to microtask so UI updates at 0ms
+    const isVirtualSession = Boolean(test?.is_virtual || String(attemptId).startsWith('vatt-'));
     const queueMicro = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
     queueMicro(() => {
-      if (attemptId) {
+      if (attemptId && !isVirtualSession) {
         enqueuePendingAnswer(attemptId, {
           question_id: question.id,
           target_question_id: question.question_id || question.id,
@@ -2406,7 +2547,7 @@ export default function LiveQuiz() {
       saveProgressSnapshot({ responses: nextResponses }, true);
     });
 
-    if (attemptId && supabase) {
+    if (attemptId && supabase && !isVirtualSession) {
       const clearPayload = {
         question_id: qId,
         target_question_id: targetQId,
@@ -2432,7 +2573,7 @@ export default function LiveQuiz() {
           });
       }
     }
-  }, [question, submitting, pausing, test?.solution_mode, responses, saveProgressSnapshot, attemptId, supabase]);
+  }, [question, submitting, pausing, test?.solution_mode, test?.is_virtual, responses, saveProgressSnapshot, attemptId, supabase]);
 
   const retryEvaluation = async (qId) => {
     const targetQId = question.question_id || question.id;
@@ -2582,39 +2723,84 @@ export default function LiveQuiz() {
     if (attemptId) saveProgressSnapshot({ language: nextLanguage }, true);
   };
 
-  const animateToQuestion = useCallback((targetIndex, direction) => {
+  const animateToQuestion = useCallback((targetIndex, direction, dragOffset = null) => {
     const clamped = Math.max(0, Math.min((questions?.length || 1) - 1, targetIndex));
-    if (clamped === currentIndex) {
-      if (slideStageRef.current) slideStageRef.current.style.transform = '';
-      setSlidePhase('idle');
+    const el = slideStageRef.current;
+    const session = ++slideSessionRef.current;
+
+    if (activeSlideAnimRef.current) {
+      activeSlideAnimRef.current.cancel();
+      activeSlideAnimRef.current = null;
+    }
+
+    if (clamped === currentIndex || !el) {
+      if (el) {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.opacity = '';
+      }
+      if (clamped !== currentIndex) goTo(clamped);
       return;
     }
-    if (slideTimerRef.current) {
-      clearTimeout(slideTimerRef.current);
-      slideTimerRef.current = null;
-    }
-    const dir = direction || (clamped > currentIndex ? 'left' : 'right');
-    setSlidePhase(dir === 'left' ? 'out-left' : 'out-right');
 
-    slideTimerRef.current = setTimeout(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof el.animate !== 'function') {
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.opacity = '';
       goTo(clamped);
-      setSlidePhase(dir === 'left' ? 'in-from-right' : 'in-from-left');
+      return;
+    }
+
+    const dir = direction || (clamped > currentIndex ? 'left' : 'right');
+    const startX = typeof dragOffset === 'number' && Number.isFinite(dragOffset) ? dragOffset : 0;
+    const startOpacity = startX === 0 ? 1 : Math.max(0.7, 1 - Math.abs(startX) / 420);
+    const exitX = dir === 'left' ? -56 : 56;
+
+    el.style.transition = 'none';
+    el.style.transform = '';
+    el.style.opacity = '';
+
+    const exitAnim = el.animate(
+      [
+        { transform: `translate3d(${startX}px, 0, 0)`, opacity: startOpacity },
+        { transform: `translate3d(${exitX}px, 0, 0)`, opacity: 0 }
+      ],
+      { duration: 95, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+    );
+    activeSlideAnimRef.current = exitAnim;
+
+    exitAnim.onfinish = () => {
+      if (slideSessionRef.current !== session) return;
+      exitAnim.cancel();
+      goTo(clamped);
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (slideStageRef.current) slideStageRef.current.style.transform = '';
-          setSlidePhase('idle');
-        });
+        if (slideSessionRef.current !== session || !slideStageRef.current) return;
+        const enterX = dir === 'left' ? 44 : -44;
+        const enterAnim = slideStageRef.current.animate(
+          [
+            { transform: `translate3d(${enterX}px, 0, 0)`, opacity: 0 },
+            { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+          ],
+          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        activeSlideAnimRef.current = enterAnim;
+        enterAnim.onfinish = () => {
+          if (activeSlideAnimRef.current === enterAnim) activeSlideAnimRef.current = null;
+        };
       });
-    }, 110);
+    };
   }, [currentIndex, questions?.length, goTo]);
 
   const { swipeHandlers: questionSwipeHandlers } = useSwipeGesture({
     targetRef: slideStageRef,
-    enablePointer: true,
+    enablePointer: false,
+    autoAnimateOnSwipe: false,
+    ignoreButtons: true,
     canSwipeLeft: currentIndex < (questions?.length || 1) - 1,
     canSwipeRight: currentIndex > 0,
-    onSwipeLeft: () => animateToQuestion(currentIndex + 1, 'left'),
-    onSwipeRight: () => animateToQuestion(currentIndex - 1, 'right')
+    onSwipeLeft: (dx) => animateToQuestion(currentIndex + 1, 'left', dx),
+    onSwipeRight: (dx) => animateToQuestion(currentIndex - 1, 'right', dx)
   });
 
   const { swipeHandlers: paletteSwipeHandlers } = useSwipeGesture({
@@ -2624,7 +2810,10 @@ export default function LiveQuiz() {
   });
 
   useEffect(() => () => {
-    if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+    if (activeSlideAnimRef.current) {
+      activeSlideAnimRef.current.cancel();
+      activeSlideAnimRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -2692,12 +2881,12 @@ export default function LiveQuiz() {
       } else if (key === 'ArrowRight' || key === 'PageDown' || key === 'n' || key === 'N') {
         event.preventDefault();
         if (currentIndex < (questions?.length || 0) - 1) {
-          goTo(currentIndex + 1);
+          animateToQuestion(currentIndex + 1, 'left');
         }
       } else if (key === 'ArrowLeft' || key === 'PageUp' || key === 'p' || key === 'P') {
         event.preventDefault();
         if (currentIndex > 0) {
-          goTo(currentIndex - 1);
+          animateToQuestion(currentIndex - 1, 'right');
         }
       } else if (key === 'm' || key === 'M') {
         event.preventDefault();
@@ -3135,16 +3324,16 @@ export default function LiveQuiz() {
         onWarning1Min={handleWarning1Min}
         onTimeExpired={handleTimeExpired}
         questionStripNode={Array.isArray(questions) && questions.length > 0 ? (
-          <div className="relative w-full px-2 py-1 border-t border-slate-200/70 dark:border-slate-800/80 select-none">
+          <div className="relative w-full px-2 py-0.5 border-t border-slate-200/70 dark:border-slate-800/80 select-none">
             <div
               ref={questionStripRef}
-              className="flex items-center gap-1.5 overflow-x-auto py-1 pl-1 pr-7 snap-x snap-proximity no-scrollbar"
+              className="flex items-center gap-0.5 overflow-x-auto py-0.5 pl-1 pr-7 snap-x snap-proximity no-scrollbar"
               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', scrollPaddingInline: '12px' }}
             >
               {questions.map((item, idx) => {
                 const qId = item.id;
                 const resp = responses[qId];
-                const hasAnswer = Boolean(resp?.selected_option);
+                const hasAnswer = Boolean(resp?.selected_option || resp?.selected_option_id);
                 const isMarked = Boolean(resp?.marked_for_review);
                 const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === idx;
                 const isCurrent = currentIndex === idx;
@@ -3156,22 +3345,12 @@ export default function LiveQuiz() {
                 const chosenOpt = normalizeOptionKey(lockedAnswersRef.current.get(qId) || resp?.selected_option);
                 const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
 
-                let badgeClasses = 'dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 dark:text-slate-400 text-slate-500';
-                if (hasAnswer && isMarked) {
-                  badgeClasses = 'bg-purple-600 border border-purple-500 text-white font-bold relative';
-                } else if (isMarked) {
-                  badgeClasses = 'bg-purple-600 border border-purple-500 text-white font-bold';
-                } else if (isWrongImmediate) {
-                  badgeClasses = 'bg-rose-600 border border-rose-500 text-white font-black shadow-sm';
-                } else if (hasAnswer) {
-                  badgeClasses = 'bg-[#047857] border border-[#047857] text-white font-black shadow-sm';
-                } else if (isVisited) {
-                  badgeClasses = 'dark:bg-slate-800 bg-slate-100 border dark:border-slate-600 border-slate-300 dark:text-slate-200 text-slate-700 font-bold';
-                }
-
-                const currentRing = isCurrent
-                  ? 'ring-2 ring-indigo-500 dark:ring-indigo-400 ring-offset-2 font-black shadow-md z-10 dark:ring-offset-slate-900 ring-offset-white'
-                  : '';
+                let stateKey = 'not-visited';
+                if (hasAnswer && isMarked) stateKey = 'answered-marked';
+                else if (isMarked) stateKey = 'marked';
+                else if (isWrongImmediate) stateKey = 'wrong-immediate';
+                else if (hasAnswer) stateKey = 'answered';
+                else if (isVisited) stateKey = 'not-answered';
 
                 return (
                   <button
@@ -3179,19 +3358,22 @@ export default function LiveQuiz() {
                     type="button"
                     data-strip-index={idx}
                     onClick={() => animateToQuestion(idx)}
-                    className={`w-11 h-11 min-w-[44px] min-h-[44px] snap-center rounded-full text-xs flex items-center justify-center shrink-0 transition-colors active:scale-95 ${badgeClasses} ${currentRing}`}
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] snap-center flex items-center justify-center shrink-0 active:scale-95"
                     aria-label={`Question ${idx + 1}`}
                   >
-                    {idx + 1}
-                    {hasAnswer && isMarked && (
-                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
-                    )}
+                    <span className={`quiz-strip-circle w-8 h-8 rounded-full text-xs flex items-center justify-center relative transition-colors ${stateKey} ${isCurrent ? 'is-current' : ''}`}>
+                      {idx + 1}
+                      {hasAnswer && isMarked && (
+                        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" />
+                      )}
+                    </span>
                   </button>
                 );
               })}
             </div>
             <div
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white/95 dark:from-[#0F172A]/95 to-transparent"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8"
+              style={{ background: 'linear-gradient(to left, var(--panel), transparent)' }}
               aria-hidden="true"
             />
           </div>
@@ -3249,60 +3431,42 @@ export default function LiveQuiz() {
       )}
 
       {/* CBT Body */}
-      <div className="quiz-body">
-        {/* Active Question Panel (zero-rerender touch & pointer swipe) */}
+      <div className={`quiz-body ${focusWidth ? 'quiz-focus-mode' : ''}`}>
+        {/* Active Question Panel (zero-rerender touch swipe) */}
         <section
-          className={`quiz-question-panel ${focusWidth ? 'max-w-2xl mx-auto w-full' : ''}`}
+          className={`quiz-question-panel ${focusWidth ? 'max-w-3xl mx-auto w-full' : ''}`}
           {...questionSwipeHandlers}
         >
           <div
             ref={slideStageRef}
             className="quiz-question-slide-stage"
-            style={{
-              ...(slidePhase !== 'idle'
-                ? {
-                    transform:
-                      slidePhase === 'out-left'
-                        ? 'translate3d(-110px, 0, 0)'
-                        : slidePhase === 'out-right'
-                        ? 'translate3d(110px, 0, 0)'
-                        : slidePhase === 'in-from-right'
-                        ? 'translate3d(36px, 0, 0)'
-                        : 'translate3d(-36px, 0, 0)'
-                  }
-                : {}),
-              opacity: (slidePhase === 'out-left' || slidePhase === 'out-right') ? 0.15 : 1,
-              transition: (slidePhase === 'in-from-right' || slidePhase === 'in-from-left')
-                ? 'none'
-                : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease-out',
-              willChange: 'transform, opacity'
-            }}
+            style={{ willChange: 'transform, opacity' }}
           >
           <div className="quiz-question-meta flex items-center justify-between gap-2 min-w-0 flex-wrap text-xs font-semibold pb-2 mb-2 border-b border-slate-200/70 dark:border-slate-800/70">
             <div className="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden">
-              <span className="shrink-0 font-black text-slate-900 dark:text-white">Q. {currentIndex + 1}</span>
+              <span className="quiz-q-number shrink-0 font-black">Q. {currentIndex + 1}</span>
               {question?.subject && (
-                <span className="truncate text-slate-500 dark:text-slate-400">
+                <span className="quiz-q-subject truncate">
                   · {question.subject}
                 </span>
               )}
               {question?.topic && (
-                <span className="hidden sm:inline truncate text-slate-500 dark:text-slate-400">
+                <span className="quiz-q-topic hidden sm:inline truncate">
                   · {question.topic}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-[11px]">
                 +{test?.positive_marks ?? 1}
               </span>
               {Number(test?.negative_marks || 0) > 0 && (
-                <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
+                <span className="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold text-[11px]">
                   -{test.negative_marks}
                 </span>
               )}
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[11px] tabular-nums"
+                className="quiz-q-timer inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-[11px] tabular-nums"
                 title={language === 'hi' ? 'इस प्रश्न पर समय' : 'Time spent on this question'}
               >
                 <Clock3 size={11} />
@@ -3311,7 +3475,7 @@ export default function LiveQuiz() {
               <button
                 type="button"
                 onClick={() => changeLanguage(language === 'hi' ? 'en' : 'hi')}
-                className="px-2.5 py-1 min-h-[32px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 transition-colors"
+                className="quiz-q-lang-btn px-2.5 py-1 min-w-[44px] min-h-[38px] sm:min-h-[34px] rounded-xl border text-xs font-bold transition-colors"
                 title={language === 'hi' ? 'भाषा बदलें' : 'Switch question language'}
               >
                 {language === 'hi' ? 'EN' : 'हिं'}
@@ -3608,6 +3772,7 @@ export default function LiveQuiz() {
             isImmediate={test?.solution_mode === 'immediate'}
             hasAnswer={Boolean(lockedAnswersRef.current.get(question.id) || responses[question.id]?.selected_option)}
             isMarked={Boolean(responses[question.id]?.marked_for_review)}
+            focusWidth={focusWidth}
             submitting={submitting}
             pausing={pausing}
             bookmarkSaving={bookmarkSaving}
@@ -3642,7 +3807,7 @@ export default function LiveQuiz() {
           attemptedCount={attemptedCount}
           markedCount={markedCount}
           language={language}
-          goTo={goTo}
+          goTo={animateToQuestion}
           onConfirmSubmit={confirm}
           onOpenQuestionPaper={() => setShowQuestionPaper(true)}
           legendNode={<PaletteLegend compact={true} stats={stats} language={language} />}
@@ -3794,26 +3959,38 @@ export default function LiveQuiz() {
 
       {/* Fullscreen Submitting Overlay & Resilient Retry Modal */}
       {(submitting || submitFailed) && (
-        <div className="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[120] bg-slate-950/75 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-in fade-in duration-200">
           {submitting ? (
-            <div className="flex flex-col items-center gap-3 p-6 rounded-3xl bg-slate-900 border border-indigo-500/30 shadow-2xl text-center max-w-xs">
+            <div className={`flex flex-col items-center gap-3 p-6 rounded-3xl border shadow-2xl text-center max-w-xs ${
+              quizTheme === 'dark'
+                ? 'bg-slate-900 border-indigo-500/30 text-white'
+                : quizTheme === 'sepia'
+                  ? 'bg-[#FFF9EE] border-[#D2B88D] text-[#2C241B]'
+                  : 'bg-white border-indigo-200 text-slate-900'
+            }`}>
               <div className="w-12 h-12 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin" />
-              <strong className="text-white text-base">Submitting Responses…</strong>
-              <span className="text-slate-400 text-xs leading-relaxed">
+              <strong className="text-base">{language === 'hi' ? 'उत्तर सबमिट हो रहे हैं…' : 'Submitting Responses…'}</strong>
+              <span className="text-xs leading-relaxed opacity-75">
                 {language === 'hi'
                   ? 'आपके उत्तर सर्वर पर सुरक्षित सबमिट किए जा रहे हैं...'
                   : 'Securing your answers and evaluating results...'}
               </span>
             </div>
           ) : (
-            <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-3xl p-6 shadow-2xl text-center space-y-4 animate-in zoom-in-95">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto text-2xl">
+            <div className={`max-w-md w-full rounded-3xl p-6 shadow-2xl text-center space-y-4 border animate-in zoom-in-95 ${
+              quizTheme === 'dark'
+                ? 'bg-slate-900 border-rose-500/40 text-slate-100'
+                : quizTheme === 'sepia'
+                  ? 'bg-[#FFF9EE] border-rose-400 text-[#2C241B]'
+                  : 'bg-white border-rose-200 text-slate-900'
+            }`}>
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto text-2xl">
                 ⚠️
               </div>
-              <h3 className="text-white font-bold text-base">
+              <h3 className="font-bold text-base">
                 {language === 'hi' ? 'सबमिशन में रुकावट आई' : 'Submission Interrupted'}
               </h3>
-              <p className="text-slate-300 text-xs leading-relaxed">
+              <p className="text-xs leading-relaxed opacity-80">
                 {error?.message || (language === 'hi'
                   ? 'नेटवर्क धीमा होने के कारण सबमिशन पूरा नहीं हो सका। चिंता न करें, आपके सभी उत्तर सुरक्षित हैं।'
                   : 'Network connection dropped while sending your answers. All your answers are safely preserved on this device.')}
@@ -3822,7 +3999,7 @@ export default function LiveQuiz() {
                 <button
                   type="button"
                   onClick={() => submit(false)}
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg active:scale-95 transition-colors flex items-center justify-center gap-2"
                 >
                   <RefreshCw size={15} />
                   <span>{language === 'hi' ? 'पुनः प्रयास करें (Retry Submission)' : 'Retry Submission Now'}</span>
@@ -3834,7 +4011,11 @@ export default function LiveQuiz() {
                       setSubmitFailed(false);
                       setError(null);
                     }}
-                    className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                    className={`w-full min-h-[44px] py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                      quizTheme === 'dark'
+                        ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    }`}
                   >
                     {language === 'hi' ? 'टेस्ट पर वापस जाएं' : 'Return to Test'}
                   </button>

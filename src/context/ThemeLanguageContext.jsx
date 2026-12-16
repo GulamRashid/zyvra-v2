@@ -692,8 +692,13 @@ export function ThemeLanguageProvider({ children }) {
       });
     };
     applyTheme();
+    const handleRestoreAppTheme = () => applyTheme();
+    window.addEventListener('zyvra:sync-app-theme', handleRestoreAppTheme);
     system.addEventListener?.('change', applyTheme);
-    return () => system.removeEventListener?.('change', applyTheme);
+    return () => {
+      window.removeEventListener('zyvra:sync-app-theme', handleRestoreAppTheme);
+      system.removeEventListener?.('change', applyTheme);
+    };
   }, [theme]);
 
   useEffect(() => {

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   getDetailedPaletteCounts,
   isMiniTestConfig,
+  resolveSolutionStatus,
   shuffleQuestionOptionsDeterministically
 } from '../src/lib/tests.js';
+import { parseVirtualChapterTestId, saveVirtualAttempt } from '../src/lib/virtualMiniTest.js';
 
 test('getDetailedPaletteCounts: mutual-exclusive 5 states always sum to total', () => {
   const questions = [
@@ -62,4 +64,82 @@ test('isMiniTestConfig: classifies 10-Q chapter tests as mini-tests and 100-Q mo
   assert.equal(isMiniTestConfig({ duration_minutes: 10 }, 10), true);
   assert.equal(isMiniTestConfig({ test_type: 'full_mock', duration_minutes: 120 }, 150), false);
   assert.equal(isMiniTestConfig({ duration_minutes: 120 }, 100), false);
+});
+
+test('resolveSolutionStatus: avoids bogus B fallback, treats empty array as unattempted, and reads UUID option metadata', () => {
+  const skipped = resolveSolutionStatus({
+    student_selected: [],
+    student_selected_ids: [],
+    correct_answer: null,
+    options: [
+      { id: '11111111-1111-1111-1111-111111111111', en: 'Opt 1', is_correct: false },
+      { id: '22222222-2222-2222-2222-222222222222', en: 'Opt 2', is_correct: false },
+      { id: '33333333-3333-3333-3333-333333333333', en: 'Opt 3', is_correct: true },
+      { id: '44444444-4444-4444-4444-444444444444', en: 'Opt 4', is_correct: false }
+    ]
+  });
+  assert.equal(skipped.hasSelection, false);
+  assert.equal(skipped.isUnattempted, true);
+  assert.equal(skipped.isCorrect, false);
+  assert.equal(skipped.correctKey, 'C');
+
+  const noAnswerMeta = resolveSolutionStatus({
+    student_selected: 'A',
+    correct_answer: null,
+    options: [{ en: 'X' }, { en: 'Y' }]
+  });
+  assert.equal(noAnswerMeta.correctKey, '');
+});
+
+test('parseVirtualChapterTestId and saveVirtualAttempt: preserve authoritative serverGrade solutions', () => {
+  const parsed = parseVirtualChapterTestId('chapter-set-123e4567-e89b-12d3-a456-426614174000-2');
+  assert.deepEqual(parsed, {
+    chapterId: '123e4567-e89b-12d3-a456-426614174000',
+    setIdx: 2
+  });
+  assert.equal(parseVirtualChapterTestId('not-a-virtual-test'), null);
+
+  const serverGrade = {
+    score: 1,
+    max_score: 1,
+    correct_count: 1,
+    incorrect_count: 0,
+    unattempted_count: 0,
+    solutions: [
+      {
+        question_id: 'q-1',
+        correct_answer: 'D',
+        correct_option_ids: ['opt-d'],
+        student_selected: ['D'],
+        student_selected_ids: ['opt-d'],
+        is_correct: true,
+        marks_obtained: 1,
+        question: {
+          id: 'q-1',
+          question_text: 'Sample question',
+          explanation: 'Because D is right.',
+          options: [
+            { id: 'opt-a', en: 'A', is_correct: false },
+            { id: 'opt-b', en: 'B', is_correct: false },
+            { id: 'opt-c', en: 'C', is_correct: false },
+            { id: 'opt-d', en: 'D', is_correct: true }
+          ]
+        }
+      }
+    ]
+  };
+
+  const saved = saveVirtualAttempt({
+    userId: 'u-1',
+    test: { id: 'chapter-set-123e4567-e89b-12d3-a456-426614174000-0', positive_marks: 1, negative_marks: 0.25 },
+    questions: [{ id: 'q-1', question_text: 'Sample question', options: [{ id: 'opt-d', en: 'D' }] }],
+    responses: { 'q-1': { selected_option: 'D', selected_option_id: 'opt-d' } },
+    serverGrade
+  });
+
+  assert.equal(saved.score, 1);
+  assert.equal(saved.correct_count, 1);
+  assert.equal(saved.solutions.length, 1);
+  assert.equal(saved.solutions[0].correct_answer, 'D');
+  assert.equal(saved.questions[0].correct_answer, 'D');
 });

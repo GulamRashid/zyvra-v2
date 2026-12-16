@@ -1116,16 +1116,31 @@ export function resolveSolutionStatus(item) {
     };
   }
 
+  const optsList = getOptionEntries(item.options || item.question?.options);
+  const selectedIds = Array.isArray(item.student_selected_ids) ? item.student_selected_ids : [];
+  const correctIds = Array.isArray(item.correct_option_ids) ? item.correct_option_ids : [];
+
   const selected = item.student_selected ?? item.selected_option ?? item.response?.selected_option ?? item.selected_answers ?? null;
   const rawCorrect = item.correct_answer ?? item.answer_key ?? item.correct_option ?? item.question?.correct_answer ?? item.question?.answer ?? item.question?.correct_option ?? null;
-  const correctKey = normalizeCorrectAnswer(rawCorrect, item.options || item.question?.options);
-  const chosenKey = Array.isArray(selected) ? selected[0] : selected;
-  const hasSelection = Array.isArray(selected) ? selected.length > 0 : (chosenKey !== null && chosenKey !== undefined && String(chosenKey).trim() !== '');
+  let correctKey = normalizeCorrectAnswer(rawCorrect, item.options || item.question?.options);
+  if (!correctKey && optsList.length > 0) {
+    const matchedCorrectEntry = optsList.find(([, opt]) => opt?.is_correct === true || (opt?.id && correctIds.includes(opt.id)));
+    if (matchedCorrectEntry) correctKey = matchedCorrectEntry[0];
+  }
+
+  let chosenKey = Array.isArray(selected) ? selected[0] : selected;
+  if ((!chosenKey || String(chosenKey).trim() === '') && selectedIds.length > 0 && optsList.length > 0) {
+    const matchedSelEntry = optsList.find(([, opt]) => opt?.id && selectedIds.includes(opt.id));
+    if (matchedSelEntry) chosenKey = matchedSelEntry[0];
+  }
+  const hasSelection = (Array.isArray(selected) ? selected.length > 0 : (chosenKey !== null && chosenKey !== undefined && String(chosenKey).trim() !== '')) || selectedIds.length > 0;
 
   const normChosen = chosenKey ? normalizeOptionKey(chosenKey) : null;
   const normCorrect = correctKey ? normalizeOptionKey(correctKey) : '';
 
-  const isCorrect = item.is_correct ?? item.response?.is_correct ?? (hasSelection && Boolean(normCorrect) && normChosen === normCorrect);
+  const isCorrect = (typeof item.is_correct === 'boolean' ? item.is_correct : undefined)
+    ?? (typeof item.response?.is_correct === 'boolean' ? item.response.is_correct : undefined)
+    ?? (hasSelection && Boolean(normCorrect) && normChosen === normCorrect);
 
   return {
     selected,

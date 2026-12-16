@@ -33,7 +33,7 @@ import {
 } from '../../lib/tests';
 import { playRealisticSpeech, preloadAudio, stopSpeech } from '../../lib/hybridVoicePlayer';
 import { withTimeout } from '../../lib/examAttempt';
-import { getVirtualAttemptById, listVirtualAttemptsForTest } from '../../lib/virtualMiniTest';
+import { getVirtualAttemptById, listVirtualAttemptsForTest, updateVirtualAttempt } from '../../lib/virtualMiniTest';
 
 const RESULT_REQUEST_TIMEOUT_MS = 12000;
 
@@ -127,7 +127,7 @@ export default function QuizResult() {
   const solutionCardRef = useRef(null);
   const { swipeHandlers: solutionSwipeHandlers } = useSwipeGesture({
     targetRef: solutionCardRef,
-    enablePointer: true,
+    enablePointer: false,
     ignoreButtons: true,
     canSwipeLeft: currentSolutionIndex < solutions.length - 1,
     canSwipeRight: currentSolutionIndex > 0,
@@ -366,9 +366,10 @@ export default function QuizResult() {
       const val = typeof v === 'object' ? (language === 'hi' ? v.hi || v.text_hi || v.en || v.text : v.en || v.text) : v;
       return `${k}. ${val}`;
     }).join('\n');
-    const correctKey = normalizeCorrectAnswer(solItem.correct_answer || q.correct_answer, q.options || solItem.options);
-    const studentSel = solItem.student_selected || solItem.selected_option || solItem.response?.selected_option || null;
-    const hasSelection = Boolean(studentSel);
+    const solStatus = resolveSolutionStatus(solItem);
+    const correctKey = solStatus.correctKey || normalizeCorrectAnswer(solItem.correct_answer || q.correct_answer, q.options || solItem.options);
+    const studentSel = solStatus.chosenKey || null;
+    const hasSelection = solStatus.hasSelection;
 
     const contextStr = `Exam: ${result?.test_title || 'Mock Test'}\nQuestion:\n${qText}\n\nOptions:\n${optionsStr}\n\nCorrect Answer: Option ${correctKey}\nStudent Answer: ${hasSelection ? `Option ${studentSel}` : 'Skipped / Unanswered'}`;
     
@@ -506,25 +507,71 @@ export default function QuizResult() {
       setReattemptSelections({});
 
       if (String(attemptId || '').startsWith('virtual-') || location.state?.virtualAttempt) {
-        const vAttempt = location.state?.virtualAttempt || getVirtualAttemptById(user?.id || 'guest', attemptId);
+        let vAttempt = location.state?.virtualAttempt || getVirtualAttemptById(user?.id || 'guest', attemptId);
         if (!vAttempt) {
           throw new Error('This mini-test result could not be found on this device.');
         }
-        const vTest = vAttempt.test || {};
-        const vQuestions = vAttempt.questions || [];
-        const vRespMap = new Map((vAttempt.responses || []).map((r) => [String(r.question_id), r]));
-        const builtSolutions = vQuestions.map((q) => {
-          const resp = vRespMap.get(String(q.id));
-          return {
-            question_id: q.id,
-            question: q,
-            selected_option: resp?.selected_option || null,
-            student_selected_ids: resp?.selected_option_id ? [resp.selected_option_id] : [],
-            correct_answer: q.correct_answer ?? q.correct_option ?? q.answer,
-            time_spent_seconds: resp?.time_spent_seconds || 0
-          };
-        });
-        const totalQ = vQuestions.length;
+        let vTest = vAttempt.test || {};
+        let vQuestions = Array.isArray(vAttempt.questions) ? vAttempt.questions : [];
+        let builtSolutions = Array.isArray(vAttempt.solutions) && vAttempt.solutions.length > 0
+          ? vAttempt.solutions
+          : [];
+
+        const hasAuthoritativeKeys = builtSolutions.length > 0 && builtSolutions.some((sol) =>
+          Boolean(sol?.correct_answer) || (Array.isArray(sol?.correct_option_ids) && sol.correct_option_ids.length > 0)
+        );
+
+        // Hydrate older or offline-saved virtual attempts from authoritative server RPC
+        if (!hasAuthoritativeKeys && supabase && vTest?.chapter_id && vQuestions.length > 0) {
+          const validIds = vQuestions.map((q) => q?.id || q?.question_id).filter((id) => isOptionUuid(id));
+          if (validIds.length > 0) {
+            try {
+              const { data: gradeData, error: gradeErr } = await withTimeout(
+                supabase.rpc('grade_virtual_mini_test', {
+                  p_chapter_id: vTest.chapter_id,
+                  p_question_ids: validIds,
+                  p_responses: vAttempt.responses || [],
+                  p_positive_marks: Number(vTest.positive_marks || 1),
+                  p_negative_marks: Number(vTest.negative_marks ?? 0.25)
+                }),
+                RESULT_REQUEST_TIMEOUT_MS,
+                'Fetching mini-test solutions timed out.'
+              );
+              const normalizedGrade = normalizeRpcObject(gradeData) || gradeData;
+              if (!gradeErr && normalizedGrade && Array.isArray(normalizedGrade.solutions) && normalizedGrade.solutions.length > 0) {
+                builtSolutions = normalizedGrade.solutions;
+                const patched = updateVirtualAttempt(user?.id || 'guest', vAttempt.id, {
+                  score: Number(normalizedGrade.score ?? vAttempt.score ?? 0),
+                  max_score: Number(normalizedGrade.max_score ?? normalizedGrade.total_marks ?? vAttempt.max_score ?? 0),
+                  correct_count: Number(normalizedGrade.correct_count ?? vAttempt.correct_count ?? 0),
+                  incorrect_count: Number(normalizedGrade.incorrect_count ?? vAttempt.incorrect_count ?? 0),
+                  unanswered_count: Number(normalizedGrade.unattempted_count ?? vAttempt.unanswered_count ?? 0),
+                  solutions: normalizedGrade.solutions
+                });
+                if (patched) vAttempt = patched;
+              }
+            } catch (hydrateErr) {
+              console.warn('Unable to hydrate virtual mini-test solutions:', hydrateErr);
+            }
+          }
+        }
+
+        if (builtSolutions.length === 0) {
+          const vRespMap = new Map((vAttempt.responses || []).map((r) => [String(r.question_id), r]));
+          builtSolutions = vQuestions.map((q) => {
+            const resp = vRespMap.get(String(q.id));
+            return {
+              question_id: q.id,
+              question: q,
+              selected_option: resp?.selected_option || null,
+              student_selected_ids: resp?.selected_option_id ? [resp.selected_option_id] : [],
+              correct_answer: q.correct_answer ?? q.correct_option ?? q.answer ?? null,
+              time_spent_seconds: resp?.time_spent_seconds || 0
+            };
+          });
+        }
+
+        const totalQ = Math.max(vQuestions.length, builtSolutions.length);
         const maxM = Number(vAttempt.max_score || totalQ * Number(vTest.positive_marks || 1));
         const pct = maxM > 0 ? Math.round((Number(vAttempt.score || 0) / maxM) * 100) : 0;
         if (active) {
@@ -661,7 +708,7 @@ export default function QuizResult() {
     });
 
     return () => { active = false; };
-  }, [supabase, attemptId, refreshAccount]);
+  }, [supabase, attemptId, refreshAccount, user?.id]);
 
   // Processed scorecard numbers
   const scorecard = useMemo(() => {
@@ -684,6 +731,9 @@ export default function QuizResult() {
 
     const testId = result?.test_id;
     if (!testId || !supabase) return;
+    if (String(attemptId || '').startsWith('virtual-') || !isOptionUuid(attemptId) || !isOptionUuid(testId)) {
+      return;
+    }
 
     setLoadingPeerStats(true);
     const fetchPeerStats = async () => {
@@ -769,14 +819,23 @@ export default function QuizResult() {
     });
 
     if (solutions.length === 0) {
+      const cCount = Number(valueOf(scorecard, 'correct_count', 'correct')) || 0;
+      const iCount = Number(valueOf(scorecard, 'incorrect_count', 'incorrect')) || 0;
+      const uCount = Number(valueOf(scorecard, 'unattempted_count', 'skipped_with_e_count', 'skipped_count', 'unanswered_count')) || Math.max(0, totalQuestions - (Number(valueOf(scorecard, 'attempted_count')) || 0));
       return {
-        correctCount: Number(valueOf(scorecard, 'correct_count', 'correct')) || 0,
-        incorrectCount: Number(valueOf(scorecard, 'incorrect_count', 'incorrect')) || 0,
-        unattemptedCount: Number(valueOf(scorecard, 'unattempted_count', 'skipped_with_e_count', 'skipped_count', 'unanswered_count')) || Math.max(0, totalQuestions - (Number(valueOf(scorecard, 'attempted_count')) || 0))
+        correctCount: cCount,
+        incorrectCount: iCount,
+        unattemptedCount: uCount,
+        attemptedCount: cCount + iCount
       };
     }
 
-    return { correctCount, incorrectCount, unattemptedCount };
+    return {
+      correctCount,
+      incorrectCount,
+      unattemptedCount,
+      attemptedCount: correctCount + incorrectCount
+    };
   }, [solutions, scorecard, totalQuestions]);
   const attemptedCount = stats.correctCount + stats.incorrectCount;
   const accuracyPercentage = attemptedCount > 0
@@ -1387,7 +1446,7 @@ export default function QuizResult() {
                         {/* SVG Score Ring Gauge */}
                         <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
                           <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
-                            <circle cx="40" cy="40" r={radius} fill="none" stroke="currentColor" strokeWidth="7" className="text-slate-200 dark:text-slate-800" />
+                            <circle cx="40" cy="40" r={radius} fill="none" stroke="currentColor" strokeWidth="7" className="text-slate-200 dark:text-slate-700/90" />
                             <circle
                               cx="40"
                               cy="40"
@@ -1462,7 +1521,7 @@ export default function QuizResult() {
                           <span>
                             {appLanguage === 'hi'
                               ? `कमज़ोर सवाल सुधारें (${stats.incorrectCount} गलत)`
-                              : `Retry Weakest Topics (${stats.incorrectCount} Mistakes)`}
+                              : `Retry Weakest Topics (${stats.incorrectCount} ${stats.incorrectCount === 1 ? 'Mistake' : 'Mistakes'})`}
                           </span>
                         </button>
                       ) : (
@@ -1701,7 +1760,7 @@ export default function QuizResult() {
                 <select
                   value={reviewFilter}
                   onChange={(e) => setReviewFilter(e.target.value)}
-                  className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 text-xs font-bold focus:outline-none min-h-[44px]"
+                  className="px-3 h-[44px] py-0 leading-[42px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 text-xs font-bold focus:outline-none min-h-[44px]"
                 >
                   <option value="all">{language === 'hi' ? 'सभी' : 'All'} ({solutions.length})</option>
                   <option value="correct">{language === 'hi' ? 'सही' : 'Correct'} ({stats.correctCount})</option>
@@ -1765,9 +1824,11 @@ export default function QuizResult() {
                                 {language === 'hi' ? 'आपका' : 'Your'}: {chosenKey}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400">
-                              {language === 'hi' ? 'उत्तर' : 'Ans'}: {correctKey || 'B'} ✓
-                            </span>
+                            {correctKey && (
+                              <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400">
+                                {language === 'hi' ? 'उत्तर' : 'Ans'}: {correctKey} ✓
+                              </span>
+                            )}
                           </span>
                         </span>
                       </span>
@@ -1881,7 +1942,7 @@ export default function QuizResult() {
                   <span>
                     {appLanguage === 'hi'
                       ? `सिर्फ ${stats.incorrectCount} गलत सवाल दोबारा हल करें`
-                      : `Re-attempt ${stats.incorrectCount} Mistakes Only`}
+                      : `Re-attempt ${stats.incorrectCount} ${stats.incorrectCount === 1 ? 'Mistake' : 'Mistakes'} Only`}
                   </span>
                 </button>
               )}
@@ -1998,7 +2059,7 @@ export default function QuizResult() {
             {/* Re-attempt Mode (Hide / Show Answer) Toggle Bar */}
             <div className="p-2.5 sm:px-4 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-3 flex-wrap shadow-xs">
               <div className="flex items-center gap-2 text-xs">
-                <span className={`px-2 py-0.5 rounded-full font-black text-[10px] uppercase tracking-wider ${
+                <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase tracking-wider whitespace-nowrap shrink-0 ${
                   reattemptMode
                     ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
                     : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
@@ -2056,14 +2117,24 @@ export default function QuizResult() {
               const options = getOptionEntries(question.options);
               const status = resolveSolutionStatus(currentSolution);
               const chosenKey = status.chosenKey;
-              const correctKey = status.correctKey || 'B';
+              const correctKey = status.correctKey || '';
               const hasSelection = status.hasSelection;
               const isCorrect = status.isCorrect;
               const qId = String(question.id || currentSolution?.question_id || `q-${currentSolutionIndex}`);
               const isSavedInMistakes = mistakeSavedIds.has(qId);
               const isRevealed = !reattemptMode || revealedSolutions.has(currentSolutionIndex);
               const reattemptPick = reattemptSelections[currentSolutionIndex] || null;
-              const reattemptCorrect = reattemptPick ? reattemptPick === correctKey : false;
+              const correctIds = Array.isArray(currentSolution.correct_option_ids) ? currentSolution.correct_option_ids : [];
+              const reattemptOption = reattemptPick ? options.find(([k]) => k === reattemptPick)?.[1] : null;
+              const reattemptOptId = isOptionUuid(reattemptOption?.id) ? reattemptOption.id : null;
+              const hasAnyUuidCorrectMeta = correctIds.length > 0 || options.some(([, o]) => o?.is_correct === true);
+              const reattemptCorrect = reattemptPick
+                ? Boolean(
+                    reattemptOption?.is_correct === true
+                    || (reattemptOptId && correctIds.includes(reattemptOptId))
+                    || (!hasAnyUuidCorrectMeta && correctKey && reattemptPick === correctKey)
+                  )
+                : false;
 
               const qEn = question.question_text_en || getLocalizedEnglish(question.question_text) || question.text || '';
               const qHi = question.question_text_hi || getStoredHindi(question.question_text) || question.text_hi || '';
@@ -2072,6 +2143,7 @@ export default function QuizResult() {
               return (
                 <div
                   ref={solutionCardRef}
+                  data-no-tab-swipe="true"
                   className="space-y-3.5"
                   {...solutionSwipeHandlers}
                 >
@@ -2097,7 +2169,7 @@ export default function QuizResult() {
                           <button
                             type="button"
                             onClick={() => setRevealedSolutions((prev) => new Set([...prev, currentSolutionIndex]))}
-                            className="px-3 py-1 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-colors"
+                            className="px-3.5 py-2 min-h-[40px] sm:min-h-[36px] rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-colors whitespace-nowrap shrink-0"
                           >
                             {appLanguage === 'hi' ? 'समाधान देखें' : 'View Solution'}
                           </button>
@@ -2135,8 +2207,8 @@ export default function QuizResult() {
                         const displayedOpt = getLocalizedText(optEn, optHi, language);
                         const optId = isOptionUuid(opt?.id) ? opt.id : null;
                         const selectedIds = Array.isArray(currentSolution.student_selected_ids) ? currentSolution.student_selected_ids : [];
-                        const correctIds = Array.isArray(currentSolution.correct_option_ids) ? currentSolution.correct_option_ids : [];
-                        const isThisCorrect = isRevealed && ((optId && (opt?.is_correct === true || correctIds.includes(optId))) || (!optId && key === correctKey));
+                        const hasExplicitCorrectFlag = Boolean(opt?.is_correct === true || (optId && correctIds.includes(optId)));
+                        const isThisCorrect = isRevealed && (hasExplicitCorrectFlag || (!hasAnyUuidCorrectMeta && Boolean(correctKey) && key === correctKey));
                         const isOriginalSelected = (optId && selectedIds.length > 0 && selectedIds.includes(optId)) || (!selectedIds.length && chosenKey === key);
                         const isThisWrongReattempt = isRevealed && reattemptPick === key && !isThisCorrect;
                         const isThisWrongOriginal = isRevealed && !reattemptPick && isOriginalSelected && !isThisCorrect;

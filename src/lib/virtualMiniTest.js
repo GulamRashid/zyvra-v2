@@ -1,6 +1,17 @@
-import { gradeShuffledResponses, sanitizeLiveQuestion } from './tests';
+import { gradeShuffledResponses, sanitizeLiveQuestion } from './tests.js';
 
 const STORAGE_PREFIX = 'zyvra_virtual_attempts_v1_';
+
+export function parseVirtualChapterTestId(testId) {
+  const match = String(testId || '').match(
+    /^chapter-set-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-(\d+)$/i
+  );
+  if (!match) return null;
+  return {
+    chapterId: match[1],
+    setIdx: Number(match[2])
+  };
+}
 
 export function buildVirtualChapterTest({ chapter, setIdx = 0, questions = [], title = '' }) {
   const safeCount = Array.isArray(questions) ? questions.length : 10;
@@ -58,7 +69,15 @@ function writeUserVirtualAttempts(userId, attempts) {
   }
 }
 
-export function saveVirtualAttempt({ userId, test, questions, responses, timeSpentMap = {}, startedAt }) {
+export function saveVirtualAttempt({
+  userId,
+  test,
+  questions,
+  responses,
+  timeSpentMap = {},
+  startedAt,
+  serverGrade = null
+}) {
   const responseList = Object.entries(responses || {}).map(([qId, resp]) => ({
     question_id: qId,
     selected_option: resp?.selected_option || null,
@@ -67,13 +86,38 @@ export function saveVirtualAttempt({ userId, test, questions, responses, timeSpe
     time_spent_seconds: Number(timeSpentMap?.[qId] ?? resp?.time_spent_seconds ?? 0)
   }));
 
-  const graded = gradeShuffledResponses({
-    questions,
-    responses: responseList,
-    positiveMarks: Number(test?.positive_marks || 1),
-    negativeMarks: Number(test?.negative_marks || 0),
-    mandatoryOptionE: false,
-    blankPenalty: 0
+  const hasServerGrade = Boolean(serverGrade && Array.isArray(serverGrade.solutions));
+  const graded = hasServerGrade
+    ? {
+        score: Number(serverGrade.score ?? 0),
+        maxScore: Number(serverGrade.max_score ?? serverGrade.total_marks ?? (questions.length * Number(test?.positive_marks || 1))),
+        correctCount: Number(serverGrade.correct_count ?? 0),
+        incorrectCount: Number(serverGrade.incorrect_count ?? 0),
+        blankCount: Number(serverGrade.unattempted_count ?? 0)
+      }
+    : gradeShuffledResponses({
+        questions,
+        responses: responseList,
+        positiveMarks: Number(test?.positive_marks || 1),
+        negativeMarks: Number(test?.negative_marks || 0),
+        mandatoryOptionE: false,
+        blankPenalty: 0
+      });
+
+  const serverSolutionMap = new Map(
+    (hasServerGrade ? serverGrade.solutions : []).map((sol) => [String(sol.question_id), sol])
+  );
+  const enrichedQuestions = (Array.isArray(questions) ? questions : []).map((q) => {
+    const sol = serverSolutionMap.get(String(q.id));
+    if (!sol) return q;
+    const solQ = sol.question || {};
+    return {
+      ...q,
+      ...solQ,
+      id: q.id,
+      correct_answer: sol.correct_answer ?? solQ.correct_answer ?? q.correct_answer,
+      correct_option_ids: sol.correct_option_ids ?? q.correct_option_ids
+    };
   });
 
   const existing = readUserVirtualAttempts(userId);
@@ -101,12 +145,28 @@ export function saveVirtualAttempt({ userId, test, questions, responses, timeSpe
     completed_at: nowIso,
     submitted_at: nowIso,
     test,
-    questions,
+    questions: enrichedQuestions,
+    solutions: hasServerGrade ? serverGrade.solutions : [],
     responses: responseList
   };
 
   writeUserVirtualAttempts(userId, [record, ...existing]);
   return record;
+}
+
+export function updateVirtualAttempt(userId, attemptId, patch = {}) {
+  if (!attemptId) return null;
+  const existing = readUserVirtualAttempts(userId);
+  let updatedRecord = null;
+  const nextList = existing.map((item) => {
+    if (item.id !== attemptId) return item;
+    updatedRecord = { ...item, ...patch };
+    return updatedRecord;
+  });
+  if (updatedRecord) {
+    writeUserVirtualAttempts(userId, nextList);
+  }
+  return updatedRecord;
 }
 
 export function getVirtualAttemptById(userId, attemptId) {

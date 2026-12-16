@@ -298,8 +298,16 @@ export default function ChapterDetail() {
       setResourcesLoading(false);
       setTestsLoading(false);
     } else {
+      setResources([]);
+      setBookmarks([]);
+      setChapterTests([]);
+      setTestAttempts({});
+      setResumeAttempts({});
+      setCompletedAttempts({});
+      setPracticeQuestions([]);
+      setPracticeQuestionsCount(0);
       setResourcesLoading(Boolean(hasNotes && !isComingSoon));
-      setTestsLoading(Boolean(hasTests));
+      setTestsLoading(Boolean((hasTests || hasPractice) && !isComingSoon));
     }
     setResourcesError('');
     setTestsError('');
@@ -313,7 +321,7 @@ export default function ChapterDetail() {
     }
 
     const loadAllChapterData = async () => {
-      const [resourceResult, bookmarkResult, testsResult, attemptsResult] = await Promise.all([
+      const [resourceResult, bookmarkResult, testsResult, attemptsResult, practiceRows] = await Promise.all([
         hasNotes && !isComingSoon
           ? supabase.rpc('get_published_chapter_resources', { p_chapter_id: chapter.id })
           : Promise.resolve({ data: [], error: null }),
@@ -335,7 +343,13 @@ export default function ChapterDetail() {
               .eq('user_id', user.id)
               .order('created_at', { ascending: false })
               .limit(100)
-          : Promise.resolve({ data: [], error: null })
+          : Promise.resolve({ data: [], error: null }),
+        hasPractice && !isComingSoon
+          ? fetchChapterPracticeQuestions().catch((e) => {
+              console.warn('Practice questions fallback note:', e);
+              return null;
+            })
+          : Promise.resolve(null)
       ]);
 
       if (!active) return;
@@ -354,7 +368,25 @@ export default function ChapterDetail() {
         .filter((resource) => !['archived', 'draft', 'unpublished'].includes(String(resource.status || '').toLowerCase()))
         .sort((left, right) => Number(left.display_order || 0) - Number(right.display_order || 0));
       const nextBookmarks = bookmarkResult.data || [];
-      const availableTests = Array.isArray(testsResult.data) ? testsResult.data : [];
+      let availableTests = Array.isArray(testsResult.data) ? testsResult.data : [];
+
+      if (availableTests.length > 0) {
+        try {
+          const { data: qCountRows } = await supabase.rpc('get_published_test_question_counts', {
+            p_test_ids: availableTests.map((t) => t.id)
+          });
+          if (!active) return;
+          if (Array.isArray(qCountRows)) {
+            const qCountMap = new Map(qCountRows.map((row) => [String(row.test_id), Number(row.question_count || 0)]));
+            availableTests = availableTests.map((t) => ({
+              ...t,
+              question_count: qCountMap.get(String(t.id)) ?? t.question_count ?? null
+            }));
+          }
+        } catch {
+          // keep fallback question count
+        }
+      }
 
       const countMap = {};
       const completedMap = {};
@@ -402,6 +434,19 @@ export default function ChapterDetail() {
       }
 
       const hasPracticeTests = availableTests.some((t) => t.solution_mode === 'immediate');
+      let nextPractice = cached?.practiceQuestions || [];
+      let nextPracticeCount = Number(cached?.practiceQuestionsCount || nextPractice.length || 0);
+
+      if (hasPractice && !isComingSoon && !hasPracticeTests && Array.isArray(practiceRows)) {
+        const seenQIds = new Set();
+        nextPractice = practiceRows.filter((q) => {
+          const key = String(q?.id || '');
+          if (!key || seenQIds.has(key)) return false;
+          seenQIds.add(key);
+          return true;
+        });
+        nextPracticeCount = nextPractice.length;
+      }
 
       setResources(nextResources);
       setBookmarks(nextBookmarks);
@@ -409,27 +454,10 @@ export default function ChapterDetail() {
       setTestAttempts(countMap);
       setCompletedAttempts(completedMap);
       setResumeAttempts(resumeMap);
+      setPracticeQuestions(nextPractice);
+      setPracticeQuestionsCount(nextPracticeCount);
       setResourcesLoading(false);
       setTestsLoading(false);
-
-      let nextPractice = cached?.practiceQuestions || [];
-      let nextPracticeCount = Number(cached?.practiceQuestionsCount || nextPractice.length || 0);
-
-      // Only load chapter-level practice questions fallback when no immediate Practice Set tests exist
-      if (hasPractice && !isComingSoon && !hasPracticeTests) {
-        try {
-          const loadedPractice = await fetchChapterPracticeQuestions();
-          if (!active) return;
-          if (Array.isArray(loadedPractice)) {
-            nextPractice = loadedPractice;
-            nextPracticeCount = loadedPractice.length;
-            setPracticeQuestions(nextPractice);
-            setPracticeQuestionsCount(nextPracticeCount);
-          }
-        } catch (e) {
-          console.warn('Practice questions fallback note:', e);
-        }
-      }
 
       chapterDetailCache.set(cacheKey, {
         resources: nextResources,
@@ -844,10 +872,8 @@ export default function ChapterDetail() {
                     <strong className="block text-sm dark:text-white text-slate-900">{t('practiceUnavailable')}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('chooseAnotherTab')}</span>
                   </div>
-                ) : accessLoading ? (
-                  <LoadingSkeleton rows={2} />
-                ) : testsLoading && visiblePracticeSets.length === 0 ? (
-                  <p className="text-xs dark:text-slate-300 text-slate-600 font-medium">{language === 'hi' ? 'अभ्यास सेट्स लोड हो रहे हैं...' : 'Loading practice sets...'}</p>
+                ) : (accessLoading || testsLoading) ? (
+                  <LoadingSkeleton rows={3} />
                 ) : isLocked && visiblePracticeSets.length === 0 ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
@@ -894,7 +920,7 @@ export default function ChapterDetail() {
                               )}
                             </div>
                             <span className="text-xs dark:text-slate-400 text-slate-500">
-                              {formatQuestions(20, language)} • {language === 'hi' ? 'सबमिट के बाद समाधान देखें' : 'Testbook Mode • Solutions after submit'}
+                              {formatQuestions(Number(test.question_count) || 10, language)} • {language === 'hi' ? 'सबमिट के बाद समाधान देखें' : 'Testbook Mode • Solutions after submit'}
                             </span>
                           </div>
                         </div>
@@ -1000,11 +1026,9 @@ export default function ChapterDetail() {
                 ) : null}
 
                 {/* Merged Chapter Tests from tests table */}
-                {mockTests.length > 0 && (
+                {!accessLoading && !testsLoading && mockTests.length > 0 && (
                   <div className="space-y-3 pt-1">
-                    {accessLoading ? (
-                      <LoadingSkeleton rows={2} />
-                    ) : accessError ? (
+                    {accessError ? (
                       <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
                     ) : isLocked ? (
                       <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">

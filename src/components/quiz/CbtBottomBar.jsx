@@ -17,6 +17,7 @@ const CbtBottomBar = memo(function CbtBottomBar({
   isImmediate = false,
   hasAnswer = false,
   isMarked = false,
+  focusWidth = false,
   submitting = false,
   pausing = false,
   bookmarkSaving = false,
@@ -67,18 +68,22 @@ const CbtBottomBar = memo(function CbtBottomBar({
     </div>
   );
 
+  const showMobilePaletteBtn = focusWidth ? 'flex' : 'flex md:hidden';
+
   return (
-    <div className="space-y-2.5 pt-3 mt-2 border-t dark:border-slate-700/60 border-slate-200">
-      {/* Mobile status strip (prevents 4-item horizontal overflow on 360px screens) */}
-      <div className="flex sm:hidden items-center justify-between gap-2">
-        {statusNode}
-      </div>
+    <div className="cbt-bottom-bar space-y-2 sm:space-y-2.5 pt-2.5 sm:pt-3 mt-3 border-t dark:border-slate-700/60 border-slate-200">
+      {/* Mobile status strip (compact, only when answered/locked so mobile bar stays sleek) */}
+      {(hasAnswer || isImmediate) && (
+        <div className="flex sm:hidden items-center justify-between gap-2">
+          {statusNode}
+        </div>
+      )}
 
       {/* Primary Thumb Row */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-30 disabled:pointer-events-none inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap shrink-0"
+          className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:text-slate-900 dark:hover:text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-30 disabled:pointer-events-none inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap shrink-0"
           onClick={onPrev}
           disabled={!currentIndex}
         >
@@ -118,11 +123,11 @@ const CbtBottomBar = memo(function CbtBottomBar({
       </div>
 
       {/* Secondary Tools Row */}
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-2 border-t dark:border-slate-700/50 border-slate-200/80">
+      <div className={`grid ${focusWidth ? 'grid-cols-3' : 'grid-cols-3 md:grid-cols-2'} gap-1.5 sm:gap-2 pt-2 border-t dark:border-slate-700/50 border-slate-200/80`}>
         <button
           type="button"
           onClick={onOpenPalette}
-          className="flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:p-2 rounded-xl dark:text-slate-300 text-slate-700 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold whitespace-nowrap"
+          className={`${showMobilePaletteBtn} items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:p-2 rounded-xl dark:text-slate-200 text-slate-700 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold whitespace-nowrap`}
         >
           <Grid3X3 size={14} className="shrink-0" />
           <span>{isHi ? 'प्रश्न सूची' : 'Question List'}</span>
@@ -131,7 +136,7 @@ const CbtBottomBar = memo(function CbtBottomBar({
           type="button"
           onClick={onMarkAndNext}
           disabled={bookmarkSaving || submitting || pausing || currentIndex >= questionsCount - 1}
-          className="flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:p-2 rounded-xl text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 hover:bg-amber-200 dark:hover:bg-amber-950/60 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold disabled:opacity-50 whitespace-nowrap"
+          className="flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:p-2 rounded-xl text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 hover:bg-amber-200 dark:hover:bg-amber-950/60 transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold disabled:opacity-45 whitespace-nowrap"
         >
           <Bookmark size={14} className="shrink-0" />
           {isHi ? (
@@ -149,8 +154,8 @@ const CbtBottomBar = memo(function CbtBottomBar({
           disabled={bookmarkSaving}
           className={`flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:p-2 rounded-xl transition-colors min-h-[44px] text-[11px] sm:text-xs font-bold whitespace-nowrap ${
             isMarked
-              ? 'text-amber-600 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 border border-amber-500/40'
-              : 'dark:text-slate-300 text-slate-700 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800'
+              ? 'text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/40 border border-amber-500/40'
+              : 'dark:text-slate-200 text-slate-700 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800'
           }`}
         >
           {bookmarkSaving
