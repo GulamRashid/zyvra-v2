@@ -10,7 +10,7 @@ test.describe('Critical Student Journeys (Mocked API / Deterministic)', () => {
     await installSupabaseMocks(page);
 
     await page.goto('/auth', { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /Sign in with 1-time email OTP/i }).click();
+    await page.getByRole('button', { name: /Use Email OTP/i }).click();
 
     await page.locator('input[type="email"]').fill(MOCK_USER.email);
     await page.getByRole('button', { name: /Send 6-Digit OTP/i }).click();
@@ -79,18 +79,17 @@ test.describe('Critical Student Journeys (Mocked API / Deterministic)', () => {
     await signInWithMockedPassword(page);
     await page.goto('/quiz/test-e2e-1', { waitUntil: 'networkidle' });
 
-    // Accept Exam Instructions & Start Test
-    const agreeCheckbox = page.getByRole('checkbox', { name: /I have read and understood/i });
-    await expect(agreeCheckbox).toBeVisible({ timeout: 15000 });
-    await agreeCheckbox.check();
-    await page.getByRole('button', { name: /I Am Ready To Begin/i }).click();
+    // Unified Testbook Instructions Screen (compact 1-step start screen for mini-tests)
+    const startBtn = page.getByRole('button', { name: /Start Test|टेस्ट शुरू करें/i });
+    await expect(startBtn).toBeVisible({ timeout: 15000 });
+    await startBtn.click();
 
     // Question 1 loads
     await expect(page.getByText(/abolishes Untouchability/i)).toBeVisible({ timeout: 15000 });
     await page.getByRole('button', { name: /Article 17/i }).click();
 
-    // Move to Question 2
-    await page.getByRole('button', { name: /Next|अगला/i }).first().click();
+    // Move to Question 2 ("Save & Next" when answered)
+    await page.getByRole('button', { name: /Save & Next|Next|आगे/i }).first().click();
     await expect(page.getByText(/Right to Education/i)).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /86th Amendment/i }).click();
 
@@ -105,6 +104,11 @@ test.describe('Critical Student Journeys (Mocked API / Deterministic)', () => {
 
     await expect(page.getByText(/Fundamental Rights Mock Test 1/i)).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/100%|2\s*\/\s*2/).first()).toBeVisible({ timeout: 10000 });
+    // Verify Question text is visible on Review or Solutions tab
+    const solutionsTabBtn = page.getByRole('button', { name: /Solutions/i }).first();
+    if (await solutionsTabBtn.isVisible().catch(() => false)) {
+      await solutionsTabBtn.click();
+    }
     await expect(page.getByText(/abolishes Untouchability/i)).toBeVisible({ timeout: 10000 });
   });
 });

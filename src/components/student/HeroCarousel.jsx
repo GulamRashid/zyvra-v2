@@ -35,11 +35,15 @@ export default function HeroCarousel() {
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [banners, setBanners] = useState([]);
+  const [bannersLoaded, setBannersLoaded] = useState(!supabase);
   const [isPaused, setIsPaused] = useState(false);
 
   // Fetch Active Promotional Banners strictly from Supabase
   const fetchBanners = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setBannersLoaded(true);
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('promotional_banners')
@@ -62,6 +66,8 @@ export default function HeroCarousel() {
     } catch (err) {
       console.error('Failed to load promotional banners:', err);
       setBanners([]);
+    } finally {
+      setBannersLoaded(true);
     }
   }, []);
 
@@ -107,7 +113,16 @@ export default function HeroCarousel() {
   // Mode A (Text Overlay) vs Mode B (Pure Artwork + Button Only)
   const showTextOverlay = activeBanner.show_text_overlay !== false && activeBanner.banner_mode !== 'full_image';
 
+  if (!bannersLoaded) {
+    return (
+      <div className="space-y-2" aria-hidden="true">
+        <div className="w-full aspect-[3.1/1] max-h-[248px] rounded-2xl dark:bg-slate-800/70 bg-slate-200/80 animate-pulse border dark:border-slate-800 border-slate-200" />
+      </div>
+    );
+  }
+
   return (
+    <div className="space-y-2">
     <div
       role="link"
       tabIndex={0}
@@ -130,15 +145,15 @@ export default function HeroCarousel() {
         setIsPaused(false);
         carouselSwipeHandlers.onTouchEnd(e);
       }}
-      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full h-[144px] sm:h-[168px] md:h-[196px] lg:h-[210px] cursor-pointer select-none transition-colors duration-300 shadow-md hover:shadow-xl dark:shadow-indigo-950/40 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full aspect-[3.1/1] max-h-[248px] cursor-pointer select-none transition-colors duration-300 shadow-sm hover:shadow-lg dark:shadow-indigo-950/30 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
     >
-      {/* 1. FULL-BLEED BACKGROUND IMAGE (SVG, PNG, WebP) */}
+      {/* 1. FULL-BLEED BACKGROUND IMAGE (Zero gap across mobile & desktop) */}
       {hasCustomImage ? (
-        <div className="absolute inset-0 bg-[#0F172A] flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 bg-[#0F172A] pointer-events-none">
           <img
             src={activeBanner.custom_image_url}
             alt={activeBanner.alt_text || 'Promotional banner'}
-            className={`w-full h-full ${showTextOverlay ? 'object-cover object-center' : 'object-contain object-center'}`}
+            className="w-full h-full object-cover object-center"
           />
         </div>
       ) : (
@@ -227,7 +242,7 @@ export default function HeroCarousel() {
               e.stopPropagation();
               setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
             }}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
+            className="hidden sm:flex absolute left-2.5 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 text-white items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
           >
             <ChevronLeft size={18} />
           </button>
@@ -238,38 +253,35 @@ export default function HeroCarousel() {
               e.stopPropagation();
               setCurrentSlide((prev) => (prev + 1) % totalSlides);
             }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
+            className="hidden sm:flex absolute right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 text-white items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 backdrop-blur-xs border border-white/20"
           >
             <ChevronRight size={18} />
           </button>
         </>
       )}
+    </div>
 
-      {/* Subtle Pagination Dots */}
-      {totalSlides > 1 && (
-        <div
-          role="presentation"
-          className="absolute bottom-2.5 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {slides.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              aria-label={`Go to slide ${idx + 1}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentSlide(idx);
-              }}
-              className={`transition-colors duration-300 rounded-full h-1.5 ${
-                currentSlide === idx
-                  ? 'w-6 bg-white shadow-sm'
-                  : 'w-1.5 bg-white/40 hover:bg-white/70'
-              }`}
-            />
-          ))}
-        </div>
-      )}
+    {/* Pagination Dots Placed Cleanly Below Banner Image (Zero Artwork Overlap) */}
+    {totalSlides > 1 && (
+      <div
+        role="presentation"
+        className="flex items-center justify-center gap-1.5"
+      >
+        {slides.map((_, idx) => (
+          <button
+            key={idx}
+            type="button"
+            aria-label={`Go to slide ${idx + 1}`}
+            onClick={() => setCurrentSlide(idx)}
+            className={`transition-all duration-300 rounded-full h-1.5 ${
+              currentSlide === idx
+                ? 'w-6 bg-indigo-500 dark:bg-indigo-400'
+                : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400 dark:hover:bg-slate-500'
+            }`}
+          />
+        ))}
+      </div>
+    )}
     </div>
   );
 }

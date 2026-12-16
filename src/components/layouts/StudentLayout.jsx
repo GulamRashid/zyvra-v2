@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ChartNoAxesColumn, ChevronRight, ClipboardList,
+  BellRing, ChartNoAxesColumn, ChevronRight, ClipboardList,
   Compass, Home, Menu, Settings, Wrench, X,
   Shield, LogOut, Flame, Bookmark, GraduationCap, Zap
 } from 'lucide-react';
-import { BellRingIcon } from '@animateicons/react/lucide';
 import AnimatedLucideIcon from '../common/AnimatedLucideIcon';
 import { useAuth } from '../../context/AuthContext';
 import { useStudentStats } from '../../context/StudentStatsContext';
@@ -144,10 +143,20 @@ export default function StudentLayout() {
     }
   };
 
-  // Never keep the sidebar drawer open across route navigations
+  // Never keep the sidebar drawer open across route navigations or desktop/mobile resize
   useEffect(() => {
     setDrawerOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(max-width: 760px)');
+    const handleViewportChange = (e) => {
+      if (!e.matches) setDrawerOpen(false);
+    };
+    mq.addEventListener?.('change', handleViewportChange);
+    return () => mq.removeEventListener?.('change', handleViewportChange);
+  }, []);
 
   useEffect(() => {
     if (sidebarCollapsed) menuButtonRef.current?.focus();
@@ -371,7 +380,12 @@ export default function StudentLayout() {
                 <span className="inline-block h-3.5 w-8 rounded bg-slate-400/30 animate-pulse" aria-hidden="true" />
               ) : (
                 <span className="font-extrabold tabular-nums whitespace-nowrap">
-                  {profileError && !streak ? '—' : `${streak} ${language === 'hi' ? 'दिन' : 'day'}`}
+                  <span className="sm:hidden">
+                    {profileError && !streak ? '—' : `${streak}${language === 'hi' ? ' दिन' : 'd'}`}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {profileError && !streak ? '—' : `${streak} ${language === 'hi' ? 'दिन' : streak === 1 ? 'day' : 'days'}`}
+                  </span>
                 </span>
               )}
             </button>
@@ -386,7 +400,7 @@ export default function StudentLayout() {
               to="/notifications"
             >
               <AnimatedLucideIcon
-                icon={BellRingIcon}
+                icon={BellRing}
                 size={18}
                 color={unreadNotificationsCount > 0 ? '#f45b48' : 'currentColor'}
               />

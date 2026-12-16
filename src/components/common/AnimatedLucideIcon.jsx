@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(() => {
@@ -18,10 +18,7 @@ function usePrefersReducedMotion() {
 }
 
 /**
- * Reusable wrapper for @animateicons/react/lucide icons:
- * - Defaults to color="currentColor" so Tailwind dark/light classes control color
- * - Respects prefers-reduced-motion
- * - Triggers animation on hover, focus, or mobile pointerDown (and via parent `active` prop)
+ * Lightweight GPU-accelerated wrapper around Lucide icons with reduced-motion support.
  */
 export default function AnimatedLucideIcon({
   icon: IconComponent,
@@ -31,40 +28,17 @@ export default function AnimatedLucideIcon({
   active = false,
   ...rest
 }) {
-  const iconRef = useRef(null);
   const reducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion || !iconRef.current) return;
-    if (active) {
-      iconRef.current.startAnimation?.();
-    } else {
-      iconRef.current.stopAnimation?.();
-    }
-  }, [active, reducedMotion]);
 
   if (!IconComponent) return null;
 
+  const motionClass = reducedMotion
+    ? ''
+    : `transition-transform duration-200 ${active ? 'scale-110' : 'hover:scale-110 active:scale-95'}`;
+
   return (
-    <span
-      className={`inline-flex items-center justify-center shrink-0 ${className}`}
-      onPointerDown={() => {
-        if (!reducedMotion) iconRef.current?.startAnimation?.();
-      }}
-      onMouseEnter={() => {
-        if (!reducedMotion) iconRef.current?.startAnimation?.();
-      }}
-      onMouseLeave={() => {
-        iconRef.current?.stopAnimation?.();
-      }}
-    >
-      <IconComponent
-        ref={iconRef}
-        size={size}
-        color={color}
-        isAnimated={!reducedMotion}
-        {...rest}
-      />
+    <span className={`inline-flex items-center justify-center shrink-0 ${motionClass} ${className}`}>
+      <IconComponent size={size} color={color} {...rest} />
     </span>
   );
 }

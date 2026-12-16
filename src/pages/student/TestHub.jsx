@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, BookOpen, CheckCircle2, GraduationCap, Layers, Play, Search,
+  ArrowRight, BookOpen, GraduationCap, Layers, Play, Search,
   SlidersHorizontal, Target
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -416,15 +416,6 @@ export default function TestHub() {
     return (testSum + practiceSum) || chapters.reduce((sum, c) => sum + (Number(c.question_count) || 0), 0);
   }, [tests, questionCounts, chapterPracticeCounts, chapters]);
 
-  const totalPracticeSetsCount = useMemo(() => {
-    const testTableSets = tests.filter((t) => t.solution_mode !== 'after_submit').length;
-    const chapterSets = Object.values(chapterPracticeCounts).reduce(
-      (sum, cnt) => sum + getPracticeSetChunkCount(cnt, 10),
-      0
-    );
-    return testTableSets + chapterSets;
-  }, [tests, chapterPracticeCounts]);
-
   const totalQuestionsSolved = useMemo(() => {
     return userAttempts
       .filter(isComplete)
@@ -488,8 +479,8 @@ export default function TestHub() {
     return filteredChapters.slice(start, start + CHAPTERS_PER_PAGE);
   }, [filteredChapters, chapterPage]);
 
-  // Filtered Tests strictly from DB (with Exam, Class, and Search filters)
-  const filteredTests = useMemo(() => {
+  // Base Tests filtered by Exam, Class, and Search (used to compute live category counts)
+  const baseFilteredTests = useMemo(() => {
     return tests.filter((test) => {
       const h = getTestHierarchy(test);
       if (selectedExamId !== 'all' && h.examId && h.examId !== selectedExamId) {
@@ -503,54 +494,115 @@ export default function TestHub() {
         const matchesTitle = String(test.title || '').toLowerCase().includes(q);
         const matchesDesc = String(test.description || '').toLowerCase().includes(q);
         const matchesBadge = String(h.badge || '').toLowerCase().includes(q);
-        if (!matchesTitle && !matchesDesc && !matchesBadge) return false;
-      }
-      if (testFilter === 'full_mock') {
-        const qCnt = questionCounts[test.id] ?? (Number(test.question_count) || 0);
-        return test.test_type === 'full_mock' || (!test.test_type && qCnt >= 50);
-      }
-      if (testFilter === 'sectional') {
-        return test.test_type === 'sectional_test';
-      }
-      if (testFilter === 'free') {
-        return test.is_free || !test.price;
-      }
-      if (testFilter === 'chapter') {
-        return test.test_type === 'chapter_test' || Boolean(test.chapter_id);
-      }
-      if (testFilter === 'pyq') {
-        return test.test_type === 'pyq' || isPyqFolderOrTitle(test.title) || isPyqFolderOrTitle(h.badge) || isPyqFolderOrTitle(h.folderPath);
+        const matchesSubject = String(h.subjectTitle || '').toLowerCase().includes(q);
+        if (!matchesTitle && !matchesDesc && !matchesBadge && !matchesSubject) return false;
       }
       return true;
     });
-  }, [tests, questionCounts, getTestHierarchy, selectedExamId, selectedClassId, searchQuery, testFilter]);
+  }, [tests, getTestHierarchy, selectedExamId, selectedClassId, searchQuery]);
+
+  const matchesTestCategory = useCallback((test, categoryKey) => {
+    const attempts = attemptsByTestId.get(test.id) || [];
+    const hasCompleted = attempts.some(isComplete);
+    const hasResumable = attempts.some((a) => !isComplete(a) && (a.state_json || a.answers || a.responses));
+
+    if (categoryKey === 'unattempted') return !hasCompleted && !hasResumable;
+    if (categoryKey === 'resume') return hasResumable;
+    if (categoryKey === 'completed') return hasCompleted;
+
+    const h = getTestHierarchy(test);
+    if (categoryKey === 'full_mock') {
+      const qCnt = questionCounts[test.id] ?? (Number(test.question_count) || 0);
+      return test.test_type === 'full_mock' || (!test.test_type && qCnt >= 50);
+    }
+    if (categoryKey === 'sectional') return test.test_type === 'sectional_test';
+    if (categoryKey === 'free') return Boolean(test.is_free || !test.price);
+    if (categoryKey === 'chapter') return test.test_type === 'chapter_test' || Boolean(test.chapter_id);
+    if (categoryKey === 'pyq') {
+      return test.test_type === 'pyq' || isPyqFolderOrTitle(test.title) || isPyqFolderOrTitle(h.badge) || isPyqFolderOrTitle(h.folderPath);
+    }
+    return true;
+  }, [attemptsByTestId, getTestHierarchy, questionCounts]);
+
+  const availableTestFilters = useMemo(() => {
+    const allCount = baseFilteredTests.length;
+    const paidCount = baseFilteredTests.filter((t) => !(t.is_free || !t.price)).length;
+    const defs = [
+      { key: 'all', en: 'All', hi: 'सभी', count: allCount, alwaysShow: true },
+      { key: 'unattempted', en: 'Pending', hi: 'नए टेस्ट', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'unattempted')).length, requireSubset: true },
+      { key: 'resume', en: 'Resume', hi: 'अधूरे', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'resume')).length },
+      { key: 'completed', en: 'Completed', hi: 'पूर्ण', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'completed')).length, requireSubset: true },
+      { key: 'full_mock', en: 'Full Mocks', hi: 'फुल मॉक', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'full_mock')).length, requireSubset: true },
+      { key: 'chapter', en: 'Mini-Tests', hi: 'मिनी-टेस्ट', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'chapter')).length, requireSubset: true },
+      { key: 'sectional', en: 'Sectional', hi: 'सेक्शनल', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'sectional')).length, requireSubset: true },
+      { key: 'pyq', en: 'PYQs', hi: 'PYQ', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'pyq')).length, requireSubset: true },
+      { key: 'free', en: 'Free', hi: 'मुफ़्त', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'free')).length, requireMixedPrice: true }
+    ];
+    return defs.filter((d) => {
+      if (d.alwaysShow) return true;
+      if (d.requireMixedPrice && paidCount === 0) return false;
+      if (d.requireSubset && d.count >= allCount) return false;
+      return d.count > 0;
+    });
+  }, [baseFilteredTests, matchesTestCategory]);
+
+  // Reset to 'all' if active filter becomes empty for current exam/class selection
+  useEffect(() => {
+    if (testFilter !== 'all' && !availableTestFilters.some((f) => f.key === testFilter)) {
+      setTestFilter('all');
+    }
+  }, [testFilter, availableTestFilters]);
+
+  // Filtered Tests strictly from DB
+  const filteredTests = useMemo(() => {
+    if (testFilter === 'all') return baseFilteredTests;
+    return baseFilteredTests.filter((test) => matchesTestCategory(test, testFilter));
+  }, [baseFilteredTests, matchesTestCategory, testFilter]);
 
   const testHubTabs = ['tests', 'chapters', 'subjects'];
   const { containerRef: testHubSwipeRef, swipeHandlers: testHubSwipeHandlers } = useSmoothSwipe({
     tabs: testHubTabs,
     activeTab,
     onTabChange: (tab) => navigate(`/tests?tab=${tab}`, { replace: true }),
+    ignoreButtons: false,
+    maxDrag: 84,
+    minDistance: 40,
   });
 
+  const completedTestsCount = useMemo(
+    () => tests.filter((t) => (attemptsByTestId.get(t.id) || []).some(isComplete)).length,
+    [tests, attemptsByTestId]
+  );
+  const completionPct = tests.length > 0 ? Math.round((completedTestsCount / tests.length) * 100) : 0;
+
   return (
-    <div ref={testHubSwipeRef} className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-800 dark:text-slate-100 relative overflow-x-hidden" {...testHubSwipeHandlers}>
-      {/* Practice Hub Header */}
-      <div className="pt-2 pb-1 relative z-10">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight dark:text-white text-slate-900 flex items-center gap-2">
-              <span>{language === 'hi' ? 'अभ्यास' : 'Practice Hub'}</span>
-            </h1>
-            <p className="dark:text-slate-400 text-slate-600 text-xs sm:text-sm mt-0.5 font-medium">
-              {language === 'hi'
-                ? 'अध्याय-वार अभ्यास, विषय परीक्षण और कस्टम टेस्ट।'
-                : 'Chapter-wise practice, topic tests and full syllabus assessments.'}
-            </p>
-          </div>
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-3 sm:space-y-4 pb-6 text-slate-800 dark:text-slate-100 relative overflow-x-hidden">
+      {/* Compact 1-Row Practice Hub Header with Inline Progress Pill */}
+      <div className="pt-1 relative z-10 flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[20px] sm:text-2xl font-black tracking-tight dark:text-white text-slate-900 leading-tight">
+            {language === 'hi' ? 'टेस्ट हब' : 'Practice Hub'}
+          </h1>
+          <p className="dark:text-slate-400 text-slate-600 text-[12px] sm:text-sm font-medium truncate">
+            {language === 'hi'
+              ? 'मॉक, मिनी-टेस्ट और अध्याय अभ्यास'
+              : 'Mocks, 10-Q mini-tests & chapters'}
+          </p>
         </div>
+
+        {!loading && tests.length > 0 && (
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200 shadow-2xs shrink-0 mt-0.5">
+            <div className="w-10 sm:w-14 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full rounded-full bg-indigo-500 transition-all duration-300" style={{ width: `${completionPct}%` }} />
+            </div>
+            <span className="text-[11px] sm:text-[11.5px] font-extrabold dark:text-slate-200 text-slate-700 tabular-nums whitespace-nowrap">
+              {completedTestsCount}/{tests.length} {language === 'hi' ? 'पूर्ण' : 'done'}
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="space-y-4 sm:space-y-6 relative z-10">
+      <div className="space-y-3 sm:space-y-4 relative z-10">
         {!user && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-950/30 px-4 py-3.5 text-sm text-indigo-950 dark:text-indigo-100">
             <div className="space-y-0.5">
@@ -584,88 +636,53 @@ export default function TestHub() {
             </button>
           </div>
         )}
-        {/* Exam & Class Selection Bar */}
+        {/* Compact Exam Selection Strip (Class/Level moved inline beside search to preserve above-the-fold cards) */}
         {exams.length > 0 && (
-          <div className="space-y-2 p-2.5 sm:p-3 rounded-2xl dark:bg-[#1E293B]/70 bg-white/80 border dark:border-slate-700/60 border-slate-200/80 backdrop-blur-md shadow-xs">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => { setSelectedExamId('all'); setSelectedClassId('all'); }}
+              className={`px-3.5 py-2 rounded-xl text-[12.5px] font-extrabold shrink-0 transition-all active:scale-[0.98] min-h-[44px] ${
+                selectedExamId === 'all'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {language === 'hi' ? '⭐ सभी परीक्षाएं' : '⭐ All Exams'}
+            </button>
+
+            {exams.map((exam) => (
               <button
+                key={exam.id}
                 type="button"
-                onClick={() => { setSelectedExamId('all'); setSelectedClassId('all'); }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition-all active:scale-[0.98] min-h-[44px] ${
-                  selectedExamId === 'all'
+                onClick={() => { setSelectedExamId(exam.id); setSelectedClassId('all'); }}
+                className={`px-3.5 py-2 rounded-xl text-[12.5px] font-extrabold shrink-0 transition-all active:scale-[0.98] min-h-[44px] flex items-center gap-1.5 ${
+                  selectedExamId === exam.id
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'dark:bg-slate-900/60 bg-slate-100 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
+                    : 'dark:bg-[#1E293B] bg-white border dark:border-slate-700/60 border-slate-200 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {language === 'hi' ? '⭐ सभी परीक्षाएं' : '⭐ All Exams'}
+                <span>{exam.title}</span>
               </button>
-
-              {exams.map((exam) => (
-                <button
-                  key={exam.id}
-                  type="button"
-                  onClick={() => { setSelectedExamId(exam.id); setSelectedClassId('all'); }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition-all active:scale-[0.98] min-h-[44px] flex items-center gap-1.5 ${
-                    selectedExamId === exam.id
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'dark:bg-slate-900/60 bg-slate-100 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <span>{exam.title}</span>
-                </button>
-              ))}
-            </div>
-
-            {availableClassesForExam.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pt-1.5 border-t dark:border-slate-800 border-slate-100 scrollbar-none">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0 mr-1">
-                  {language === 'hi' ? 'कक्षा / स्तर:' : 'Class / Level:'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedClassId('all')}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition-all active:scale-[0.98] min-h-[44px] inline-flex items-center ${
-                    selectedClassId === 'all'
-                      ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/40 font-black'
-                      : 'dark:text-slate-400 text-slate-600 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {language === 'hi' ? 'सभी' : 'All'}
-                </button>
-                {availableClassesForExam.map((cls) => (
-                  <button
-                    key={cls.id}
-                    type="button"
-                    onClick={() => setSelectedClassId(cls.id)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition-all active:scale-[0.98] min-h-[44px] inline-flex items-center ${
-                      selectedClassId === cls.id
-                        ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/40 font-black'
-                        : 'dark:text-slate-400 text-slate-600 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {cls.title}
-                  </button>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         )}
 
-        {/* Navigation Tabs: Unified Test Series Hub */}
-        <div role="tablist" aria-label={language === 'hi' ? 'टेस्ट अनुभाग' : 'Test sections'} className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto shadow-sm">
+        {/* Navigation Tabs: Single-Line Clean Tabs */}
+        <div role="tablist" aria-label={language === 'hi' ? 'टेस्ट अनुभाग' : 'Test sections'} className="grid grid-cols-3 gap-1 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md shadow-xs">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'tests'}
             onClick={() => navigate('/tests?tab=tests', { replace: true })}
-            className={`flex-1 min-w-[95px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
               activeTab === 'tests'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <Target size={14} />
-            <span>{language === 'hi' ? 'मॉक व मिनी-टेस्ट' : 'Mock & Mini-Tests'}</span>
+            <Target size={14} className="shrink-0" />
+            <span>{language === 'hi' ? 'टेस्ट सीरीज' : 'Test Series'}</span>
           </button>
 
           <button
@@ -673,13 +690,13 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'chapters'}
             onClick={() => navigate('/tests?tab=chapters', { replace: true })}
-            className={`flex-1 min-w-[85px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
               activeTab === 'chapters'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <BookOpen size={14} />
+            <BookOpen size={14} className="shrink-0" />
             <span>{language === 'hi' ? 'अध्याय' : 'Chapters'}</span>
           </button>
 
@@ -688,44 +705,23 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'subjects'}
             onClick={() => navigate('/tests?tab=subjects', { replace: true })}
-            className={`flex-1 min-w-[75px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
               activeTab === 'subjects'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <Layers size={14} />
+            <Layers size={14} className="shrink-0" />
             <span>{language === 'hi' ? 'विषय' : 'Subjects'}</span>
           </button>
         </div>
 
-        {/* Clear Mode Context Banner */}
-        <div className="p-3 sm:p-3.5 rounded-2xl dark:bg-[#1E293B] bg-slate-50 border dark:border-slate-800 border-slate-200 text-xs flex items-center gap-3 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            {activeTab === 'chapters' ? <BookOpen size={16} /> : activeTab === 'tests' ? <Target size={16} /> : activeTab === 'custom' ? <SlidersHorizontal size={16} /> : <Layers size={16} />}
-          </div>
-          <div className="min-w-0">
-            <span className="font-black block uppercase tracking-wider text-[10px] text-slate-800 dark:text-slate-200">
-              {activeTab === 'chapters'
-                ? (language === 'hi' ? 'अध्याय-वार अभ्यास (Self-Paced Practice)' : 'Chapter-Wise Practice')
-                : activeTab === 'tests'
-                ? (language === 'hi' ? 'फुल मॉक्स, PYQs और 10-प्रश्नों वाले चैप्टर मिनी-टेस्ट (सबमिट के बाद समाधान)' : 'Full Mocks, PYQs & 10-Q Chapter Mini-Tests')
-                : activeTab === 'custom'
-                ? (language === 'hi' ? 'कस्टम टेस्ट जनरेटर (Personalized Test Builder)' : 'Custom Test Builder')
-                : (language === 'hi' ? 'विषय-वार अध्ययन संरचना (Subject Hierarchy)' : 'Subject Learning Hierarchy')}
-            </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 truncate">
-              {activeTab === 'chapters'
-                ? (language === 'hi' ? 'अपनी गति से सीखें, हर सवाल का विस्तृत समाधान तुरंत देखें।' : 'Learn at your own pace with instant step-by-step solutions.')
-                : activeTab === 'tests'
-                ? (language === 'hi' ? 'एक ही टेस्टबुक-स्टाइल इंजन पर सभी मॉक, मिनी-टेस्ट और री-अटेम्प्ट समाधान।' : 'Unified Testbook-style CBT engine with attempt history and Hide/Show solutions.')
-                : activeTab === 'custom'
-                ? (language === 'hi' ? 'अपनी पसंद के विषय, प्रश्न संख्या और समय चुनकर अपना खुद का टेस्ट बनाएं।' : 'Choose subjects, questions and duration to generate your custom test.')
-                : (language === 'hi' ? 'कक्षा और विषय चुनकर अपनी अध्ययन सामग्री ब्राउज़ करें।' : 'Browse your syllabus topics grouped by subject and level.')}
-            </span>
-          </div>
-        </div>
-
+        {/* Swipeable Tab Content Pane (Header, Exam Strip & Tab Bar stay stationary) */}
+        <div
+          ref={testHubSwipeRef}
+          className="space-y-3 sm:space-y-4 will-change-transform"
+          {...testHubSwipeHandlers}
+        >
         {/* ======================================================== */}
         {/* TAB 1: SUBJECTS */}
         {/* ======================================================== */}
@@ -767,7 +763,7 @@ export default function TestHub() {
                 <div className="mt-3 pt-2.5 border-t dark:border-slate-700/60 border-slate-200">
                   <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold mb-1">
                     <span className="dark:text-slate-300 text-slate-700">{language === 'hi' ? 'सिलेबस प्रगति' : 'Track Completion'}</span>
-                    <span className="text-amber-500 dark:text-amber-400 font-bold">
+                    <span className="text-amber-700 dark:text-amber-400 font-bold">
                       {loading || catalogLoading
                         ? '—'
                         : totalQuestionsSum > 0
@@ -836,10 +832,11 @@ export default function TestHub() {
                       {subject.questionsCount > 0 && (subject.folderId || subject.firstChapterId) ? (
                         <Link
                           to={subject.folderId ? `/folder/${subject.folderId}` : `/chapter/${subject.firstChapterId}`}
-                          className="w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
+                          className="min-w-[44px] min-h-[44px] w-[44px] h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
                           title={language === 'hi' ? 'अध्याय सूची खोलें' : 'Browse Chapters'}
+                          aria-label={language === 'hi' ? `${subject.title} अध्याय खोलें` : `Browse ${subject.title} chapters`}
                         >
-                          <Play size={14} fill="currentColor" className="ml-0.5 text-white" />
+                          <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
                         </Link>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
@@ -853,7 +850,7 @@ export default function TestHub() {
                       <div>
                         <div className="flex items-center justify-between text-[11px] sm:text-xs font-bold dark:text-slate-300 text-slate-700 mb-1">
                           <span>{language === 'hi' ? 'हल किए गए' : 'Solved'}</span>
-                          <span className="text-amber-500 dark:text-amber-400">{subject.progress}%</span>
+                          <span className="text-amber-700 dark:text-amber-400">{subject.progress}%</span>
                         </div>
                         <div className="w-full h-1.5 dark:bg-slate-700/60 bg-slate-200 rounded-full overflow-hidden">
                           <div
@@ -932,27 +929,27 @@ export default function TestHub() {
                   return (
                     <div
                       key={chapter.id}
-                      className="p-3.5 rounded-2xl dark:bg-[#1E293B]/80 bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-3 hover:border-indigo-500 transition-colors shadow-sm"
+                      className="p-3.5 rounded-2xl dark:bg-[#1E293B]/80 bg-white border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 hover:border-indigo-500 transition-colors shadow-sm"
                     >
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-200 flex items-center justify-center text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0">
                           <BookOpen size={18} />
                         </div>
                         <div className="min-w-0 flex-1">
                           {/* Clear Hierarchy Badge (Exam • Class) */}
                           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                             {hInfo.badge && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap">
                                 {hInfo.badge}
                               </span>
                             )}
                             {hInfo.subjectTitle && (
-                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                                {hInfo.subjectTitle}
+                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                                {String(hInfo.subjectTitle).replace(/\bIndla\b/g, 'India')}
                               </span>
                             )}
                           </div>
-                          <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
+                          <h4 className="text-[13.5px] sm:text-sm font-bold dark:text-white text-slate-900 line-clamp-2 leading-snug">
                             {String(chapter.title || '').replace(/\bIndla\b/g, 'India')}
                           </h4>
                           <div className="text-[11px] dark:text-slate-400 text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
@@ -1030,71 +1027,58 @@ export default function TestHub() {
         {/* TAB 3: TESTS (Strictly from Real DB Tests) */}
         {/* ======================================================== */}
         {activeTab === 'tests' && (
-          <div className="space-y-4">
-            {/* Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-              <div className="relative w-full sm:w-72">
-                <Search size={14} className="absolute left-3 top-3.5 dark:text-slate-400 text-slate-400" />
+          <div className="space-y-3">
+            {/* Compact Search + Optional Class/Level Dropdown */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="relative flex-1">
+                <Search size={15} className="absolute left-3.5 top-3.5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder={language === 'hi' ? 'टेस्ट या अध्याय खोजें...' : 'Search tests or chapters...'}
+                  aria-label={language === 'hi' ? 'टेस्ट या अध्याय खोजें' : 'Search tests or chapters'}
+                  placeholder={language === 'hi' ? 'टेस्ट, विषय या अध्याय खोजें...' : 'Search tests, subjects or chapters...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 min-h-[44px]"
+                  className="w-full pl-10 pr-3 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-[13px] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 min-h-[44px]"
                 />
               </div>
 
-              <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5 no-scrollbar">
-                {[
-                  { key: 'all', en: 'All Tests', hi: 'सभी' },
-                  { key: 'full_mock', en: 'Full Mocks', hi: 'फुल मॉक' },
-                  { key: 'chapter', en: 'Chapter Tests', hi: 'चैप्टर टेस्ट' },
-                  { key: 'sectional', en: 'Sectional', hi: 'सेक्शनल' },
-                  { key: 'pyq', en: 'PYQs', hi: 'PYQ' },
-                  { key: 'free', en: 'Free', hi: 'मुफ़्त' }
-                ].map(({ key, en, hi }) => (
+              {availableClassesForExam.length > 0 && (
+                <select
+                  aria-label={language === 'hi' ? 'कक्षा या स्तर चुनें' : 'Filter by class or level'}
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  className="px-3.5 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-[13px] font-bold min-h-[44px] sm:w-44"
+                >
+                  <option value="all">{language === 'hi' ? 'सभी कक्षा / स्तर' : 'All Classes / Levels'}</option>
+                  {availableClassesForExam.map((cls) => (
+                    <option key={cls.id} value={cls.id}>{cls.title}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            {/* Smart Dynamic Filter Chips (only non-empty categories shown) */}
+            {availableTestFilters.length > 1 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                {availableTestFilters.map(({ key, en, hi, count }) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setTestFilter(key)}
-                    className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-colors min-h-[44px] ${
+                    className={`min-w-[48px] px-3.5 py-1.5 rounded-xl text-[12px] font-bold whitespace-nowrap transition-colors min-h-[44px] inline-flex items-center gap-1.5 ${
                       testFilter === key
                         ? 'bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white shadow-xs'
                         : 'dark:bg-slate-800 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    {language === 'hi' ? hi : en}
+                    <span>{language === 'hi' ? hi : en}</span>
+                    <span className={`text-[10.5px] font-extrabold tabular-nums ${testFilter === key ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'}`}>
+                      {count}
+                    </span>
                   </button>
                 ))}
               </div>
-            </div>
-
-            {!loading && tests.length > 0 && (() => {
-              const completedTestsCount = tests.filter((t) => (attemptsByTestId.get(t.id) || []).some(isComplete)).length;
-              const completionPct = Math.round((completedTestsCount / tests.length) * 100);
-              return (
-                <div className="px-3.5 py-2.5 rounded-2xl dark:bg-slate-900/70 bg-slate-50 border dark:border-slate-800 border-slate-200 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs dark:text-slate-300 text-slate-700">
-                    <span className="font-bold">
-                      {language === 'hi'
-                        ? `प्रगति: ${completedTestsCount} / ${tests.length} टेस्ट पूर्ण (${completionPct}%)`
-                        : `Series Progress: ${completedTestsCount} / ${tests.length} Tests Completed (${completionPct}%)`}
-                    </span>
-                    <span className="text-[11px] dark:text-slate-400 text-slate-500">
-                      {language === 'hi'
-                        ? `दिख रहे टेस्ट: ${filteredTests.length}`
-                        : `Showing ${filteredTests.length} tests`}
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-indigo-500 transition-all duration-300"
-                      style={{ width: `${completionPct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })()}
+            )}
 
             {loading ? (
               <LoadingSkeleton variant="cards" count={3} />
@@ -1130,14 +1114,9 @@ export default function TestHub() {
                     : (test.chapter_id || test.test_type === 'chapter_test')
                     ? (language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test')
                     : (language === 'hi' ? 'मॉक टेस्ट' : 'Mock Test');
-                  const titleParts = [
-                    hInfo.subjectTitle,
-                    hInfo.classTitle,
-                    hInfo.chapterTitle
-                  ].filter((part, idx, arr) => part && arr.indexOf(part) === idx && !String(test.title || '').toLowerCase().includes(part.toLowerCase()));
-                  const displayTitle = titleParts.length > 0
-                    ? `${titleParts.join(' — ')} — ${test.title}`
-                    : test.title;
+                  const cleanSubject = String(hInfo.subjectTitle || '').replace(/\bIndla\b/g, 'India');
+                  const cleanTitle = String(test.title || hInfo.chapterTitle || 'Test').replace(/\bIndla\b/g, 'India');
+                  const contextMeta = [hInfo.classTitle, cleanSubject].filter(Boolean).join(' • ');
 
                   return (
                     <div
@@ -1150,34 +1129,34 @@ export default function TestHub() {
                           : 'dark:bg-[#1E293B] bg-white dark:border-slate-700/60 border-slate-200 hover:border-indigo-500'
                       }`}
                     >
-                      <div className="space-y-1 min-w-0">
+                      <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {hInfo.badge && (
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
-                              {hInfo.badge}
+                          {(contextMeta || hInfo.badge) && (
+                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 max-w-full truncate">
+                              {contextMeta || hInfo.badge}
                             </span>
                           )}
                           <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
                             {typeLabel}
                           </span>
+                          {test.is_free ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-black dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-700 border dark:border-emerald-500/30 border-emerald-300">
+                              {language === 'hi' ? 'मुफ़्त' : 'FREE'}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                              ₹{test.price || 49}
+                            </span>
+                          )}
                           {completedAttemptsList.length > 1 && (
                             <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                               {completedAttemptsList.length} {language === 'hi' ? 'प्रयास' : 'Attempts'}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900">{displayTitle}</h4>
-                          {test.is_free ? (
-                            <span className="px-2 py-0.5 rounded text-[9px] font-black dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-600 border dark:border-emerald-500/30 border-emerald-300">
-                              {language === 'hi' ? 'मुफ़्त' : 'FREE'}
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded text-[9px] font-black bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                              ₹{test.price || 49}
-                            </span>
-                          )}
-                        </div>
+                        <h4 className="text-[14px] sm:text-[15px] font-extrabold dark:text-white text-slate-900 leading-snug line-clamp-2">
+                          {cleanTitle}
+                        </h4>
                         <div className="flex items-center gap-2 text-xs dark:text-slate-400 text-slate-600 flex-wrap">
                           <span>⏱️ {formatMinutes(test.duration_minutes || 60, language)}</span>
                           <span>•</span>
@@ -1220,7 +1199,7 @@ export default function TestHub() {
                               to={`/quiz/${test.id}?reattempt=1`}
                               onMouseEnter={warmQuiz}
                               onTouchStart={warmQuiz}
-                              className="px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[44px] inline-flex items-center"
+                              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-500/35 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 transition-colors min-h-[44px] inline-flex items-center"
                             >
                               {language === 'hi' ? 'पुनः दें →' : 'Reattempt →'}
                             </Link>
@@ -1289,6 +1268,7 @@ export default function TestHub() {
             </Link>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

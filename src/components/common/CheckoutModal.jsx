@@ -97,7 +97,17 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       setCouponError(language === 'hi' ? 'कूपन कोड दर्ज करें।' : 'Please enter a coupon code.');
       return;
     }
-    const found = availableCoupons.find((c) => String(c.code).trim().toUpperCase() === code && c.active !== false);
+    const found = availableCoupons.find((c) => {
+      if (String(c.code).trim().toUpperCase() !== code || c.active === false) return false;
+      const expRaw = String(c.expires_at || '').trim();
+      if (expRaw) {
+        const expMs = /^\d{4}-\d{2}-\d{2}$/.test(expRaw)
+          ? Date.parse(`${expRaw}T23:59:59+05:30`)
+          : Date.parse(expRaw);
+        if (Number.isFinite(expMs) && expMs <= Date.now()) return false;
+      }
+      return true;
+    });
     if (!found) {
       setCouponError(language === 'hi' ? 'अमान्य या समाप्त कूपन कोड।' : 'Invalid or expired coupon code.');
       return;

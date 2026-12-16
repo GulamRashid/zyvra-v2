@@ -80,7 +80,7 @@ export function AnimatedLottieIcon({
       }
     };
 
-    init();
+    void init();
 
     return () => {
       cancelled = true;

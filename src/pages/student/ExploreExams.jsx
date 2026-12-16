@@ -172,6 +172,9 @@ export default function ExploreExams() {
     activeTab: effectiveTab,
     onTabChange: switchHubTab,
     disabled: !hasPurchasedExams,
+    ignoreButtons: false,
+    maxDrag: 84,
+    minDistance: 40,
   });
 
   // Dynamically derive categories and counts for the active tab
@@ -213,11 +216,7 @@ export default function ExploreExams() {
   }, [exams, hasPurchasedExams, effectiveTab, myExamIds, selectedCategory, search]);
 
   return (
-    <div
-      ref={examsTabSwipeRef}
-      className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100 overflow-x-hidden"
-      {...examsTabSwipeHandlers}
-    >
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-5 pb-10 text-slate-900 dark:text-slate-100 overflow-x-hidden">
         {/* Segmented Tabs: Only shown when user has at least 1 purchased/unlocked exam */}
         {hasPurchasedExams && (
           <div className="flex items-center gap-1.5 p-1 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200/90 shadow-xs">
@@ -277,6 +276,12 @@ export default function ExploreExams() {
           </label>
         </div>
 
+        {/* Tab Content Pane (Only this section swipes; Tab Bar & Search stay stationary) */}
+        <div
+          ref={examsTabSwipeRef}
+          className="space-y-4 sm:space-y-5 will-change-transform"
+          {...examsTabSwipeHandlers}
+        >
         {/* Full Pass Active Compact Status */}
         {effectiveHasFullPass && !search.trim() && (
           <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2">
@@ -483,6 +488,7 @@ export default function ExploreExams() {
               </Link>
             );
           })}
+        </div>
         </div>
 
                 {/* Full Pass Checkout Modal */}

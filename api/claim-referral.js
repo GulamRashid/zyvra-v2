@@ -1,66 +1,31 @@
-import { createClient } from '@supabase/supabase-js';
-import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { authenticateBearerUser, createApiResponder, rejectMethodNotAllowed } from './_authHandler.js';
+import { parseRequestBody, sanitizeErrorMessage } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
 
 const REFERRAL_RATE_WINDOW_MS = 15 * 60_000;
 const REFERRAL_RATE_MAX = 10;
+export const REFERRAL_CODE_REGEX = /^[A-Z0-9_-]{3,20}$/;
 
 export async function handleClaimReferral(req, res) {
-  const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
-  const respond = (status, payload) => {
-    if (isWebStandard) {
-      return new Response(JSON.stringify(payload), {
-        status,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      });
-    }
-    sendJson(res, status, payload);
-  };
-
-  const method = req?.method || 'POST';
-  if (method !== 'POST') {
-    if (isWebStandard) {
-      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json', Allow: 'POST' }
-      });
-    }
-    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
-    return respond(405, { error: 'Method Not Allowed' });
+  if ((req?.method || 'POST').toUpperCase() !== 'POST') {
+    return rejectMethodNotAllowed(req, res, ['POST']);
   }
+  const respond = createApiResponder(req, res);
 
   try {
-    const accessToken = getBearerToken(req);
-    if (!accessToken) {
-      return respond(401, { error: 'Authentication required to claim referral.' });
-    }
-
-    const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
-    if (!url || !anonKey) {
-      return respond(500, { error: 'Supabase configuration is missing.' });
-    }
-
-    const client = createClient(url, anonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } }
+    const { user, client, adminClient } = await authenticateBearerUser(req, {
+      missingTokenMessage: 'Authentication required to claim referral.',
+      expiredMessage: 'Session is invalid or expired.'
     });
 
-    const { data: userData, error: userError } = await client.auth.getUser(accessToken);
-    if (userError || !userData?.user) {
-      return respond(401, { error: 'Session is invalid or expired.' });
-    }
-
-    const user = userData.user;
-    const adminClient = getPaymentAdminClient();
     if (await isRateLimited({ scope: 'referral', key: user.id, windowMs: REFERRAL_RATE_WINDOW_MS, maxHits: REFERRAL_RATE_MAX, adminClient })) {
       return respond(429, { success: false, error: 'Too many referral attempts. Please try again later.' });
     }
     const body = await parseRequestBody(req);
     const cleanCode = String(body.referral_code || '').trim().toUpperCase();
 
-    if (!cleanCode) {
-      return respond(400, { error: 'Referral code is required.' });
+    if (!cleanCode || !REFERRAL_CODE_REGEX.test(cleanCode)) {
+      return respond(400, { success: false, error: 'A valid alphanumeric referral code is required.' });
     }
 
     // 1. Try claim_referral_code RPC via authenticated client first
@@ -69,12 +34,11 @@ export async function handleClaimReferral(req, res) {
       return respond(rpcRes.data.success ? 200 : 400, rpcRes.data);
     }
 
-    // 2. Server-side atomic fallback using admin client
-    // Find referrer
+    // 2. Server-side strict exact-match fallback using admin client
     const { data: referrer } = await adminClient
       .from('profiles')
       .select('id, referral_code')
-      .ilike('referral_code', cleanCode)
+      .eq('referral_code', cleanCode)
       .maybeSingle();
 
     if (!referrer) {
@@ -215,9 +179,11 @@ export async function handleClaimReferral(req, res) {
       message: 'Referral bonus credited successfully.'
     });
   } catch (error) {
-    console.error('Unhandled claim-referral error:', error);
+    if (!error?.statusCode || error.statusCode >= 500) {
+      console.error('Unhandled claim-referral error:', error);
+    }
     const sanitized = sanitizeErrorMessage(error, 'An unexpected error occurred while processing referral.');
-    return respond(500, { error: sanitized });
+    return respond(error?.statusCode || 500, { success: false, error: sanitized });
   }
 }
 

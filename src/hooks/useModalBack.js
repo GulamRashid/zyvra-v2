@@ -33,10 +33,16 @@ export function useModalBack(isOpen, onClose, modalId = 'modal') {
     // Capture href BEFORE pushing so cleanup can compare
     sentinelHrefRef.current = window.location.href;
 
-    // Push history state to trap back action
+    // Push unique sentinel history state while preserving React Router state fields (e.g. idx)
     const stateTag = `zyvra_modal_${modalId}`;
+    const sentinelToken = `${modalId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     try {
-      window.history.pushState({ [stateTag]: true, zyvraModal: modalId }, '', window.location.href);
+      const currentState = (window.history.state && typeof window.history.state === 'object') ? window.history.state : {};
+      window.history.pushState(
+        { ...currentState, [stateTag]: true, zyvraModal: modalId, zyvraModalToken: sentinelToken },
+        '',
+        window.location.href
+      );
     } catch {
       // Ignore security errors in restricted environments
     }
@@ -62,13 +68,13 @@ export function useModalBack(isOpen, onClose, modalId = 'modal') {
 
       // Only pop the sentinel we pushed if:
       //   a) The modal was dismissed via UI (not hardware back), AND
-      //   b) The page URL has NOT changed — i.e. the user did NOT navigate forward
-      //      (e.g. clicked a chapter/quiz link). If the URL changed, React Router
-      //      already moved the user to a new page; calling history.back() here would
-      //      yank them back off that page — which is exactly the "Start → auto back" bug.
+      //   b) The page URL has NOT changed, AND
+      //   c) THIS exact sentinel token is still the active history entry
+      //      (guards against React StrictMode double-invoke & async back races).
       const urlChangedByNavigation = window.location.href !== sentinelHrefRef.current;
+      const isStillActiveSentinel = window.history.state?.zyvraModalToken === sentinelToken;
 
-      if (!poppedByHardwareRef.current && !urlChangedByNavigation) {
+      if (!poppedByHardwareRef.current && !urlChangedByNavigation && isStillActiveSentinel) {
         window.__zyvra_suppress_modal_pop = true;
         try {
           window.history.back();

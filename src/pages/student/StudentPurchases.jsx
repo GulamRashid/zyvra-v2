@@ -282,7 +282,7 @@ export default function StudentPurchases() {
           <button
             type="button"
             onClick={loadPurchases}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700/60 border-slate-200 text-xs font-bold dark:text-slate-200 text-slate-700 shadow-xs transition-colors shrink-0 active:scale-95"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl dark:bg-slate-800/80 bg-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 border dark:border-slate-700/60 border-slate-200 text-xs font-bold dark:text-slate-200 text-slate-700 shadow-xs transition-colors shrink-0 active:scale-95"
             title="Refresh exams"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -302,7 +302,7 @@ export default function StudentPurchases() {
           <button
             type="button"
             onClick={() => setActiveTab('courses')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[38px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[44px] ${
               activeTab === 'courses'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'dark:text-slate-400 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -318,7 +318,7 @@ export default function StudentPurchases() {
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[38px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 min-h-[44px] ${
               activeTab === 'orders'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'dark:text-slate-400 text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800/60'
@@ -454,7 +454,7 @@ export default function StudentPurchases() {
                     ? 'अपनी परीक्षाएं, विषय, सब-फोल्डर या टेस्ट सर्च करें...'
                     : 'Search subjects, sub-folders, or tests in your enrolled exams...'
                 }
-                className="w-full pl-10 pr-4 py-2.5 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 text-xs sm:text-sm font-medium dark:text-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 transition-colors shadow-xs"
+                className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 text-xs sm:text-sm font-medium dark:text-white text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-indigo-500 transition-colors shadow-xs"
               />
               {searchQuery && (
                 <button
@@ -699,7 +699,7 @@ export default function StudentPurchases() {
                             <button
                               type="button"
                               onClick={() => handleSelectExam(exam)}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95 group-hover:shadow-indigo-500/20"
+                              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95 group-hover:shadow-indigo-500/20"
                             >
                               <span>{language === 'hi' ? 'परीक्षा खोलें' : 'Open Exam'}</span>
                               <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
@@ -811,7 +811,7 @@ export default function StudentPurchases() {
 
                           <Link
                             to="/toolbox"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95"
+                            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black shadow-sm transition-colors active:scale-95"
                           >
                             <span>{language === 'hi' ? 'टूल्स खोलें' : 'Open Tools'}</span>
                             <ArrowRight size={14} />
@@ -1143,7 +1143,7 @@ export default function StudentPurchases() {
                       <button
                         type="button"
                         onClick={() => setShowAllOrders((prev) => !prev)}
-                        className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="min-h-[44px] px-2.5 rounded-xl text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 inline-flex items-center"
                       >
                         {showAllOrders
                           ? (language === 'hi' ? 'अपूर्ण / समाप्त ऑर्डर छिपाएं' : 'Hide unpaid / expired')

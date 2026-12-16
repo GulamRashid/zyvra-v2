@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Activity, Bell, CheckSquare, ChevronDown, ChevronRight, ClipboardList, Coins, FileQuestion, FileText, Gauge, LogOut, Menu, MessageCircle, PackageCheck, Search, Settings, ShieldCheck, ShoppingCart, Sparkles, Tag, Users, Wrench, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ClipboardList, FileQuestion, FileText, Gauge, LogOut, Menu, Search, Settings, ShieldCheck, ShoppingCart, Sparkles, Tag, Users, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import useModalBack from '../../hooks/useModalBack';
 import ThemeToggle from '../common/ThemeToggle';

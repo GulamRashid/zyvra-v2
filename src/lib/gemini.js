@@ -14,8 +14,8 @@ export const AI_CONFIG_STORAGE_KEY = 'zyvra_ai_tutor_config_cache';
 
 export const DEFAULT_AI_CONFIG = {
   enabled: true,
-  model: 'gemini-2.5-flash-lite',
-  fallbackModels: ['gemini-2.5-flash', 'gemini-flash-lite-latest'],
+  model: 'gemini-3.1-flash-lite',
+  fallbackModels: ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
   freeQuestionsPerDay: 3,
   coinsPerQuestion: 2,
   passUserDailyLimit: 50,
@@ -236,9 +236,10 @@ export async function queryZyvraAiGuru({
   prompt,
   context = '',
   conversationHistory = [],
-  accessToken = ''
+  accessToken = '',
+  preferredLanguage = ''
 }) {
-  if (!prompt || !prompt.trim()) {
+  if (!prompt || !String(prompt).trim()) {
     throw new Error('Please enter a question or problem statement.');
   }
 
@@ -253,6 +254,7 @@ export async function queryZyvraAiGuru({
     body: JSON.stringify({
       prompt: String(prompt).trim().slice(0, 2000),
       context: String(context || '').trim().slice(0, 3000),
+      preferredLanguage,
       conversationHistory: (conversationHistory || []).slice(-6).map((msg) => ({
         role: msg.role === 'model' ? 'model' : 'user',
         text: String(msg.text || '').slice(0, 1500)
@@ -276,25 +278,120 @@ export async function queryZyvraAiGuru({
 }
 
 /**
- * Stream responses from secure server-side /api/ai-guru endpoint
+ * Stream responses from secure server-side /api/ai-guru endpoint via real SSE
  */
 export async function streamZyvraAiGuru({
   prompt,
   context = '',
   conversationHistory = [],
   onChunk,
-  accessToken = ''
+  accessToken = '',
+  preferredLanguage = ''
 }) {
-  const result = await queryZyvraAiGuru({
-    prompt,
-    context,
-    conversationHistory,
-    accessToken
-  });
-  if (onChunk && result?.text) {
-    onChunk(result.text, result.text);
+  if (!prompt || !String(prompt).trim()) {
+    throw new Error('Please enter a question or problem statement.');
   }
-  return result;
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream, application/json'
+  };
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  const response = await fetch('/api/ai-guru', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      stream: true,
+      prompt: String(prompt).trim().slice(0, 2000),
+      context: String(context || '').trim().slice(0, 3000),
+      preferredLanguage,
+      conversationHistory: (conversationHistory || []).slice(-6).map((msg) => ({
+        role: msg.role === 'model' ? 'model' : 'user',
+        text: String(msg.text || '').slice(0, 1500)
+      }))
+    })
+  });
+
+  const contentType = response.headers?.get('content-type') || '';
+
+  // Fallback to standard JSON response when server replies with JSON or an HTTP error
+  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.error || 'Could not connect to Zyvra AI. Please try again.');
+    }
+    if (!data?.text) {
+      throw new Error('AI returned an empty response. Please try rephrasing your question.');
+    }
+    if (onChunk) onChunk(data.text, data.text);
+    return {
+      text: data.text,
+      modelUsed: data.modelUsed || 'gemini',
+      finishReason: data.finishReason || 'STOP',
+      quota: data.quota || null
+    };
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new globalThis.TextDecoder();
+  let buffer = '';
+  let accumulated = '';
+  let finalMeta = null;
+
+  const processBlock = (block) => {
+    const lines = block.split(/\r?\n/);
+    let eventName = 'message';
+    let dataLine = '';
+    for (const line of lines) {
+      if (line.startsWith('event:')) eventName = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+    }
+    if (!dataLine) return;
+
+    const payload = JSON.parse(dataLine);
+    if (eventName === 'chunk' && payload?.delta) {
+      accumulated += payload.delta;
+      if (onChunk) onChunk(accumulated, payload.delta);
+    } else if (eventName === 'done') {
+      finalMeta = payload;
+      if (payload?.text && payload.text !== accumulated) {
+        accumulated = payload.text;
+        if (onChunk) onChunk(accumulated, '');
+      }
+    } else if (eventName === 'error') {
+      throw new Error(payload?.error || 'Could not connect to Zyvra AI. Please try again.');
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split(/\r?\n\r?\n/);
+    buffer = blocks.pop() || '';
+    for (const block of blocks) {
+      if (block.trim()) processBlock(block);
+    }
+  }
+
+  if (buffer.trim()) {
+    processBlock(buffer);
+  }
+
+  const finalText = finalMeta?.text || accumulated;
+  if (!finalText) {
+    throw new Error('AI returned an empty response. Please try rephrasing your question.');
+  }
+
+  return {
+    text: finalText,
+    modelUsed: finalMeta?.modelUsed || 'gemini',
+    finishReason: finalMeta?.finishReason || 'STOP',
+    quota: finalMeta?.quota || null
+  };
 }
 
 /**
@@ -328,154 +425,46 @@ export async function generatePcsExamQuestions({
   difficulty = 'pcs_prelims', // 'moderate' | 'pcs_prelims' | 'pcs_advanced'
   count = 5,
   chapterId = null,
-  config = DEFAULT_AI_CONFIG
+  accessToken = ''
 }) {
-  const apiKey = config.apiKey || DEFAULT_AI_CONFIG.apiKey;
-  if (!apiKey) {
-    throw new Error('AI engine API key is missing. Please configure Gemini API key.');
+  const headers = { 'Content-Type': 'application/json' };
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const isBpsc = examTarget.toLowerCase().includes('bpsc');
-  const targetExamLabel = {
-    bpsc: 'BPSC (Bihar Public Service Commission - 5 options with Option E)',
-    uppsc: 'UPPSC (Uttar Pradesh Public Service Commission - 4 options, Assertion-Reason & Match List)',
-    mppsc: 'MPPSC (Madhya Pradesh Public Service Commission - 4 options)',
-    upsc: 'UPSC Civil Services Prelims (High Analytical Depth, Statement Evaluation)',
-    general_pcs: 'State PCS Examination (High Quality Analytical MCQ)'
-  }[examTarget] || 'State PCS Examination';
+  const response = await fetch('/api/admin-generate-questions', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      action: 'generate_pcs_questions',
+      subject,
+      topic,
+      subtopic,
+      examTarget,
+      questionMix,
+      difficulty,
+      count,
+      chapterId
+    })
+  });
 
-  const systemInstruction = `You are a Senior Question Paper Setter & Chief Examiner for Indian State Public Service Commissions (BPSC, UPPSC, MPPSC, RAS, JPSC) and UPSC Civil Services with 20+ years of paper moderation experience.
-
-CORE PHILOSOPHY & EXAMINER RULES:
-1. NO TRIVIAL QUESTIONS: Never generate superficial one-liners. Emulate authentic State PSC preliminary exam papers.
-2. AUTHORITY & SOURCE GROUNDING: Ground questions in NCERT (Class 6-12), M. Laxmikanth (Polity), Bipin Chandra & Spectrum Rajiv Ahir (Modern History), GC Leong & Majid Husain (Geography), Ramesh Singh & Economic Survey (Economy), and authentic state gazettes.
-3. BILINGUAL EXCELLENCE:
-   - Provide "question_text" in clear, formal English.
-   - Provide "question_text_hi" in authentic, standard Devanagari Hindi using official commission terminology (e.g., 'अनुच्छेद', 'संवैधानिक संशोधन', 'अधिनियम', 'प्रायद्वीपीय', 'अपवाह तंत्र').
-   - Provide options in both English and Hindi.
-4. EXAM PATTERN & OPTIONS SPECIFICATION:
-   ${isBpsc ? `- BPSC SPECIAL RULE: Each question MUST have exactly 5 options (A, B, C, D, E).
-   Option E MUST be strictly:
-   {"en": "None of the above / More than one of the above", "hi": "उपर्युक्त में से कोई नहीं / उपर्युक्त में से एक से अधिक"}
-   - Option E can be the correct answer if appropriate.` : `- Provide exactly 4 options (A, B, C, D) with distinct plausible choices.`}
-5. QUESTION FORMAT MIX & CONCISENESS:
-   ${questionMix === 'statements' ? '- Use Multi-statement format: "Consider the following statements... 1, 2, 3... Which of the statements given above is/are correct?"' :
-   questionMix === 'assertion_reason' ? '- Use Assertion-Reason format: "Assertion (A): ... | Reason (R): ... | Choose the correct code:"' :
-   questionMix === 'match_columns' ? '- Use Match the Following: "Match List-I with List-II and select the correct answer using the codes given below..."' :
-   '- Keep Statement + Matching questions combined at 10-15% (max 50% only if essential), and make the rest crisp, high-cognition direct MCQs. Interleave types (max 2 consecutive same-type). Keep stems concise (1-3 short lines).'}
-   - NEVER embed options ("A) ... B) ... C) ... D) ...") inside "question_text" or "question_text_hi". Options belong ONLY in the "options" array.
-6. DISTRACTOR (TRAP) ENGINEERING:
-   - The incorrect options must be realistic traps that test student vigilance against common misconceptions, near-miss years, swapped terms, or partial truths.
-   - For each incorrect option, include a brief note in "distractor_notes" explaining why an aspirant might mistakenly choose it and why it is wrong.
-7. COMPREHENSIVE EXPLANATION:
-   - Provide a thorough, authoritative explanation in "explanation" (English) and "explanation_hi" (Hindi) explaining why the correct answer is right, citing the specific Article, Act, or historical fact.
-   - Use KaTeX math ($...$) for any formula or equation.
-
-OUTPUT FORMAT:
-You MUST respond ONLY with a valid JSON array of question objects. Do not include markdown code blocks or surrounding text.
-Example JSON schema per question:
-{
-  "question_text": "English question",
-  "question_text_hi": "हिंदी प्रश्न",
-  "question_type": "mcq",
-  "options": [
-    { "en": "Option A in English", "hi": "विकल्प A हिंदी में" },
-    { "en": "Option B in English", "hi": "विकल्प B हिंदी में" },
-    { "en": "Option C in English", "hi": "विकल्प C हिंदी में" },
-    { "en": "Option D in English", "hi": "विकल्प D हिंदी में" }
-    ${isBpsc ? ',{ "en": "None of the above / More than one of the above", "hi": "उपर्युक्त में से कोई नहीं / उपर्युक्त में से एक से अधिक" }' : ''}
-  ],
-  "correct_answer": "A",
-  "explanation": "Detailed conceptual explanation in English...",
-  "explanation_hi": "विस्तृत व्याख्या हिंदी में...",
-  "distractor_notes": {
-    "B": "Why B is a trap",
-    "C": "Why C is incorrect"
-  },
-  "subject": "${subject}",
-  "difficulty": "${difficulty === 'pcs_advanced' ? 'hard' : difficulty === 'moderate' ? 'medium' : 'hard'}",
-  "tags": ["${examTarget.toUpperCase()}", "${subject}", "${topic}"]
-}`;
-
-  const prompt = `Generate exactly ${count} authentic ${targetExamLabel} examination questions on the following curriculum:
-- Subject: ${subject}
-- Main Topic: ${topic}
-${subtopic ? `- Specific Sub-topic: ${subtopic}` : ''}
-- Target Standard: ${difficulty}
-- Pattern Focus: ${questionMix}
-
-Ensure all ${count} questions are deep, rigorous, authentically phrased, and formatted as a strict JSON array conforming to the specified schema.`;
-
-  const modelsToTry = [
-    'gemini-2.5-flash',
-    'gemini-1.5-flash',
-    config.model || 'gemini-3.5-flash-lite',
-    ...(config.fallbackModels || ['gemini-3.5-flash', 'gemini-flash-lite-latest'])
-  ];
-
-  let lastError = null;
-
-  for (const model of modelsToTry) {
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const payload = {
-        systemInstruction: {
-          parts: [{ text: systemInstruction }]
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: prompt }]
-          }
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.35,
-          maxOutputTokens: 8192
-        }
-      };
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const errMsg = errorData?.error?.message || `HTTP ${response.status} from model ${model}`;
-        if (response.status === 503 || response.status === 404) {
-          lastError = new Error(errMsg);
-          continue;
-        }
-        throw new Error(errMsg);
-      }
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) {
-        throw new Error('AI returned an empty question batch.');
-      }
-
-      const questions = extractJsonArray(rawText);
-      if (!Array.isArray(questions) || questions.length === 0) {
-        throw new Error('AI failed to format questions as a valid JSON array.');
-      }
-
-      // Guard: strip any accidentally embedded A) B) C) D) options from stems and attach chapter_id
-      return questions.map((q) => ({
-        ...q,
-        question_text: typeof q.question_text === 'string' ? stripEmbeddedOptions(q.question_text) : q.question_text,
-        question_text_hi: typeof q.question_text_hi === 'string' ? stripEmbeddedOptions(q.question_text_hi) : q.question_text_hi,
-        chapter_id: chapterId || null,
-        status: 'published',
-        usage_scope: 'both'
-      }));
-    } catch (err) {
-      lastError = err;
-    }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.error || 'Could not generate questions with PCS Examiner engine.');
   }
 
-  throw lastError || new Error('Could not generate questions with PCS Examiner engine.');
+  const questions = Array.isArray(data?.questions) ? data.questions : [];
+  if (!questions.length) {
+    throw new Error('AI failed to return any valid questions.');
+  }
+
+  return questions.map((q) => ({
+    ...q,
+    question_text: typeof q.question_text === 'string' ? stripEmbeddedOptions(q.question_text) : q.question_text,
+    question_text_hi: typeof q.question_text_hi === 'string' ? stripEmbeddedOptions(q.question_text_hi) : q.question_text_hi,
+    chapter_id: chapterId || null,
+    status: 'published',
+    usage_scope: 'both'
+  }));
 }
 

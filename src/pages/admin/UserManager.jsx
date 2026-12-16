@@ -183,22 +183,15 @@ function UserDrawer({ profile, balance, catalog, onClose, onUpdated }) {
 
         let grantSuccess = false;
         try {
-          const res1 = await supabase.rpc('admin_grant_user_access', {
+          const grantRes = await supabase.rpc('admin_grant_user_access', {
             p_user_id: profile.id,
             p_item_type: itemType,
             p_item_id: String(targetItemId),
-            p_reason: reason.trim()
+            p_reason: reason.trim(),
+            p_duration_days: null
           });
-          if (!res1.error) {
+          if (!grantRes.error && grantRes.data?.success !== false) {
             grantSuccess = true;
-          } else {
-            const res2 = await supabase.rpc('admin_grant_user_access', {
-              p_target_user_id: profile.id,
-              p_item_type: itemType,
-              p_item_id: targetItemId,
-              p_duration_days: null
-            });
-            if (!res2.error) grantSuccess = true;
           }
         } catch { /* fallback to direct table insert below */ }
 

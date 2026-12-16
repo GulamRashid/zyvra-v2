@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import { Check, FileText, Flag, X } from 'lucide-react';
-import { normalizeCorrectAnswer, normalizeOptionKey } from '../../lib/tests';
 
 const QuestionPalette = memo(function QuestionPalette({
   paletteOpen,
@@ -12,8 +11,6 @@ const QuestionPalette = memo(function QuestionPalette({
   questions,
   responses,
   visitedQuestions,
-  lockedAnswersMap,
-  isImmediate,
   paletteFilter,
   setPaletteFilter,
   paletteCounts,
@@ -121,12 +118,6 @@ const QuestionPalette = memo(function QuestionPalette({
           const isOptionE = response?.selected_option === 'E';
           const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === index;
 
-          const correctOpt = isImmediate
-            ? normalizeCorrectAnswer(item?.correct_answer ?? item?.correct_option ?? item?.answer, item?.options)
-            : '';
-          const chosenOpt = normalizeOptionKey(lockedAnswersMap?.get(qId) || response?.selected_option);
-          const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
-
           let stateClass = 'not-visited';
           let stateLabel = 'Not Visited';
 
@@ -136,9 +127,6 @@ const QuestionPalette = memo(function QuestionPalette({
           } else if (isMarked) {
             stateClass = 'marked';
             stateLabel = 'Marked for Review';
-          } else if (isWrongImmediate) {
-            stateClass = 'answered !bg-rose-800 !border-rose-700 !text-white';
-            stateLabel = 'Incorrect';
           } else if (hasAnswer) {
             stateClass = 'answered';
             stateLabel = 'Answered';

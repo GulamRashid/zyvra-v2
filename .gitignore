@@ -4,7 +4,6 @@ dist
 .env.*
 !.env.example
 .vercel
-.env*
 
 # Playwright
 /test-results/
@@ -13,4 +12,11 @@ dist
 /playwright/.cache/
 /playwright/.auth/
 
-.env*
+# Local dumps, backups & Python tooling
+backups/
+exports/
+scratch/
+screenshots/
+scripts/**/.venv/
+**/__pycache__/
+*.pyc

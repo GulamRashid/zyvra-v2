@@ -1,23 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
+  Check,
+  ChevronDown,
   ChevronRight,
+  Compass,
+  FileText,
+  Search,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Trophy,
+  WalletCards,
   X,
   Zap
 } from 'lucide-react';
-import {
-  BookmarkIcon,
-  BookOpenIcon,
-  CompassIcon,
-  FileTextIcon,
-  GraduationCapIcon,
-  SparklesIcon,
-  TargetIcon,
-  TrophyIcon,
-  WalletCardsIcon,
-  WrenchIcon
-} from '@animateicons/react/lucide';
 import { Link } from 'react-router-dom';
 import OnboardingModal from './OnboardingModal';
 import HeroCarousel from '../../components/student/HeroCarousel';
@@ -33,57 +32,51 @@ import useSyllabusProgress from '../../hooks/useSyllabusProgress';
 import { SYLLABUS_STATUS } from '../../lib/syllabusProgress';
 import { resolveBoosterTrack } from '../../lib/boosterTrack';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
-import { resolveEnrolledExams, resolveHomeHubItems } from '../../lib/homeHubConfig';
+import { resolveEnrolledExams } from '../../lib/homeHubConfig';
 import { getRecommendedPractice } from '../../lib/recommendations';
 
-const HUB_ICON_MAP = {
-  GraduationCap: GraduationCapIcon,
-  Target: TargetIcon,
-  Compass: CompassIcon,
-  BookOpen: BookOpenIcon,
-  FileText: FileTextIcon,
-  Wrench: WrenchIcon,
-  Sparkles: SparklesIcon,
-  Bookmark: BookmarkIcon,
-  Trophy: TrophyIcon
-};
+function getCleanTestTitle(rawTitle = '', chapterTitle = '') {
+  const raw = String(rawTitle || '').trim();
+  const chap = String(chapterTitle || '').trim();
+  const setMatch = raw.match(/\b(Test\s*Set\s*\d+|Practice\s*Set\s*\d+|Mock\s*Test\s*\d+|Set\s*\d+)\b/i);
+  if (chap && raw !== chap && (raw.toLowerCase().includes(chap.toLowerCase().slice(0, 12)) || setMatch)) {
+    if (setMatch) return setMatch[1];
+    return raw.replace(chap, '').replace(/^[\s:\-·]+|[\s:\-·]+$/g, '') || raw;
+  }
+  return raw;
+}
 
-// Quick Utility 4-Tile Row with bilingual support
-const quickActionTiles = [
-  {
-    id: 'tests',
-    titleEn: 'Mock Tests',
-    titleHi: 'मॉक टेस्ट',
-    subtitle: 'All test series',
-    path: '/tests',
-    icon: TrophyIcon,
-    color: 'text-amber-600 dark:text-amber-400'
-  },
+const utilityTiles = [
   {
     id: 'bookmarks',
     titleEn: 'Bookmarks',
     titleHi: 'बुकमार्क्स',
-    subtitle: 'Saved questions',
     path: '/bookmarks',
-    icon: BookmarkIcon,
+    icon: Bookmark,
     color: 'text-indigo-600 dark:text-indigo-400'
   },
   {
     id: 'wallet',
     titleEn: 'Wallet',
-    titleHi: 'सिक्के / वॉलेट',
-    subtitle: 'Your coins',
+    titleHi: 'वॉलेट',
     path: '/wallet',
-    icon: WalletCardsIcon,
+    icon: WalletCards,
     color: 'text-emerald-600 dark:text-emerald-400'
   },
   {
-    id: 'ai-guru',
-    titleEn: 'AI Guru',
-    titleHi: 'AI गुरु डाउट',
-    subtitle: 'Instant doubts',
-    path: '/toolbox',
-    icon: SparklesIcon,
+    id: 'mistakes',
+    titleEn: 'Mistakes',
+    titleHi: 'गलतियाँ',
+    path: '/toolbox?tab=mistakes',
+    icon: Target,
+    color: 'text-rose-600 dark:text-rose-400'
+  },
+  {
+    id: 'analytics',
+    titleEn: 'Analytics',
+    titleHi: 'प्रदर्शन',
+    path: '/analytics',
+    icon: TrendingUp,
     color: 'text-amber-600 dark:text-amber-400'
   }
 ];
@@ -99,17 +92,23 @@ export default function StudentHome() {
   } = useStudentStats();
   const { language } = useThemeLanguage();
   const { exams, folders, chapters } = useContentCatalog();
-  const { exams: syllabusExams, nextBestChapter, loading: syllabusLoading } = useSyllabusProgress();
-  const primarySyllabusExam = useMemo(() => {
-    if (!syllabusExams?.length) return null;
-    return syllabusExams.find((e) => String(e.title || '').toLowerCase().includes('ncert')) || syllabusExams[0];
-  }, [syllabusExams]);
+  const { exams: syllabusExams, nextBestChapter: rawNextChapter, loading: syllabusLoading } = useSyllabusProgress();
 
   const [availableTests, setAvailableTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(Boolean(supabase));
   const [dashboardError, setDashboardError] = useState('');
   const [overviewRetry, setOverviewRetry] = useState(0);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [examPickerOpen, setExamPickerOpen] = useState(false);
+  const [selectedExamId, setSelectedExamId] = useState(() => {
+    try {
+      return localStorage.getItem(`zyvra_target_exam_${user?.id || 'guest'}`) || '';
+    } catch {
+      return '';
+    }
+  });
   const [userGrants, setUserGrants] = useState(() => {
     if (!user?.id) return [];
     try {
@@ -120,8 +119,10 @@ export default function StudentHome() {
       return [];
     }
   });
-  const [homeHubAdminConfig, setHomeHubAdminConfig] = useState(null);
   const [activeIconId, setActiveIconId] = useState(null);
+  const searchBoxRef = useRef(null);
+  const examPickerRef = useRef(null);
+
   useModalBack(inviteModalOpen, () => setInviteModalOpen(false), 'referral-invite');
 
   useEffect(() => {
@@ -145,7 +146,7 @@ export default function StudentHome() {
       try {
         const testsRes = await supabase
           .from('tests')
-          .select('id, title, chapter_id, status, duration_minutes, total_marks, is_free, coin_reward_enabled, created_at')
+          .select('id, title, exam_id, folder_id, chapter_id, status, duration_minutes, total_marks, is_free, coin_reward_enabled, created_at')
           .in('status', ['published', 'live', 'available']);
 
         if (!active) return;
@@ -169,61 +170,132 @@ export default function StudentHome() {
     };
   }, [supabase, overviewRetry]);
 
-  // Load user_access grants (for My Exams vs Explore Exams) and optional admin home_hub_config
+  // Load user_access grants
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (!supabase || !user?.id) return undefined;
     let active = true;
 
-    const loadHubMetadata = async () => {
+    const loadGrants = async () => {
       try {
-        const [grantsRes, hubConfigRes] = await Promise.all([
-          user?.id
-            ? supabase
-                .from('user_access')
-                .select('item_type, item_id, is_active, status, expires_at')
-                .eq('user_id', user.id)
-            : Promise.resolve({ data: [], error: null }),
-          supabase
-            .from('platform_settings')
-            .select('setting_value, value')
-            .or('setting_key.eq.home_hub_config,key.eq.home_hub_config')
-            .order('updated_at', { ascending: false, nullsFirst: false })
-            .limit(1)
-        ]);
+        const grantsRes = await supabase
+          .from('user_access')
+          .select('item_type, item_id, is_active, status, expires_at')
+          .eq('user_id', user.id);
 
         if (!active) return;
-
         if (!grantsRes.error && Array.isArray(grantsRes.data)) {
           setUserGrants(grantsRes.data);
-          if (user?.id) {
-            try {
-              sessionStorage.setItem(
-                `zyvra_cached_grants_${user.id}`,
-                JSON.stringify({ grants: grantsRes.data, ts: Date.now() })
-              );
-            } catch { /* ignore quota */ }
-          }
-        }
-
-        if (!hubConfigRes.error && Array.isArray(hubConfigRes.data) && hubConfigRes.data[0]) {
-          const rawVal = hubConfigRes.data[0].setting_value ?? hubConfigRes.data[0].value;
-          const parsed = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
-          if (parsed && typeof parsed === 'object') {
-            setHomeHubAdminConfig(parsed);
-          }
+          try {
+            sessionStorage.setItem(
+              `zyvra_cached_grants_${user.id}`,
+              JSON.stringify({ grants: grantsRes.data, ts: Date.now() })
+            );
+          } catch { /* ignore quota */ }
         }
       } catch {
-        // Optional hub metadata; fallback defaults remain active
+        // fallback to cached grants
       }
     };
 
-    void loadHubMetadata();
+    void loadGrants();
     return () => {
       active = false;
     };
   }, [supabase, user?.id]);
 
+  // Dismiss search dropdown & exam picker on outside click or Escape
+  useEffect(() => {
+    if (!searchFocused && !examPickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (event.type === 'keydown' && event.key === 'Escape') {
+        setSearchFocused(false);
+        setExamPickerOpen(false);
+        return;
+      }
+      if (event.type === 'pointerdown') {
+        if (searchFocused && !searchBoxRef.current?.contains(event.target)) {
+          setSearchFocused(false);
+        }
+        if (examPickerOpen && !examPickerRef.current?.contains(event.target)) {
+          setExamPickerOpen(false);
+        }
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleOutside);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleOutside);
+    };
+  }, [searchFocused, examPickerOpen]);
+
+  useEffect(() => {
+    if (!inviteModalOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setInviteModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [inviteModalOpen]);
+
+  const publishedExams = useMemo(
+    () => sortContentItems(exams.filter(isPublished)),
+    [exams]
+  );
+
+  const chapterExamMap = useMemo(() => {
+    const folderExam = new Map((folders || []).map((f) => [f.id, f.exam_id]));
+    const map = new Map();
+    (chapters || []).forEach((ch) => {
+      const exId = folderExam.get(ch.folder_id);
+      if (exId) map.set(ch.id, exId);
+    });
+    return map;
+  }, [folders, chapters]);
+
+  // Resolve active target exam (explicit user pick -> profile preference -> first published exam -> ALL)
+  const activeTargetExam = useMemo(() => {
+    if (selectedExamId === 'ALL') return null;
+    if (selectedExamId) {
+      const matched = publishedExams.find((e) => e.id === selectedExamId);
+      if (matched) return matched;
+    }
+    const profileGoal = Array.isArray(profile?.target_exams) ? profile.target_exams[0] : '';
+    if (profileGoal) {
+      const goalLower = String(profileGoal).toLowerCase();
+      const matched = publishedExams.find((e) => String(e.title || '').toLowerCase().includes(goalLower));
+      if (matched) return matched;
+    }
+    return publishedExams[0] || null;
+  }, [selectedExamId, publishedExams, profile?.target_exams]);
+
+  const handleSelectExam = (examId) => {
+    setSelectedExamId(examId);
+    setExamPickerOpen(false);
+    try {
+      localStorage.setItem(`zyvra_target_exam_${user?.id || 'guest'}`, examId);
+    } catch { /* ignore quota */ }
+  };
+
+  const primarySyllabusExam = useMemo(() => {
+    if (!syllabusExams?.length) return null;
+    if (activeTargetExam) {
+      const match = syllabusExams.find((e) => e.examId === activeTargetExam.id);
+      if (match) return match;
+    }
+    return syllabusExams.find((e) => String(e.title || '').toLowerCase().includes('ncert')) || syllabusExams[0];
+  }, [syllabusExams, activeTargetExam]);
+
   const dashboardLoading = statsLoading || testsLoading;
+
+  const scopedTests = useMemo(() => {
+    if (!activeTargetExam) return availableTests;
+    const filtered = availableTests.filter((t) => {
+      const resolvedExamId = t.exam_id || chapterExamMap.get(t.chapter_id);
+      return !resolvedExamId || resolvedExamId === activeTargetExam.id;
+    });
+    return filtered.length > 0 ? filtered : availableTests;
+  }, [availableTests, activeTargetExam, chapterExamMap]);
 
   const resumeAttempt = useMemo(() => {
     const inProgress = (allAttempts || []).find((a) => {
@@ -235,45 +307,57 @@ export default function StudentHome() {
     return matchedTest ? { ...inProgress, testTitle: matchedTest.title } : null;
   }, [allAttempts, availableTests]);
 
-  // Compute Daily Questions Target Progress
   const dailyTarget = Number(profile?.daily_goal_target || 20);
   const goalPercent = Math.min(100, Math.round((todayQuestionsSolved / Math.max(1, dailyTarget)) * 100));
 
   const recommendation = useMemo(() => getRecommendedPractice({
     attempts: allAttempts,
-    tests: availableTests,
+    tests: scopedTests,
     chapters
-  }), [allAttempts, availableTests, chapters]);
+  }), [allAttempts, scopedTests, chapters]);
 
-  // Phase 2: Show Continue / Target only if student has an unfinished attempt OR completed at least 1 test with a next recommendation
   const hasPriorOrActiveTest = Boolean(resumeAttempt) || attempts.length > 0;
   const showContinueSection = Boolean(resumeAttempt || (attempts.length > 0 && recommendation));
 
-  // Phase 3: Enrolled Exams & config-driven Home Hub items
+  // First-Time Starter Target (used when student has 0 attempts)
+  const starterTarget = useMemo(() => {
+    const freeTest = scopedTests.find((t) => t.is_free) || scopedTests[0];
+    if (freeTest) {
+      const chap = chapters.find((c) => c.id === freeTest.chapter_id);
+      return {
+        path: `/quiz/${freeTest.id}`,
+        title: chap?.title || getCleanTestTitle(freeTest.title, ''),
+        subtitle: `${getCleanTestTitle(freeTest.title, chap?.title || '')} · ${Number(freeTest.duration_minutes) || 10} min`,
+        durationMinutes: Number(freeTest.duration_minutes) || 10
+      };
+    }
+    const freeChapter = chapters.find((c) => isPublished(c) && c.access_mode === 'free') || chapters.find(isPublished);
+    if (freeChapter) {
+      return {
+        path: `/chapter/${freeChapter.id}`,
+        title: freeChapter.title,
+        subtitle: language === 'hi' ? '10 प्रश्नों का अध्याय मिनी-टेस्ट' : '10-Question Chapter Mini-Test',
+        durationMinutes: 8
+      };
+    }
+    return {
+      path: '/tests',
+      title: activeTargetExam?.title || (language === 'hi' ? 'फ्री अभ्यास टेस्ट' : 'Free Starter Practice'),
+      subtitle: language === 'hi' ? 'तुरंत टेस्ट और समाधान देखें' : 'Instant mini-tests & detailed solutions',
+      durationMinutes: 10
+    };
+  }, [scopedTests, chapters, activeTargetExam, language]);
+
+  // Enrolled Exams
   const enrolledExams = useMemo(
     () => resolveEnrolledExams({ exams, folders, grants: userGrants }),
     [exams, folders, userGrants]
   );
 
-  const homeHubItems = useMemo(
-    () => resolveHomeHubItems({ enrolledExams, adminConfig: homeHubAdminConfig }),
-    [enrolledExams, homeHubAdminConfig]
-  );
-
-  // Direct Daily 5-Min Booster destination (launches a real quick quiz)
-  const boosterPath = useMemo(() => {
-    if (recommendation?.path) return recommendation.path;
-    const freeTest = availableTests.find((t) => t.is_free) || availableTests[0];
-    return freeTest ? `/quiz/${freeTest.id}` : '/tests?tab=tests';
-  }, [recommendation, availableTests]);
-
-  // Real Dynamic Exams mapped strictly from Database
+  // Distinct Daily Quick Sprint (strictly excludes Continue / Starter test IDs so never duplicate!)
   const dynamicExams = useMemo(() => {
-    const published = exams.filter(isPublished);
-    const sorted = sortContentItems(published);
     const totalFreeCount = chapters.filter((c) => c.access_mode === 'free' && isPublished(c)).length;
-
-    return sorted.map((exam) => ({
+    return publishedExams.map((exam) => ({
       id: exam.id,
       title: exam.title,
       category: getExamCategory(exam),
@@ -282,126 +366,362 @@ export default function StudentHome() {
       icon: exam.icon_url || exam.icon || 'GraduationCap',
       path: `/explore/${exam.slug || exam.id}`
     }));
-  }, [exams, chapters]);
+  }, [publishedExams, chapters]);
 
-  useEffect(() => {
-    if (!inviteModalOpen) return undefined;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setInviteModalOpen(false);
+  const boosterTarget = useMemo(() => {
+    const excludedId = showContinueSection ? recommendation?.test?.id : null;
+    const attemptedSet = new Set((allAttempts || []).map((a) => a.test_id).filter(Boolean));
+    const candidates = scopedTests.filter((t) => t.id && t.id !== excludedId);
+    const unattemptedFree = candidates.find((t) => !attemptedSet.has(t.id) && t.is_free);
+    const unattemptedAny = candidates.find((t) => !attemptedSet.has(t.id));
+    const fallbackDifferent = candidates.find((t) => t.is_free) || candidates[0];
+    const picked = unattemptedFree || unattemptedAny || fallbackDifferent || null;
+
+    if (picked) {
+      const chap = chapters.find((c) => c.id === picked.chapter_id);
+      return {
+        path: `/quiz/${picked.id}`,
+        title: chap?.title || getCleanTestTitle(picked.title, ''),
+        meta: `${Number(picked.duration_minutes) || 10} min`
+      };
+    }
+    return {
+      path: '/tests?tab=tests',
+      title: null,
+      meta: null
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inviteModalOpen]);
+  }, [scopedTests, showContinueSection, recommendation?.test?.id, allAttempts, chapters]);
+
+  // Live Instant Search Results
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+
+    publishedExams.forEach((ex) => {
+      if (String(ex.title || '').toLowerCase().includes(q)) {
+        results.push({
+          id: `ex-${ex.id}`,
+          type: language === 'hi' ? 'परीक्षा' : 'Exam',
+          title: ex.title,
+          path: `/explore/${ex.slug || ex.id}`
+        });
+      }
+    });
+
+    (chapters || []).forEach((ch) => {
+      if (!isPublished(ch)) return;
+      if (String(ch.title || '').toLowerCase().includes(q)) {
+        results.push({
+          id: `ch-${ch.id}`,
+          type: language === 'hi' ? 'अध्याय' : 'Chapter',
+          title: ch.title,
+          path: `/chapter/${ch.id}`
+        });
+      }
+    });
+
+    scopedTests.forEach((t) => {
+      if (String(t.title || '').toLowerCase().includes(q)) {
+        results.push({
+          id: `t-${t.id}`,
+          type: language === 'hi' ? 'टेस्ट' : 'Test',
+          title: t.title,
+          path: `/quiz/${t.id}`
+        });
+      }
+    });
+
+    return results.slice(0, 6);
+  }, [searchQuery, publishedExams, chapters, scopedTests, language]);
+
+  // Core 2x2 Balanced Study Hub Cards
+  const coreStudyHub = useMemo(() => {
+    const examPath = activeTargetExam ? `/explore/${activeTargetExam.slug || activeTargetExam.id}` : '/explore';
+    const examTitle = activeTargetExam?.title || '';
+    const shortExam = examTitle.split('(')[0].trim();
+    return [
+      {
+        id: 'mock_tests',
+        titleEn: 'Mock Tests',
+        titleHi: 'मॉक टेस्ट',
+        subtitleEn: scopedTests.length > 0 ? `${scopedTests.length} live & chapter sets` : 'Full mocks & PYQs',
+        subtitleHi: scopedTests.length > 0 ? `${scopedTests.length} लाइव व प्रैक्टिस सेट` : 'फुल मॉक्स व PYQs',
+        path: '/tests',
+        icon: Trophy,
+        accent: 'bg-amber-500/12 border-amber-500/25 text-amber-600 dark:text-amber-400'
+      },
+      {
+        id: 'chapter_tests',
+        titleEn: 'Chapter Tests',
+        titleHi: 'अध्याय टेस्ट',
+        subtitleEn: shortExam ? `${shortExam} syllabus` : '10-Q chapter mini-tests',
+        subtitleHi: shortExam ? `${shortExam} सिलेबस` : '10-सवालों के मिनी-टेस्ट',
+        path: examPath,
+        icon: Compass,
+        accent: 'bg-indigo-500/12 border-indigo-500/25 text-indigo-600 dark:text-indigo-400'
+      },
+      {
+        id: 'notes',
+        titleEn: 'Notes & PDFs',
+        titleHi: 'नोट्स एवं PDF',
+        subtitleEn: 'Chapter study PDFs',
+        subtitleHi: 'अध्याय-वार नोट्स एवं PDF',
+        path: '/notes',
+        icon: FileText,
+        accent: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+      },
+      {
+        id: 'ai_guru',
+        titleEn: 'AI Guru & Tools',
+        titleHi: 'AI गुरु व टूल्स',
+        subtitleEn: 'Instant doubts & revision',
+        subtitleHi: 'तुरंत डाउट व रिवीजन टूल्स',
+        path: '/toolbox',
+        icon: Sparkles,
+        accent: 'bg-purple-500/12 border-purple-500/25 text-purple-600 dark:text-purple-400'
+      }
+    ];
+  }, [activeTargetExam, scopedTests.length]);
 
   const shouldShowOnboarding = Boolean(
     user && !guest && profile &&
     (profile.onboarding_completed === false || profile.onboarding_completed === null)
   );
 
+  const activeExamBadgeLabel = activeTargetExam
+    ? activeTargetExam.title.split('(')[0].trim()
+    : (language === 'hi' ? 'सभी परीक्षाएं' : 'All Exams');
+  const activeExamShortLabel = activeTargetExam
+    ? activeExamBadgeLabel.split(/\s+/)[0]
+    : activeExamBadgeLabel;
+
   return (
-    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 text-slate-800 dark:text-slate-100">
+    <div className="w-full max-w-4xl min-w-0 mx-auto space-y-3.5 sm:space-y-5 pb-6 text-slate-800 dark:text-slate-100">
       {shouldShowOnboarding && <OnboardingModal />}
 
       {/* ======================================================== */}
-      {/* 1. FEATURED SERIES / PASS BANNER (COMPACT AT TOP)        */}
+      {/* 1. SEARCH BAR + TARGET EXAM SWITCHER (JAKOB'S LAW)       */}
       {/* ======================================================== */}
-      <section aria-label="Featured Announcements" className="pt-1">
-        <HeroCarousel />
+      <section className="flex items-center gap-2 pt-0.5 relative z-20" aria-label={language === 'hi' ? 'खोज और परीक्षा चुनें' : 'Search and Target Exam'}>
+        <div ref={searchBoxRef} className="relative flex-1 min-w-0">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            role="searchbox"
+            inputMode="search"
+            value={searchQuery}
+            onFocus={() => setSearchFocused(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setSearchFocused(true);
+            }}
+            placeholder={language === 'hi' ? 'टेस्ट, चैप्टर या नोट्स खोजें…' : 'Search tests, chapters or notes…'}
+            className="w-full h-11 min-h-[44px] pl-10 pr-10 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-slate-700/80 border-slate-200 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 shadow-xs"
+            aria-label={language === 'hi' ? 'टेस्ट या अध्याय खोजें' : 'Search tests or chapters'}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={language === 'hi' ? 'खोज साफ़ करें' : 'Clear search'}
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white"
+            >
+              <X size={15} />
+            </button>
+          )}
+
+          {searchFocused && searchQuery.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-[calc(100%+6px)] rounded-2xl dark:bg-[#0F172A] bg-white border dark:border-slate-700 border-slate-200 shadow-2xl overflow-hidden z-30">
+              {searchResults.length > 0 ? (
+                <div className="divide-y dark:divide-slate-800 divide-slate-100">
+                  {searchResults.map((hit) => (
+                    <Link
+                      key={hit.id}
+                      to={hit.path}
+                      onClick={() => setSearchFocused(false)}
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+                    >
+                      <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {hit.title}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 shrink-0">
+                        {hit.type}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="p-3.5 text-xs text-slate-500 dark:text-slate-400 text-center">
+                  {language === 'hi' ? 'कोई मिलता-जुलता परिणाम नहीं मिला।' : 'No matching exams, chapters or tests found.'}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div ref={examPickerRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setExamPickerOpen((prev) => !prev)}
+            aria-expanded={examPickerOpen}
+            aria-haspopup="listbox"
+            className="h-11 min-h-[44px] px-3 sm:px-3.5 rounded-2xl dark:bg-[#1E293B] bg-white border dark:border-indigo-500/35 border-indigo-200 text-xs font-extrabold text-indigo-600 dark:text-indigo-300 flex items-center gap-1.5 shadow-xs hover:border-indigo-500 transition-colors max-w-[120px] sm:max-w-[240px]"
+            title={language === 'hi' ? 'लक्ष्य परीक्षा चुनें' : 'Select Target Exam'}
+          >
+            <span className="truncate sm:hidden">{activeExamShortLabel}</span>
+            <span className="truncate hidden sm:inline">{activeExamBadgeLabel}</span>
+            <ChevronDown size={14} className={`shrink-0 transition-transform ${examPickerOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {examPickerOpen && (
+            <div
+              role="listbox"
+              aria-label={language === 'hi' ? 'परीक्षा चुनें' : 'Choose Target Exam'}
+              className="absolute right-0 top-[calc(100%+6px)] w-64 rounded-2xl dark:bg-[#0F172A] bg-white border dark:border-slate-700 border-slate-200 shadow-2xl p-1.5 z-30 space-y-0.5"
+            >
+              <button
+                type="button"
+                role="option"
+                aria-selected={!activeTargetExam}
+                onClick={() => handleSelectExam('ALL')}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] rounded-xl text-left text-xs font-bold transition-colors ${
+                  !activeTargetExam
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span>{language === 'hi' ? 'सभी परीक्षाएं (All)' : 'All Exams'}</span>
+                {!activeTargetExam && <Check size={14} />}
+              </button>
+              {publishedExams.map((exam) => {
+                const isSelected = activeTargetExam?.id === exam.id;
+                return (
+                  <button
+                    key={exam.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectExam(exam.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] rounded-xl text-left text-xs font-bold transition-colors ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="truncate">{exam.title}</span>
+                    {isSelected && <Check size={14} className="shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* ======================================================== */}
-      {/* 1.5 PRIMARY ACTION: CONTINUE / TODAY'S TARGET (CONDITIONAL) */}
+      {/* 2. HERO PRIMARY ACTION: CONTINUE OR 1ST FREE STARTER      */}
       {/* ======================================================== */}
-      {(showContinueSection || (dashboardLoading && hasPriorOrActiveTest)) && (
-        <section className="space-y-2" aria-label={language === 'hi' ? 'आज का मुख्य लक्ष्य' : "Today's Primary Target"}>
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
-              <span>
-                {language === 'hi' ? 'आज का अनुशंसित अभ्यास' : "Continue · Today's Target"}
-              </span>
-            </h3>
-            <Link
-              to="/tests"
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 min-h-[44px] px-1"
-            >
-              <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>
-              <ChevronRight size={13} />
-            </Link>
+      <section aria-label={language === 'hi' ? 'मुख्य अध्ययन कार्य' : 'Primary Study Action'}>
+        {(dashboardLoading && !recommendation) ? (
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[116px] flex items-center justify-between gap-3 animate-pulse">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="h-3 w-32 rounded bg-indigo-500/20" />
+              <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-700/60" />
+              <div className="h-3 w-1/2 rounded bg-slate-200/80 dark:bg-slate-700/40" />
+              <div className="h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800" />
+            </div>
+            <div className="h-11 w-24 rounded-2xl bg-indigo-500/25 shrink-0" />
           </div>
+        ) : (showContinueSection || (dashboardLoading && hasPriorOrActiveTest)) && recommendation ? (
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/35 border-indigo-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                {recommendation.kind === 'resume'
+                  ? (language === 'hi' ? 'अधूरा टेस्ट जारी रखें' : 'Continue Test')
+                  : (language === 'hi' ? 'आज का लक्ष्य' : "Today's Target")}
+              </span>
+              <span className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {language === 'hi'
+                  ? `आज: ${todayQuestionsSolved}/${dailyTarget} प्रश्न`
+                  : `Today: ${todayQuestionsSolved}/${dailyTarget} Questions`}
+              </span>
+            </div>
 
-          {dashboardLoading ? (
-            <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-3xl p-4 sm:p-5 min-h-[112px] flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <div className="h-3 w-28 rounded bg-indigo-500/20" />
-                <div className="h-4 w-3/5 rounded bg-slate-200 dark:bg-slate-700/50" />
-                <div className="h-3 w-2/5 rounded bg-slate-200/80 dark:bg-slate-700/40" />
-                <div className="h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800" />
-              </div>
-              <div className="h-11 w-24 rounded-2xl bg-indigo-500/20 shrink-0" />
-            </div>
-          ) : (
-            <div className="dark:bg-[#1E293B] bg-white border dark:border-indigo-500/30 border-indigo-200/90 rounded-3xl p-4 sm:p-5 min-h-[112px] shadow-xs transition-colors">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                      {language === 'hi' ? 'लक्ष्य आधारित टेस्ट' : 'Daily Goal Recommendation'}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {language === 'hi'
-                        ? `${todayQuestionsSolved}/${dailyTarget} प्रश्न आज`
-                        : `${todayQuestionsSolved}/${dailyTarget} today`}
-                    </span>
+            {(() => {
+              const cleanTitle = getCleanTestTitle(recommendation.title, recommendation.chapterTitle);
+              const chapTitle = String(recommendation.chapterTitle || '').trim();
+              const primaryLabel = chapTitle && chapTitle !== 'Practice' ? chapTitle : cleanTitle;
+              const secondaryLabel = chapTitle && chapTitle !== cleanTitle
+                ? `${cleanTitle} · ${recommendation.durationMinutes} min`
+                : `${recommendation.durationMinutes} min`;
+
+              return (
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate">
+                      {primaryLabel}
+                    </h2>
+                    <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
+                      {secondaryLabel}
+                    </p>
+                    <div className="w-full h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-label="Daily goal progress">
+                      <div
+                        className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}
+                      />
+                    </div>
                   </div>
-                  {(() => {
-                    const rawTitle = String(recommendation.title || '').trim();
-                    const chapTitle = String(recommendation.chapterTitle || '').trim();
-                    // Strip redundant chapter prefix/title from test title (e.g. "Ch 1 Test Set 1: Constitution..." -> "Test Set 1")
-                    let cleanTitle = rawTitle;
-                    const setMatch = rawTitle.match(/\b(Test\s*Set\s*\d+|Practice\s*Set\s*\d+|Mock\s*Test\s*\d+|Set\s*\d+)\b/i);
-                    if (chapTitle && rawTitle !== chapTitle && (rawTitle.toLowerCase().includes(chapTitle.toLowerCase().slice(0, 12)) || setMatch)) {
-                      if (setMatch) {
-                        cleanTitle = setMatch[1];
-                      } else {
-                        cleanTitle = rawTitle.replace(chapTitle, '').replace(/^[\s:\-·]+|[\s:\-·]+$/g, '') || rawTitle;
-                      }
-                    }
-                    return (
-                      <>
-                        <h4 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate mt-0.5">
-                          {cleanTitle}
-                        </h4>
-                        <p className="text-xs dark:text-slate-400 text-slate-600 font-medium truncate mt-0.5">
-                          {chapTitle && chapTitle !== cleanTitle ? `${chapTitle} · ` : ''}{recommendation.durationMinutes} min
-                        </p>
-                      </>
-                    );
-                  })()}
-                  <div className="w-full h-1.5 dark:bg-slate-800 bg-slate-200 rounded-full overflow-hidden mt-2" aria-hidden="true">
-                    <div
-                      className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.max(8, Math.min(100, goalPercent || 0))}%` }}
-                    />
-                  </div>
+                  <Link
+                    to={recommendation.path}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
+                  >
+                    <span>
+                      {recommendation.kind === 'resume'
+                        ? (language === 'hi' ? 'जारी रखें' : 'Resume')
+                        : recommendation.kind === 'weak_topic'
+                          ? (language === 'hi' ? 'सुधारें' : 'Retake')
+                          : (language === 'hi' ? 'शुरू करें' : 'Start')}
+                    </span>
+                    <ArrowRight size={14} />
+                  </Link>
                 </div>
-                <Link
-                  to={recommendation.path}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
-                >
-                  <span>
-                    {recommendation.kind === 'resume'
-                      ? (language === 'hi' ? 'जारी रखें' : 'Resume')
-                      : recommendation.kind === 'weak_topic'
-                        ? (language === 'hi' ? 'दोबारा अभ्यास करें' : 'Retake / Review')
-                        : (language === 'hi' ? 'शुरू करें' : 'Start')}
-                  </span>
-                  <ArrowRight size={14} />
-                </Link>
-              </div>
+              );
+            })()}
+          </div>
+        ) : (
+          /* First-Time Student Card: Immediate Free Action (First Win Trigger) */
+          <div className="dark:bg-gradient-to-br dark:from-[#1E293B] dark:to-[#0F172A] bg-gradient-to-br from-indigo-50 to-white border dark:border-indigo-500/35 border-indigo-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                <Sparkles size={11} />
+                {language === 'hi' ? 'मुफ़्त शुरुआत • 10 प्रश्न' : `Free Starter • ${starterTarget.durationMinutes} min`}
+              </span>
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                {activeTargetExam?.title ? activeTargetExam.title.split('(')[0].trim() : 'Zyvra'}
+              </span>
             </div>
-          )}
-        </section>
-      )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base sm:text-lg font-black dark:text-white text-slate-900 leading-snug">
+                  {language === 'hi' ? 'अपना पहला Free Mini-Test दें' : 'Start Your First Free Mini-Test'}
+                </h2>
+                <p className="text-xs dark:text-slate-300 text-slate-600 font-medium truncate mt-0.5">
+                  {starterTarget.title} · {starterTarget.subtitle}
+                </p>
+              </div>
+              <Link
+                to={starterTarget.path}
+                className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-5 py-2.5 min-h-[46px] text-xs sm:text-sm font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm active:scale-[0.98] transition-all"
+              >
+                <span>{language === 'hi' ? 'फ़्री टेस्ट शुरू करें' : 'Start Free Test'}</span>
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
 
       {dashboardError && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
@@ -417,15 +737,14 @@ export default function StudentHome() {
       )}
 
       {/* ======================================================== */}
-      {/* 3. GRID EXAM HUB + FOLDER NOTES                          */}
+      {/* 3. CORE 2x2 STUDY HUB (ABOVE THE FOLD — HICK'S LAW)      */}
       {/* ======================================================== */}
-      <section className="space-y-3" aria-label={language === 'hi' ? 'परीक्षा अध्ययन हब' : 'Exam Study Hub'}>
-        <div className="grid grid-cols-2 gap-3">
-          {homeHubItems.map((item) => {
-            const Icon = HUB_ICON_MAP[item.icon] || CompassIcon;
-            const title = language === 'hi' ? (item.titleHi || item.titleEn) : item.titleEn;
-            const subtitle = language === 'hi' ? (item.subtitleHi || item.subtitleEn) : item.subtitleEn;
-            const badge = language === 'hi' ? item.badgeHi : item.badgeEn;
+      <section className="space-y-2.5" aria-label={language === 'hi' ? 'मुख्य अध्ययन केंद्र' : 'Core Study Hub'}>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+          {coreStudyHub.map((item) => {
+            const Icon = item.icon;
+            const title = language === 'hi' ? item.titleHi : item.titleEn;
+            const subtitle = language === 'hi' ? item.subtitleHi : item.subtitleEn;
             const isRowActive = activeIconId === `hub:${item.id}`;
 
             return (
@@ -435,50 +754,41 @@ export default function StudentHome() {
                 onMouseEnter={() => setActiveIconId(`hub:${item.id}`)}
                 onMouseLeave={() => setActiveIconId(null)}
                 onPointerDown={() => setActiveIconId(`hub:${item.id}`)}
-                className="rounded-2xl sm:rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/45 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 min-w-0 min-h-[112px] shadow-xs transition-all active:scale-[0.98] group"
+                className="rounded-2xl sm:rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/50 p-3.5 sm:p-4 flex flex-col justify-between gap-2 min-w-0 min-h-[104px] shadow-xs transition-all active:scale-[0.98] group"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-500/12 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${item.accent}`}>
                     <AnimatedLucideIcon
                       icon={Icon}
-                      size={20}
+                      size={19}
                       color="currentColor"
                       active={isRowActive}
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {badge && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
-                        {badge}
-                      </span>
-                    )}
-                    <ChevronRight
-                      size={16}
-                      className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all"
-                    />
-                  </div>
+                  <ChevronRight
+                    size={16}
+                    className="text-slate-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all"
+                  />
                 </div>
 
                 <div className="min-w-0">
-                  <h4 className="text-sm font-extrabold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug truncate">
+                  <h3 className="text-sm font-extrabold dark:text-white text-slate-900 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug truncate">
                     {title}
-                  </h4>
-                  {subtitle && (
-                    <p className="text-[11px] sm:text-xs dark:text-slate-400 text-slate-500 font-medium line-clamp-2 leading-snug mt-0.5">
-                      {subtitle}
-                    </p>
-                  )}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs dark:text-slate-400 text-slate-500 font-medium line-clamp-1 leading-snug mt-0.5">
+                    {subtitle}
+                  </p>
                 </div>
               </Link>
             );
           })}
         </div>
 
-        {/* Direct quick-access exam chips when student has >= 1 purchased/enrolled exam */}
+        {/* Direct quick-access chips when student has >= 1 unlocked exam */}
         {enrolledExams.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5">
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
-              {language === 'hi' ? 'मेरी परीक्षाएं:' : 'My Exams:'}
+              {language === 'hi' ? 'अनलॉक:' : 'Unlocked:'}
             </span>
             {enrolledExams.map((exam) => (
               <Link
@@ -495,58 +805,59 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
-      {/* 4. DAILY 5-MINUTE BOOSTER CHALLENGE (CONCISE ACTION)     */}
+      {/* 4. QUICK SPRINT STRIP (DISTINCT TEST — NEVER DUPLICATE)  */}
       {/* ======================================================== */}
-      <section className="space-y-2" aria-label={language === 'hi' ? 'दैनिक 5-मिनट बूस्टर' : 'Daily 5-Min Booster'}>
-        <div className="p-3.5 sm:p-4 rounded-3xl bg-amber-50/75 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-amber-400/70">
-          <div className="flex items-center gap-3 min-w-0">
+      <section aria-label={language === 'hi' ? 'त्वरित अभ्यास स्प्रिंट' : 'Quick Revision Sprint'}>
+        <div className="p-3 sm:p-3.5 rounded-2xl sm:rounded-3xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/90 dark:border-amber-500/30 shadow-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Zap size={19} className="fill-amber-500 text-amber-500" />
+              <Zap size={18} className="fill-amber-500 text-amber-500" />
             </div>
             <div className="min-w-0">
-              <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 uppercase tracking-wider border border-amber-500/30">
-                {language === 'hi' ? 'दैनिक 5-मिनट बूस्टर' : 'Daily 5-Min Booster'}
+              <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">
+                {language === 'hi' ? 'दैनिक त्वरित अभ्यास' : 'Daily Quick Sprint'}
               </span>
-              <h4 className="text-xs sm:text-sm font-extrabold dark:text-white text-slate-900 mt-1 truncate">
-                {(() => {
-                  const activeTrack = resolveBoosterTrack({
-                    profile,
-                    dynamicExams,
-                    userId: user?.id
-                  });
-                  if (!activeTrack) {
-                    return language === 'hi' ? '5 प्रश्नों का त्वरित अभ्यास' : '5 Quick Practice Questions';
-                  }
-                  return language === 'hi'
-                    ? `5 प्रश्नों का त्वरित ${activeTrack} अभ्यास`
-                    : `5 Quick ${activeTrack} Practice Questions`;
+              <h3 className="text-xs sm:text-sm font-extrabold dark:text-white text-slate-900 truncate">
+                {boosterTarget.title || (() => {
+                  const activeTrack = resolveBoosterTrack({ profile, dynamicExams, userId: user?.id });
+                  if (!activeTrack) return language === 'hi' ? 'नया अभ्यास सेट हल करें' : 'Fresh Practice Set';
+                  return language === 'hi' ? `${activeTrack} त्वरित अभ्यास` : `Quick ${activeTrack} Practice`;
                 })()}
-              </h4>
-              <p className="text-xs dark:text-slate-300 text-slate-600 font-medium truncate mt-0.5">
-                {language === 'hi' ? 'कम समय में स्ट्रीक सुरक्षित करें और अभ्यास जारी रखें' : 'Quick 5-min revision to keep your study rhythm'}
+              </h3>
+              <p className="text-[11px] dark:text-slate-300 text-slate-600 font-medium truncate">
+                {boosterTarget.meta
+                  ? `${boosterTarget.meta} · ${language === 'hi' ? 'स्ट्रीक सुरक्षित करें' : 'Keep your study streak alive'}`
+                  : (language === 'hi' ? 'कम समय में स्ट्रीक सुरक्षित करें' : 'Quick revision to keep your study rhythm')}
               </p>
             </div>
           </div>
 
           <Link
-            to={boosterPath}
+            to={boosterTarget.path}
             state={{ returnTo: '/', isBooster: true }}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px]"
+            className="px-3.5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1 min-h-[44px]"
           >
-            <span>{language === 'hi' ? 'शुरू करें' : 'Start Booster'}</span>
-            <ArrowRight size={14} strokeWidth={2.5} />
+            <span>{language === 'hi' ? 'शुरू करें' : 'Practice'}</span>
+            <ArrowRight size={13} strokeWidth={2.5} />
           </Link>
         </div>
       </section>
 
       {/* ======================================================== */}
-      {/* 5. NEXT BEST CHAPTER / QUICK REVISION (LIGHTWEIGHT)      */}
+      {/* 5. SLIM PROMO CAROUSEL (BELOW CORE STUDY ACTIONS)        */}
       {/* ======================================================== */}
-      {!syllabusLoading && primarySyllabusExam && nextBestChapter && (
-        <section className="space-y-2" aria-label={language === 'hi' ? 'अगला श्रेष्ठ अध्याय' : 'Next Best Chapter'}>
+      <section aria-label="Featured Announcements">
+        <HeroCarousel />
+      </section>
+
+      {/* ======================================================== */}
+      {/* 6. UP NEXT · SYLLABUS PROGRESS (NO FALSE WEAK AT 0%)     */}
+      {/* ======================================================== */}
+      {!syllabusLoading && primarySyllabusExam && rawNextChapter && (
+        <section className="space-y-2" aria-label={language === 'hi' ? 'अगला श्रेष्ठ अध्याय' : 'Up Next Chapter'}>
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {language === 'hi' ? 'त्वरित रिवीजन · अगला अध्याय' : 'Up Next · Quick Revision'}
+              {language === 'hi' ? 'सिलेबस · अगला अध्याय' : 'Up Next · Quick Revision'}
             </h3>
             <Link
               to={`/syllabus/${encodeURIComponent(primarySyllabusExam.slug || primarySyllabusExam.examId)}`}
@@ -557,71 +868,85 @@ export default function StudentHome() {
             </Link>
           </div>
 
-          <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-100/80 dark:bg-slate-900/65 border border-slate-200/90 dark:border-slate-800 space-y-2.5">
-            {primarySyllabusExam.attemptedChaptersCount > 0 && (
-              <div className="flex items-center gap-2.5">
-                <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold shrink-0">
-                  {language === 'hi'
-                    ? `${primarySyllabusExam.totalChapters} में से ${primarySyllabusExam.doneCount} अध्याय पूर्ण`
-                    : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} Active Chapters done`}
-                </span>
-                <div className="flex-1 h-1.5 rounded-full dark:bg-slate-800 bg-slate-200 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-colors duration-500"
-                    style={{ width: `${primarySyllabusExam.progressPercent || 0}%` }}
-                  />
+          <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-[#1E293B]/80 bg-white border border-slate-200/90 dark:border-slate-800 space-y-3 shadow-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold shrink-0">
+                {language === 'hi'
+                  ? `${primarySyllabusExam.totalChapters} में से ${primarySyllabusExam.doneCount} अध्याय पूर्ण`
+                  : `${primarySyllabusExam.doneCount} of ${primarySyllabusExam.totalChapters} Active Chapters done`}
+              </span>
+              <div className="flex-1 h-1.5 rounded-full dark:bg-slate-800 bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-colors duration-500"
+                  style={{ width: `${primarySyllabusExam.progressPercent || 0}%` }}
+                />
+              </div>
+              <span className="text-xs font-extrabold dark:text-white text-slate-900 tabular-nums shrink-0">
+                {primarySyllabusExam.progressPercent ?? 0}%
+              </span>
+            </div>
+
+            {(() => {
+              const showWeakBadge =
+                rawNextChapter.chapter.status === SYLLABUS_STATUS.WEAK &&
+                primarySyllabusExam.doneCount > 0;
+              const isInProgress = rawNextChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS;
+
+              return (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 truncate">
+                        {primarySyllabusExam.title}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${
+                          showWeakBadge
+                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                            : isInProgress
+                              ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
+                              : 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'
+                        }`}
+                      >
+                        {showWeakBadge
+                          ? (language === 'hi' ? 'कमज़ोर विषय' : 'Needs Review')
+                          : isInProgress
+                            ? (language === 'hi' ? 'जारी' : 'In Progress')
+                            : (language === 'hi' ? 'सुझावित शुरुआत' : 'Recommended')}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-bold dark:text-white text-slate-900 leading-snug">
+                      {rawNextChapter.chapter.title}
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-snug">
+                      {rawNextChapter.subjectTitle}
+                    </p>
+                  </div>
+
+                  <Link
+                    to={rawNextChapter.targetPath}
+                    state={{ returnTo: '/', reattempt: (rawNextChapter.chapter.completedCount || 0) > 0 }}
+                    className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 active:scale-[0.98] transition-all"
+                  >
+                    <span>
+                      {showWeakBadge
+                        ? (language === 'hi' ? 'दोहराएँ' : 'Revise Chapter')
+                        : (language === 'hi' ? 'अध्याय खोलें' : 'Open Chapter')}
+                    </span>
+                    <ArrowRight size={13} />
+                  </Link>
                 </div>
-                <span className="text-xs font-extrabold dark:text-white text-slate-900 tabular-nums shrink-0">
-                  {primarySyllabusExam.progressPercent ?? 0}%
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 truncate">
-                  {primarySyllabusExam.title}
-                </span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
-                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                    : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
-                      ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30'
-                      : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                  }`}>
-                  {nextBestChapter.chapter.status === SYLLABUS_STATUS.WEAK
-                    ? (language === 'hi' ? 'कमज़ोर' : 'Weak')
-                    : nextBestChapter.chapter.status === SYLLABUS_STATUS.IN_PROGRESS
-                      ? (language === 'hi' ? 'जारी' : 'In Progress')
-                      : (language === 'hi' ? 'शुरू नहीं' : 'Not Started')}
-                </span>
-              </div>
-              <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate mt-1">
-                {nextBestChapter.chapter.title}
-              </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
-                {nextBestChapter.subjectTitle}
-              </p>
-            </div>
-
-            <Link
-              to={nextBestChapter.targetPath}
-              state={{ returnTo: '/', reattempt: (nextBestChapter.chapter.completedCount || 0) > 0 }}
-              className="px-3.5 py-2 min-h-[44px] rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-white dark:bg-indigo-500/10 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-all"
-            >
-              <span>{language === 'hi' ? nextBestChapter.actionLabelHi : nextBestChapter.actionLabelEn}</span>
-              <ArrowRight size={13} />
-            </Link>
-            </div>
+              );
+            })()}
           </div>
         </section>
       )}
 
       {/* ======================================================== */}
-      {/* 6. QUICK UTILITY 4-TILE STRIP (BELOW STUDY ACTIONS)      */}
+      {/* 7. SECONDARY UTILITIES (BOOKMARKS, WALLET, MISTAKES...)   */}
       {/* ======================================================== */}
-      <section className="grid grid-cols-4 gap-2 sm:gap-3" aria-label={language === 'hi' ? 'त्वरित उपयोगिताएँ' : 'Quick Utilities'}>
-        {quickActionTiles.map((tile) => {
+      <section className="grid grid-cols-4 gap-2 sm:gap-3" aria-label={language === 'hi' ? 'अन्य उपयोगी टूल्स' : 'Quick Utilities'}>
+        {utilityTiles.map((tile) => {
           const Icon = tile.icon;
           const isTileActive = activeIconId === `tile:${tile.id}`;
           return (
@@ -631,12 +956,12 @@ export default function StudentHome() {
               onMouseEnter={() => setActiveIconId(`tile:${tile.id}`)}
               onMouseLeave={() => setActiveIconId(null)}
               onPointerDown={() => setActiveIconId(`tile:${tile.id}`)}
-              className="flex flex-col items-center justify-center gap-2 px-2 py-3 sm:px-3 sm:py-3.5 min-h-[72px] rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
+              className="flex flex-col items-center justify-center gap-1.5 px-2 py-3 min-h-[70px] rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-800 border-slate-200/90 hover:border-indigo-500/40 text-center transition-colors active:scale-95 group shadow-xs"
             >
-              <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 dark:bg-slate-800 bg-slate-100/90 ${tile.color}`}>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 dark:bg-slate-800 bg-slate-100/90 ${tile.color}`}>
                 <AnimatedLucideIcon
                   icon={Icon}
-                  size={18}
+                  size={17}
                   color="currentColor"
                   active={isTileActive}
                 />
@@ -650,7 +975,7 @@ export default function StudentHome() {
       </section>
 
       {/* ======================================================== */}
-      {/* 6. OTHER AVAILABLE EXAMS (DEDUPLICATED COMPACT LIST)     */}
+      {/* 8. OTHER AVAILABLE EXAMS (WHEN MULTIPLE EXAMS EXIST)      */}
       {/* ======================================================== */}
       {(() => {
         const remainingExams = dynamicExams.filter(

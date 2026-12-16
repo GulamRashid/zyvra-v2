@@ -1,33 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertTriangle,
   ArrowLeft,
-  Award,
-  Bookmark,
   Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  CircleX,
   Clock3,
-  Grid3X3,
   Info,
   ListChecks,
   LoaderCircle,
-  Lock,
   LockKeyhole,
   Pause,
   Play,
   RefreshCw,
-  RotateCcw,
-  Target,
   Wifi,
   WifiOff,
   X
 } from 'lucide-react';
 import { getLocalizedText } from '../../lib/question-parser';
-import ThemeToggle from '../../components/common/ThemeToggle';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -37,8 +25,6 @@ import useSwipeGesture from '../../hooks/useSwipeGesture';
 import {
   TEST_PATTERNS,
   applyQuizDocumentTheme,
-  extractLocalizedDistractorNote,
-  extractLocalizedExplanation,
   getDetailedPaletteCounts,
   getOptionEntries,
   getQuestionPaletteCounts,
@@ -47,11 +33,9 @@ import {
   hasLatin,
   isMiniTestConfig,
   isOptionUuid,
-  normalizeCorrectAnswer,
   normalizeOptionKey,
   normalizeQuizTheme,
   normalizeRpcObject,
-  sanitizeQuizExplanationForDisplay,
   sanitizeLiveQuestion,
   shuffleQuestionOptionsDeterministically,
   unwrapRpcPayload
@@ -214,7 +198,7 @@ function FormattedInstructions({ text }) {
           <li>The countdown timer at the top indicates the remaining time available for completing the exam.</li>
           <li>The Question Palette displayed on the right shows the status of every question using distinct CBT colors.</li>
           <li>Click any question number in the palette to navigate to that question directly.</li>
-          <li>Click an option to select your answer. In Test Mode, you can freely change your selection or click <strong>Clear Response</strong> anytime before submitting. In Practice Mode, your answer is verified immediately upon selection.</li>
+          <li>Click an option to select your answer. You can freely change your selection or click <strong>Clear Response</strong> anytime before submitting; detailed solutions unlock after submission.</li>
           <li>Click <strong>Mark for review</strong> if you wish to flag a question and revisit it before final submission.</li>
           <li>You may pause your exam and resume later without losing your responses or remaining time.</li>
         </ul>
@@ -380,8 +364,6 @@ export default function LiveQuiz() {
   const lockedAnswersRef = useRef(new Map());
   const mistakeTimerMetadataRef = useRef(null);
   const virtualStartedAtRef = useRef(null);
-  const [evaluatingQuestionIds, setEvaluatingQuestionIds] = useState(new Set());
-  const [evaluationErrors, setEvaluationErrors] = useState({});
   const [visitedQuestions, setVisitedQuestions] = useState(new Set());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [deadline, setDeadline] = useState(0);
@@ -1469,6 +1451,8 @@ export default function LiveQuiz() {
     location.state?.reattempt,
     location.state?.autoResume,
     location.state?.mistakeIds,
+    location.state?.virtualQuestions,
+    location.state?.virtualTest,
     location.search,
     mistakeSourceAttemptId,
     navigate,
@@ -1861,8 +1845,6 @@ export default function LiveQuiz() {
 
   const recordViolation = useCallback(() => {
     if (testPhase !== 'active' || submitting || pausing) return;
-    // Do not issue focus strikes in Practice mode
-    if (test?.solution_mode === 'immediate') return;
     const now = Date.now();
     if (now - lastViolationAt.current < 1500) return;
     lastViolationAt.current = now;
@@ -1884,10 +1866,10 @@ export default function LiveQuiz() {
       );
     }
     saveProgressSnapshot({ violationCount: nextCount }, true);
-  }, [testPhase, submitting, pausing, test?.solution_mode, language, saveProgressSnapshot]);
+  }, [testPhase, submitting, pausing, language, saveProgressSnapshot]);
 
   useEffect(() => {
-    if (testPhase !== 'active' || confirmSubmit || showPauseModal || showInstructionsModal || submitting || test?.solution_mode === 'immediate') return undefined;
+    if (testPhase !== 'active' || confirmSubmit || showPauseModal || showInstructionsModal || submitting) return undefined;
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') recordViolation();
@@ -1911,7 +1893,7 @@ export default function LiveQuiz() {
       window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('keydown', preventClipboardShortcuts, true);
     };
-  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, submitting, test?.solution_mode, recordViolation]);
+  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, submitting, recordViolation]);
 
   // Hindi translation on question change
   useEffect(() => {
@@ -2210,7 +2192,7 @@ export default function LiveQuiz() {
         technical: lastError?.message || (typeof lastError === 'object' ? JSON.stringify(lastError) : String(lastError))
       });
     }
-  }, [attemptId, supabase, questions, user, testId, navigate, returnTo, refreshAccount, language, timeExpired, challengerInfo, guessedQuestions, responses]);
+  }, [attemptId, supabase, questions, user, test, testId, navigate, returnTo, refreshAccount, language, timeExpired, challengerInfo, guessedQuestions, responses]);
   submitRef.current = submit;
 
   // Isolated timer callbacks so 1s ticks never re-render LiveQuiz
@@ -2364,20 +2346,8 @@ export default function LiveQuiz() {
     const normalizedOpt = normalizeOptionKey(option);
     if (!normalizedOpt && !resolvedUuid) return;
 
-    const isImmediate = test?.solution_mode === 'immediate';
+    lockedAnswersRef.current.set(qId, normalizedOpt || resolvedUuid);
 
-    // 1. PRACTICE MODE GUARD: Strict permanent lock on first selection
-    if (isImmediate) {
-      if (lockedAnswersRef.current.has(qId) || responses[qId]?.selected_option || responses[qId]?.selected_option_id) {
-        return;
-      }
-      lockedAnswersRef.current.set(qId, normalizedOpt || resolvedUuid);
-    } else {
-      // 2. TEST / EXAM MODE: Update selection freely
-      lockedAnswersRef.current.set(qId, normalizedOpt || resolvedUuid);
-    }
-
-    // 3. UPDATE RESPONSES & SNAPSHOT
     const nextResponses = {
       ...responses,
       [qId]: {
@@ -2390,7 +2360,6 @@ export default function LiveQuiz() {
     stateRef.current.responses = nextResponses;
     setResponses(nextResponses);
 
-    // Defer localStorage serialization & snapshot sync to microtask so UI updates at 0ms
     const isVirtualSession = Boolean(test?.is_virtual || String(attemptId).startsWith('vatt-'));
     const queueMicro = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
     queueMicro(() => {
@@ -2406,83 +2375,7 @@ export default function LiveQuiz() {
       saveProgressSnapshot({ responses: nextResponses }, true);
     });
 
-    // 4. PRACTICE MODE: Fetch Authoritative Evaluation Securely
-    const hasAuthoritative = Boolean(normalizeCorrectAnswer(
-      question?.correct_answer ?? question?.correct_option ?? question?.answer,
-      question?.options
-    ));
-
-    if (isImmediate && !hasAuthoritative && supabase) {
-      setEvaluatingQuestionIds((prev) => new Set(prev).add(qId));
-      setEvaluationErrors((prev) => {
-        const next = { ...prev };
-        delete next[qId];
-        return next;
-      });
-
-      // Run authoritative evaluation in background without blocking immediate UI state
-      void (async () => {
-        try {
-          let res = null;
-          if (attemptId) {
-            const { data: rpcAnswerData, error: rpcAnswerErr } = await supabase.rpc('submit_question_answer', {
-              p_attempt_id: attemptId,
-              p_question_id: targetQId,
-              p_selected_option: resolvedUuid ? null : normalizedOpt,
-              p_selected_option_ids: resolvedUuid ? [resolvedUuid] : null
-            });
-            if (!rpcAnswerErr && rpcAnswerData?.allowed) {
-              res = rpcAnswerData;
-            }
-          }
-
-          if (!res) {
-            const { data: rpcData, error: rpcError } = await supabase.rpc('get_single_question_feedback', {
-              p_test_id: testId,
-              p_question_id: targetQId,
-              p_selected_option: resolvedUuid ? null : normalizedOpt,
-              p_selected_option_id: resolvedUuid
-            });
-            if (!rpcError && rpcData?.allowed) {
-              res = rpcData;
-            } else if (rpcError) {
-              throw rpcError;
-            }
-          }
-
-          if (res?.allowed) {
-            const ans = normalizeCorrectAnswer(res.correct_answer, question.options);
-            if (res.correct_option_id) {
-              question.correct_option_id = res.correct_option_id;
-            }
-            if (ans) {
-              question.correct_answer = ans;
-              question.correct_option = ans;
-              question.answer = ans;
-              if (res.explanation) question.explanation = res.explanation;
-              if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
-              if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
-              setQuestions((prev) => [...prev]);
-            }
-          } else {
-            console.warn('[LiveQuiz:answer] Feedback RPC did not return an allowed answer:', res);
-          }
-        } catch (err) {
-          console.warn('[LiveQuiz:answer] Error evaluating answer:', err);
-          setEvaluationErrors((prev) => ({
-            ...prev,
-            [qId]: 'Unable to fetch evaluation. Your answer is safely locked.'
-          }));
-        } finally {
-          setEvaluatingQuestionIds((prev) => {
-            const next = new Set(prev);
-            next.delete(qId);
-            return next;
-          });
-        }
-      })();
-    } else if (attemptId && supabase && !test?.is_virtual && !String(attemptId).startsWith('vatt-')) {
-      // Test Mode (or immediate with known answer): record updated answer to backend or offline queue
+    if (attemptId && supabase && !isVirtualSession) {
       const pendingPayload = {
         question_id: qId,
         target_question_id: targetQId,
@@ -2508,12 +2401,10 @@ export default function LiveQuiz() {
           });
       }
     }
-  }, [question, submitting, pausing, test?.solution_mode, test?.is_virtual, responses, saveProgressSnapshot, supabase, attemptId, testId]);
+  }, [question, submitting, pausing, test?.is_virtual, responses, saveProgressSnapshot, supabase, attemptId]);
 
   const clearResponse = useCallback(() => {
     if (!question?.id || submitting || pausing) return;
-    const isImmediate = test?.solution_mode === 'immediate';
-    if (isImmediate) return; // Cannot clear in immediate practice mode
 
     const qId = question.id;
     const targetQId = question.question_id || question.id;
@@ -2573,76 +2464,7 @@ export default function LiveQuiz() {
           });
       }
     }
-  }, [question, submitting, pausing, test?.solution_mode, test?.is_virtual, responses, saveProgressSnapshot, attemptId, supabase]);
-
-  const retryEvaluation = async (qId) => {
-    const targetQId = question.question_id || question.id;
-    const selected = lockedAnswersRef.current.get(qId) || responses[qId]?.selected_option;
-    const selectedUuid = isOptionUuid(responses[qId]?.selected_option_id) ? responses[qId].selected_option_id : null;
-    if ((!selected && !selectedUuid) || !supabase) return;
-
-    setEvaluatingQuestionIds((prev) => new Set(prev).add(qId));
-    setEvaluationErrors((prev) => {
-      const next = { ...prev };
-      delete next[qId];
-      return next;
-    });
-
-    try {
-      let res = null;
-      if (attemptId) {
-        const { data: rpcAnswerData, error: rpcAnswerErr } = await supabase.rpc('submit_question_answer', {
-          p_attempt_id: attemptId,
-          p_question_id: targetQId,
-          p_selected_option: selectedUuid ? null : selected,
-          p_selected_option_ids: selectedUuid ? [selectedUuid] : null
-        });
-        if (!rpcAnswerErr && rpcAnswerData?.allowed) {
-          res = rpcAnswerData;
-        }
-      }
-
-      if (!res) {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('get_single_question_feedback', {
-          p_test_id: testId,
-          p_question_id: targetQId,
-          p_selected_option: selectedUuid ? null : selected,
-          p_selected_option_id: selectedUuid
-        });
-        if (!rpcError && rpcData?.allowed) {
-          res = rpcData;
-        } else if (rpcError) {
-          throw rpcError;
-        }
-      }
-
-      if (res?.allowed) {
-        const ans = normalizeCorrectAnswer(res.correct_answer, question.options);
-        if (ans) {
-          question.correct_answer = ans;
-          question.correct_option = ans;
-          question.answer = ans;
-          if (res.explanation) question.explanation = res.explanation;
-          if (res.explanation_hi) question.explanation_hi = res.explanation_hi;
-          if (res.distractor_notes) question.distractor_notes = res.distractor_notes;
-          setQuestions((prev) => [...prev]);
-        }
-      } else {
-        throw new Error(res?.error || 'Evaluation not allowed.');
-      }
-    } catch {
-      setEvaluationErrors((prev) => ({
-        ...prev,
-        [qId]: 'Retry failed. Check your internet connection.'
-      }));
-    } finally {
-      setEvaluatingQuestionIds((prev) => {
-        const next = new Set(prev);
-        next.delete(qId);
-        return next;
-      });
-    }
-  };
+  }, [question, submitting, pausing, test?.is_virtual, responses, saveProgressSnapshot, supabase, attemptId]);
 
   const toggleReview = useCallback(() => {
     if (bookmarkSaving) return;
@@ -2892,10 +2714,8 @@ export default function LiveQuiz() {
         event.preventDefault();
         toggleReview();
       } else if (key === 'Backspace') {
-        if (test?.solution_mode !== 'immediate') {
-          event.preventDefault();
-          clearResponse();
-        }
+        event.preventDefault();
+        clearResponse();
       } else {
         const displaySlotIdx = {
           '1': 0, 'a': 0, 'A': 0,
@@ -2941,7 +2761,7 @@ export default function LiveQuiz() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, showQuestionPaper, submitting, submitFailed, paletteOpen, currentIndex, questions, test?.solution_mode, test?.shuffle_options, attemptId, question, answer, clearResponse, toggleReview, goTo, animateToQuestion]);
+  }, [testPhase, confirmSubmit, showPauseModal, showInstructionsModal, showQuestionPaper, submitting, submitFailed, paletteOpen, currentIndex, questions, test?.shuffle_options, attemptId, question, answer, clearResponse, toggleReview, goTo, animateToQuestion]);
 
   useEffect(() => {
     if (!confirmSubmit && !showPauseModal && !showInstructionsModal) return undefined;
@@ -3338,17 +3158,9 @@ export default function LiveQuiz() {
                 const isVisited = visitedQuestions.has(qId) || hasAnswer || isMarked || currentIndex === idx;
                 const isCurrent = currentIndex === idx;
 
-                const isImmediate = test?.solution_mode === 'immediate';
-                const correctOpt = isImmediate
-                  ? normalizeCorrectAnswer(item?.correct_answer ?? item?.correct_option ?? item?.answer, item?.options)
-                  : '';
-                const chosenOpt = normalizeOptionKey(lockedAnswersRef.current.get(qId) || resp?.selected_option);
-                const isWrongImmediate = isImmediate && hasAnswer && Boolean(correctOpt) && Boolean(chosenOpt) && chosenOpt !== correctOpt;
-
                 let stateKey = 'not-visited';
                 if (hasAnswer && isMarked) stateKey = 'answered-marked';
                 else if (isMarked) stateKey = 'marked';
-                else if (isWrongImmediate) stateKey = 'wrong-immediate';
                 else if (hasAnswer) stateKey = 'answered';
                 else if (isVisited) stateKey = 'not-answered';
 
@@ -3554,38 +3366,22 @@ export default function LiveQuiz() {
                 }
 
                 const optionUuid = isOptionUuid(opt?.id) ? opt.id : null;
-                const qCorrectAnswer = normalizeCorrectAnswer(
-                  question?.correct_answer ?? question?.correct_option ?? question?.answer,
-                  question?.options
-                );
                 const userSelectedOption = lockedAnswersRef.current.get(question?.id) || responses[question?.id]?.selected_option;
                 const selectedOptionId = responses[question?.id]?.selected_option_id || null;
-                const isImmediate = test?.solution_mode === 'immediate';
-                const isLocked = isImmediate && Boolean(userSelectedOption || selectedOptionId);
-                const isEvaluating = evaluatingQuestionIds.has(question?.id);
                 const selected = optionUuid && selectedOptionId
                   ? selectedOptionId === optionUuid
                   : normalizeOptionKey(userSelectedOption) === key;
-                const hasAuthoritativeKey = Boolean(qCorrectAnswer || question?.correct_option_id);
-                const hasAnswered = Boolean(userSelectedOption || selectedOptionId);
-                const isCorrectAnswer = isImmediate && hasAnswered && hasAuthoritativeKey && (
-                  (optionUuid && question?.correct_option_id)
-                    ? optionUuid === question.correct_option_id
-                    : (qCorrectAnswer === key)
-                );
-                const isWrongSelected = isImmediate && hasAnswered && hasAuthoritativeKey && selected && !isCorrectAnswer;
 
                 return (
                   <button
                     key={optionUuid || key}
                     type="button"
-                    disabled={isLocked || isEvaluating}
                     className={`quiz-option py-3.5 px-4 min-h-[56px] transition-colors rounded-2xl touch-manipulation select-none ${
                       selected
                         ? 'selected border-2 border-indigo-500 shadow-md'
                         : 'border hover:border-indigo-500/40'
-                    } ${key === 'E' ? 'option-e' : ''} ${isCorrectAnswer ? 'correct-answer' : ''} ${isWrongSelected ? 'wrong-answer' : ''} ${isLocked ? 'cursor-default' : ''}`}
-                    onClick={() => !isLocked && !isEvaluating && answer(key, optionUuid)}
+                    } ${key === 'E' ? 'option-e' : ''}`}
+                    onClick={() => answer(key, optionUuid)}
                     aria-pressed={selected}
                   >
                     <span className={`quiz-option-letter w-8 h-8 min-w-[2rem] text-sm font-black rounded-full flex items-center justify-center shrink-0 ${
@@ -3602,174 +3398,19 @@ export default function LiveQuiz() {
                       </span>
                     </span>
                     <span className="quiz-option-check shrink-0">
-                      {isEvaluating && selected ? (
-                        <LoaderCircle size={18} className="animate-spin text-emerald-500" />
-                      ) : isImmediate ? (
-                        isCorrectAnswer ? (
-                          <CheckCircle2 size={20} className="text-[#22c55e]" />
-                        ) : isWrongSelected ? (
-                          <CircleX size={20} className="text-rose-500" />
-                        ) : null
-                      ) : (
-                        selected && <Check size={18} className="text-indigo-600 dark:text-indigo-400 font-bold" />
-                      )}
+                      {selected && <Check size={18} className="text-indigo-600 dark:text-indigo-400 font-bold" />}
                     </span>
                   </button>
                 );
               });
             })()}
           </div>
-
-          {/* Immediate Feedback Card in Practice Mode */}
-          {test?.solution_mode === 'immediate' && (lockedAnswersRef.current.get(question.id) || responses[question.id]?.selected_option) && (() => {
-            const selectedOpt = String(lockedAnswersRef.current.get(question.id) || responses[question.id]?.selected_option || '').trim().toUpperCase();
-            const correctOpt = normalizeCorrectAnswer(
-              question?.correct_answer ?? question?.correct_option ?? question?.answer,
-              question?.options
-            );
-            const isEvaluating = evaluatingQuestionIds.has(question.id);
-            const evalError = evaluationErrors[question.id];
-
-            // If evaluating or awaiting authoritative answer key, display evaluating card - NEVER flash incorrect!
-            if (isEvaluating || (!correctOpt && !evalError)) {
-              return (
-                <div className="immediate-feedback-card mt-4 p-4 rounded-xl border bg-slate-50/80 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center gap-2 font-bold text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                    <LoaderCircle size={18} className="animate-spin text-emerald-500" />
-                    <span>{language === 'hi' ? 'उत्तर की जाँच हो रही है...' : 'Evaluating answer...'}</span>
-                    <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-neutral-200/70 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                      {language === 'hi' ? 'अभ्यास मोड' : 'Practice Mode'}
-                    </span>
-                  </div>
-                </div>
-              );
-            }
-
-            if (evalError) {
-              return (
-                <div className="immediate-feedback-card mt-4 p-4 rounded-xl border bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800">
-                  <div className="flex items-center justify-between gap-2 text-sm text-amber-800 dark:text-amber-200">
-                    <span className="flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle size={16} /> {evalError}
-                    </span>
-                    <button
-                      type="button"
-                      className="px-3.5 py-2 min-h-[44px] min-w-[44px] text-xs font-bold rounded-lg bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-white hover:opacity-90 active:scale-[0.98]"
-                      onClick={() => retryEvaluation(question.id)}
-                    >
-                      {language === 'hi' ? 'पुनः प्रयास करें' : 'Retry'}
-                    </button>
-                  </div>
-                </div>
-              );
-            }
-
-            const isUserCorrect = Boolean(correctOpt && selectedOpt === correctOpt);
-
-            return (
-              <div className={`immediate-feedback-card mt-4 p-4 rounded-xl border ${
-                isUserCorrect
-                  ? 'bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30'
-                  : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
-              }`}>
-                <div className="flex items-center gap-2 mb-2 font-bold text-sm sm:text-base">
-                  {isUserCorrect ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                      <CheckCircle2 size={18} /> {language === 'hi' ? 'सही उत्तर!' : 'Correct Answer!'}
-                    </span>
-                  ) : (
-                    <span className="text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-                      <CircleX size={18} /> {language === 'hi' ? `गलत उत्तर! सही उत्तर है: ${correctOpt || '—'}` : `Incorrect! Correct answer is: ${correctOpt || '—'}`}
-                    </span>
-                  )}
-                  <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-neutral-200/70 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                    {language === 'hi' ? 'अभ्यास मोड' : 'Practice Mode'}
-                  </span>
-                </div>
-
-                {/* Localized Explanation */}
-                {(() => {
-                  const expl = sanitizeQuizExplanationForDisplay(
-                    extractLocalizedExplanation(question.explanation, language, question),
-                    language
-                  );
-                  return (
-                    <div className="immediate-explanation mt-3 pt-3 border-t border-neutral-200/60 dark:border-neutral-700/60 text-sm leading-relaxed">
-                      <strong className="block text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 mb-1">
-                        {language === 'hi' ? 'व्याख्या' : 'Explanation'}
-                      </strong>
-                      {expl ? (
-                        <QuestionFormatter text={expl} language={language} />
-                      ) : (
-                        <p className="text-neutral-500 dark:text-neutral-400">
-                          {language === 'hi' ? 'इस प्रश्न की व्याख्या हिंदी में उपलब्ध नहीं है।' : 'No explanation is available for this question yet.'}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Localized Distractor Notes / Additional Notes */}
-                {(() => {
-                  const currentQuestion = question;
-                  let notes = currentQuestion?.distractor_notes;
-                  if (typeof notes === 'string') {
-                    try {
-                      notes = JSON.parse(notes);
-                    } catch {
-                      notes = null;
-                    }
-                  }
-                  const hasNotes =
-                    notes &&
-                    typeof notes === 'object' &&
-                    !Array.isArray(notes) &&
-                    Object.keys(notes).length > 0 &&
-                    Object.values(notes).some((n) => {
-                      if (!n) return false;
-                      if (typeof n === 'string') return n.trim().length > 0;
-                      if (typeof n === 'object') return Boolean(n.en?.trim() || n.hi?.trim() || n.text?.trim());
-                      return true;
-                    });
-
-                  if (!hasNotes) return null;
-
-                  const validEntries = Object.entries(notes)
-                    .map(([optKey, note]) => [
-                      optKey,
-                      sanitizeQuizExplanationForDisplay(extractLocalizedDistractorNote(note, language), language)
-                    ])
-                    .filter(([, locNote]) => Boolean(locNote));
-
-                  if (validEntries.length === 0) return null;
-
-                  return (
-                    <div className="immediate-distractor-notes mt-2.5 pt-2.5 border-t border-neutral-200/60 dark:border-neutral-700/60 text-xs text-neutral-700 dark:text-neutral-300">
-                      <strong className="block font-semibold mb-1 text-neutral-800 dark:text-neutral-200">
-                        {language === 'hi' ? 'अतिरिक्त नोट्स' : 'Additional Notes'}:
-                      </strong>
-                      <div className="space-y-1">
-                        {validEntries.map(([optKey, locNote]) => (
-                          <div key={optKey} className="flex items-start gap-1">
-                            <span className="font-bold">Option {optKey}:</span>
-                            <span>{locNote}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            );
-          })()}
-
           </div>
 
           <CbtBottomBar
             language={language}
             currentIndex={currentIndex}
             questionsCount={questions.length}
-            isImmediate={test?.solution_mode === 'immediate'}
             hasAnswer={Boolean(lockedAnswersRef.current.get(question.id) || responses[question.id]?.selected_option)}
             isMarked={Boolean(responses[question.id]?.marked_for_review)}
             focusWidth={focusWidth}
@@ -3796,8 +3437,6 @@ export default function LiveQuiz() {
           questions={questions}
           responses={responses}
           visitedQuestions={visitedQuestions}
-          lockedAnswersMap={lockedAnswersRef.current}
-          isImmediate={test?.solution_mode === 'immediate'}
           paletteFilter={paletteFilter}
           setPaletteFilter={setPaletteFilter}
           paletteCounts={paletteCounts}

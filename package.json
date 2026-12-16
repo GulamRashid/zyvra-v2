@@ -8,32 +8,26 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src",
-    "test": "node --test test/recommendations.test.js tests/commerce-and-payment-logic.test.mjs tests/razorpay-webhook.test.mjs tests/toolbox-logic.test.mjs tests/test-scoring-logic.test.mjs tests/referrals-logic.test.mjs tests/content-hierarchy-logic.test.mjs tests/quiz-engine-locking.test.mjs tests/daily-streak-logic.test.mjs tests/ai-guru-logic.test.mjs tests/modal-back-logic.test.mjs tests/api-resilience.test.mjs tests/match-following-and-import.test.mjs tests/question-parser-fixes.test.mjs tests/student-stats-logic.test.mjs tests/syllabus-progress.test.mjs tests/tool-coins-logic.test.mjs tests/exam-resilience.test.mjs tests/use-attempt-timer.test.mjs tests/home-hub-config.test.mjs tests/notes-access-and-schema.test.mjs tests/splash-theme.test.mjs tests/notes-navigation.test.mjs",
+    "test": "node --test test/recommendations.test.js tests/commerce-and-payment-logic.test.mjs tests/razorpay-webhook.test.mjs tests/toolbox-logic.test.mjs tests/test-scoring-logic.test.mjs tests/referrals-logic.test.mjs tests/content-hierarchy-logic.test.mjs tests/quiz-engine-locking.test.mjs tests/daily-streak-logic.test.mjs tests/ai-guru-logic.test.mjs tests/modal-back-logic.test.mjs tests/api-resilience.test.mjs tests/match-following-and-import.test.mjs tests/question-parser-fixes.test.mjs tests/student-stats-logic.test.mjs tests/syllabus-progress.test.mjs tests/tool-coins-logic.test.mjs tests/exam-resilience.test.mjs tests/use-attempt-timer.test.mjs tests/home-hub-config.test.mjs tests/notes-access-and-schema.test.mjs tests/splash-theme.test.mjs tests/notes-navigation.test.mjs tests/unified-test-engine.test.mjs tests/security-hardening.test.mjs",
     "test:e2e": "playwright test --config=playwright.config.js",
     "test:db": "node --test tests/db-payment-integration.test.mjs",
     "test:integration": "node tests/test-live-admin.mjs && node tests/test-live-student.mjs && node tests/run-live-audit.mjs"
   },
   "dependencies": {
-    "@animateicons/react": "^0.13.1",
-    "@radix-ui/react-tabs": "^1.2.1",
     "@sentry/react": "^11.12.0",
     "@supabase/supabase-js": "^2.57.4",
     "@tanstack/react-query": "^5.108.2",
-    "clsx": "^2.1.1",
     "katex": "^0.19.1",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.77.0",
     "razorpay": "^2.9.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.5",
-    "tailwind-merge": "^3.7.1",
-    "tailwindcss-animate": "^1.0.7"
+    "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@sentry/vite-plugin": "^11.22.0",
-    "@types/node": "^26.6.6",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.39.5",
@@ -43,6 +37,7 @@
     "postcss": "^8.5.6",
     "rollup": "npm:@rollup/wasm-node@^4.68.2",
     "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^0.21.1"
   }

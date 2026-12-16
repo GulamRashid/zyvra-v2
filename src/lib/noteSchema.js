@@ -1,8 +1,15 @@
-const DANGEROUS_TAG_BLOCK_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base)[\s\S]*?<\s*\/\s*\1\s*>/gi;
-const DANGEROUS_TAG_SELF_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base)\b[^>]*\/?>/gi;
+const DANGEROUS_TAG_BLOCK_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base|animate|animateTransform|animateMotion|set)\b[\s\S]*?<\s*\/\s*\1\s*>/gi;
+const DANGEROUS_TAG_SELF_REGEX = /<\s*(script|foreignObject|iframe|object|embed|meta|link|base|animate|animateTransform|animateMotion|set)\b[^>]*\/?>/gi;
 const EVENT_HANDLER_ATTR_REGEX = /\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-const DANGEROUS_HREF_ATTR_REGEX = /\s(?:href|xlink:href)\s*=\s*(?:"\s*(?:javascript:|vbscript:|data:text\/html|https?:)[^"]*"|'\s*(?:javascript:|vbscript:|data:text\/html|https?:)[^']*'|[^\s>]*javascript:[^\s>]*)/gi;
-const JAVASCRIPT_URI_REGEX = /(?:javascript|vbscript)\s*:/gi;
+const DANGEROUS_HREF_ATTR_REGEX = /\s(?:href|xlink:href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+const UNSAFE_STYLE_ATTR_REGEX = /\sstyle\s*=\s*(?:"[^"]*(?:expression|url\s*\(|@import|javascript:|behavior\s*:)[^"]*"|'[^']*(?:expression|url\s*\(|@import|javascript:|behavior\s*:)[^']*')/gi;
+const JAVASCRIPT_URI_REGEX = /(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi;
+
+function decodeBasicEntities(input) {
+  return String(input || '')
+    .replace(/&#(\d+);?/g, (_, dec) => String.fromCodePoint(Math.min(0x10ffff, Number(dec) || 0)))
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(Math.min(0x10ffff, parseInt(hex, 16) || 0)));
+}
 
 /**
  * Strips script execution vectors from inline SVG markup and ensures
@@ -12,11 +19,28 @@ export function sanitizeSvgMarkup(rawSvg) {
   let clean = String(rawSvg || '').trim();
   if (!clean) return '';
 
+  // Strip HTML comments before tag sanitization to defeat split-tag bypasses
+  clean = clean.replace(/<!--[\s\S]*?-->/g, '');
+  for (let pass = 0; pass < 3; pass += 1) {
+    clean = clean
+      .replace(DANGEROUS_TAG_BLOCK_REGEX, '')
+      .replace(DANGEROUS_TAG_SELF_REGEX, '')
+      .replace(EVENT_HANDLER_ATTR_REGEX, '');
+  }
+
+  clean = clean.replace(DANGEROUS_HREF_ATTR_REGEX, (attrMatch) => {
+    const stripped = Array.from(decodeBasicEntities(attrMatch))
+      .filter((ch) => ch.charCodeAt(0) > 31)
+      .join('');
+    const decoded = stripped.replace(/\s+/g, '').toLowerCase();
+    // Only allow internal fragment identifiers (#id) for SVG refs/uses
+    const valMatch = decoded.match(/=["']?([^"'>\s]+)/);
+    const val = valMatch?.[1] || '';
+    return val.startsWith('#') ? attrMatch : '';
+  });
+
   clean = clean
-    .replace(DANGEROUS_TAG_BLOCK_REGEX, '')
-    .replace(DANGEROUS_TAG_SELF_REGEX, '')
-    .replace(EVENT_HANDLER_ATTR_REGEX, '')
-    .replace(DANGEROUS_HREF_ATTR_REGEX, '')
+    .replace(UNSAFE_STYLE_ATTR_REGEX, '')
     .replace(JAVASCRIPT_URI_REGEX, '');
 
   const svgStartMatch = clean.match(/<svg\b([^>]*)>/i);
@@ -35,7 +59,7 @@ export function sanitizeSvgMarkup(rawSvg) {
   }
 
   let updatedAttrs = attrs
-    .replace(/\bstyle\s*=\s*(?:"[^"]*expression\([^)]*\)[^"]*"|'[^']*expression\([^)]*\)[^']*')/gi, '')
+    .replace(/\bstyle\s*=\s*(?:"[^"]*(?:expression|url\s*\(|@import|javascript:)[^"]*"|'[^']*(?:expression|url\s*\(|@import|javascript:)[^']*')/gi, '')
     .replace(/\bwidth\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/\bheight\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 

@@ -83,27 +83,27 @@ export default function useSwipeGesture({
     el.style.transition = 'none';
     el.style.transform = '';
     el.style.opacity = '';
-    const startX = direction === 'left' ? 40 : -40;
+    const startX = direction === 'left' ? 24 : -24;
     if (typeof el.animate === 'function') {
       if (activeAnimRef.current) activeAnimRef.current.cancel();
       activeAnimRef.current = el.animate(
         [
-          { transform: `translate3d(${startX}px, 0, 0)`, opacity: 0.2 },
+          { transform: `translate3d(${startX}px, 0, 0)`, opacity: 0.6 },
           { transform: 'translate3d(0, 0, 0)', opacity: 1 }
         ],
-        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
       activeAnimRef.current.onfinish = () => { activeAnimRef.current = null; };
       activeAnimRef.current.oncancel = () => { activeAnimRef.current = null; };
       return;
     }
     el.style.transform = `translate3d(${startX}px, 0, 0)`;
-    el.style.opacity = '0.4';
+    el.style.opacity = '0.6';
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = requestAnimationFrame(() => {
         if (!targetRef?.current) return;
         targetRef.current.style.transition =
-          'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+          'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)';
         targetRef.current.style.transform = '';
         targetRef.current.style.opacity = '';
       });

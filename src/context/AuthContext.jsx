@@ -5,9 +5,10 @@ import { ensureReferralCode, processReferralAward } from '../lib/referrals';
 import { getFriendlyErrorMessage } from '../lib/errors';
 
 const AuthContext = createContext(null);
-const ACCOUNT_QUERY_TIMEOUT_MS = 3500;
+const ACCOUNT_QUERY_TIMEOUT_MS = 9000;
 const ACCESS_CACHE_PREFIX = 'zyvra_cached_access_';
 const WALLET_CACHE_PREFIX = 'zyvra_cached_wallet_';
+const PROFILE_CACHE_PREFIX = 'zyvra_cached_profile_';
 
 function readCachedJson(key) {
   try {
@@ -65,9 +66,13 @@ export function AuthProvider({ children }) {
     const userId = activeSession.user.id;
     setProfileError('');
 
-    // Hydrate cached entitlement & wallet immediately (<1s) while fresh queries run in background
+    // Hydrate cached entitlement, wallet & profile immediately (<1s) while fresh queries run in background
     const cachedAccess = readCachedJson(`${ACCESS_CACHE_PREFIX}${userId}`);
     const cachedWallet = readCachedJson(`${WALLET_CACHE_PREFIX}${userId}`);
+    const cachedProfile = readCachedJson(`${PROFILE_CACHE_PREFIX}${userId}`);
+    if (cachedProfile && cachedProfile.id === userId) {
+      setProfile((current) => (current?.id === userId ? current : cachedProfile));
+    }
     if (cachedWallet && Number.isFinite(Number(cachedWallet.balance))) {
       setCoinBalance(Number(cachedWallet.balance));
       setWalletLoaded(true);
@@ -79,7 +84,7 @@ export function AuthProvider({ children }) {
         ? { ...current, loading: false }
         : { userId, loading: true, ready: false, isPremium: false, unlockedCount: 0, validTill: 'Free plan' });
     }
-    const results = await Promise.allSettled([
+    const runAccountLookup = () => Promise.allSettled([
       withTimeout(supabase.from('profiles').select('account_status,avatar_url,created_at,current_streak,daily_goal_progress,daily_goal_target,daily_goal_type,email,email_verified,full_name,id,last_active_date,mobile,mobile_verified,onboarding_completed,preferred_language,referral_code,role,target_exams,theme,updated_at').eq('id', userId).maybeSingle(), 'Profile lookup'),
       withTimeout(supabase.from('coin_wallets').select('balance').eq('user_id', userId).maybeSingle(), 'Coin balance lookup'),
       // `user_access` stores the active flag as `is_active`; selecting the
@@ -87,17 +92,32 @@ export function AuthProvider({ children }) {
       // query and leaves every profile stuck in “access status unavailable”.
       withTimeout(supabase.from('user_access').select('is_active,status,expires_at').eq('user_id', userId), 'Account access lookup')
     ]);
+    let results = await runAccountLookup();
     if (userRef.current !== userId) return;
-    const profileResult = results[0].status === 'fulfilled' ? results[0].value : null;
+    let profileResult = results[0].status === 'fulfilled' ? results[0].value : null;
+    if ((!profileResult || profileResult.error) && results[0].status === 'rejected') {
+      results = await runAccountLookup();
+      if (userRef.current !== userId) return;
+      profileResult = results[0].status === 'fulfilled' ? results[0].value : null;
+    }
     const walletResult = results[1].status === 'fulfilled' ? results[1].value : null;
     const accessResult = results[2].status === 'fulfilled' ? results[2].value : null;
     if (!profileResult || profileResult.error) {
       const error = profileResult?.error || results[0].reason;
-      console.error('Unable to load profile data:', error);
-      setProfile(null);
-      setProfileError(getFriendlyErrorMessage(error, 'Profile data abhi load nahi ho paya.'));
+      console.warn('Unable to refresh profile data:', error);
+      setProfile((current) => {
+        if (current?.id === userId) return current;
+        if (cachedProfile?.id === userId) return cachedProfile;
+        return null;
+      });
+      if (!cachedProfile) {
+        setProfileError(getFriendlyErrorMessage(error, 'Profile data abhi load nahi ho paya.'));
+      }
     } else {
       setProfile(profileResult.data);
+      if (profileResult.data) {
+        writeCachedJson(`${PROFILE_CACHE_PREFIX}${userId}`, profileResult.data);
+      }
     }
     if (!walletResult || (walletResult.error && walletResult.error.code !== 'PGRST116')) {
       console.warn('Unable to load wallet balance:', walletResult?.error || results[1].reason);

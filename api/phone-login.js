@@ -1,10 +1,17 @@
 import { createHmac } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { createApiResponder, rejectMethodNotAllowed } from './_authHandler.js';
+import { handleEvictDevice } from './_evictDevice.js';
+import { getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage } from './_payment.js';
 import { getClientIp, isRateLimited } from './_rateLimit.js';
 
 const PHONE_RATE_WINDOW_MS = 15 * 60_000;
 const PHONE_RATE_MAX = 10;
+
+function isDeviceLimitError(err) {
+  const msg = String(err?.message || '');
+  return /two devices|already signed in|device limit/i.test(msg);
+}
 
 export function derivePhoneAuthPassword(secret, cleanMobile) {
   return createHmac('sha256', secret)
@@ -13,28 +20,17 @@ export function derivePhoneAuthPassword(secret, cleanMobile) {
 }
 
 export async function handlePhoneLogin(req, res) {
-  const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
-  const respond = (status, payload) => {
-    if (isWebStandard) {
-      return new Response(JSON.stringify(payload), {
-        status,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      });
-    }
-    sendJson(res, status, payload);
-  };
-
-  const method = req?.method || 'POST';
-  if (method !== 'POST') {
-    if (isWebStandard) {
-      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json', Allow: 'POST' }
-      });
-    }
-    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
-    return respond(405, { error: 'Method Not Allowed' });
+  const reqUrl = typeof req?.url === 'string' ? req.url : '';
+  const queryAction = typeof req?.query?.action === 'string' ? req.query.action : '';
+  if (queryAction === 'evict' || reqUrl.includes('evict-device') || reqUrl.includes('action=evict')) {
+    return handleEvictDevice(req, res);
   }
+
+  const method = (req?.method || 'POST').toUpperCase();
+  if (method !== 'POST') {
+    return rejectMethodNotAllowed(req, res, ['POST']);
+  }
+  const respond = createApiResponder(req, res);
 
   try {
     const body = await parseRequestBody(req);
@@ -100,20 +96,33 @@ export async function handlePhoneLogin(req, res) {
     const deterministicPassword = derivePhoneAuthPassword(primarySecret, cleanMobile);
 
     // Attempt sign-in with primary phone auth secret first
-    let { data: signInData } = await supabaseAnon.auth.signInWithPassword({
+    const { data: signInData, error: signInError } = await supabaseAnon.auth.signInWithPassword({
       email: syntheticEmail,
       password: deterministicPassword
     });
+
+    if (isDeviceLimitError(signInError)) {
+      return respond(409, {
+        code: 'DEVICE_LIMIT_REACHED',
+        error: 'This account is already signed in on two devices. Sign out from another device first.'
+      });
+    }
 
     let session = signInData?.session || null;
 
     // Seamless key-rotation migration: if dedicated PHONE_AUTH_SECRET failed, verify legacy service-role secret once and upgrade user password
     if (!session && primarySecret !== serviceRoleKey) {
       const legacyPassword = derivePhoneAuthPassword(serviceRoleKey, cleanMobile);
-      const { data: legacySignIn } = await supabaseAnon.auth.signInWithPassword({
+      const { data: legacySignIn, error: legacySignInError } = await supabaseAnon.auth.signInWithPassword({
         email: syntheticEmail,
         password: legacyPassword
       });
+      if (isDeviceLimitError(legacySignInError)) {
+        return respond(409, {
+          code: 'DEVICE_LIMIT_REACHED',
+          error: 'This account is already signed in on two devices. Sign out from another device first.'
+        });
+      }
       if (legacySignIn?.session?.user?.id) {
         const { error: migrateErr } = await supabaseAdmin.auth.admin.updateUserById(legacySignIn.session.user.id, {
           password: deterministicPassword
@@ -217,9 +226,11 @@ export async function handlePhoneLogin(req, res) {
       mobile: cleanMobile
     });
   } catch (error) {
-    console.error('Unhandled phone login error:', error);
+    if (!error?.statusCode || error.statusCode >= 500) {
+      console.error('Unhandled phone login error:', error);
+    }
     const sanitized = sanitizeErrorMessage(error, 'An unexpected error occurred during phone verification.');
-    return respond(500, { error: sanitized });
+    return respond(error?.statusCode || 500, { error: sanitized });
   }
 }
 

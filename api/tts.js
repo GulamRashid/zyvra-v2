@@ -21,8 +21,20 @@ const MAX_REQUESTS_PER_USER = 30;
  * Fallback: gemini-3.8-flash-tts (Interactions API)
  * Voices: Sulafat (Hindi, warm female), Kore (English, authoritative female).
  */
+function resolveTtsApiKey() {
+  const candidates = [
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_API_KEYS,
+    process.env.GOOGLE_AI_API_KEY
+  ]
+    .flatMap((v) => String(v || '').split(/[,\n]/))
+    .map((k) => k.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
+  return candidates[0] || '';
+}
+
 async function generateGeminiSpeech(text, lang) {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const apiKey = resolveTtsApiKey();
   if (!apiKey) return null;
 
   const isHindi = String(lang).toLowerCase().startsWith('hi');
@@ -35,10 +47,13 @@ async function generateGeminiSpeech(text, lang) {
       : `Read clearly in a confident, warm educator voice at a natural pace: ${text}`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -75,7 +90,7 @@ async function generateGeminiSpeech(text, lang) {
   }
 
   // 2. Secondary Gemini fallback: gemini-3.8-flash-tts via interactions
-  const url = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${apiKey}`;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/interactions';
   const style = isHindi
     ? 'confident, warm Indian teacher speaking clear, expressive Hindi at a natural conversational pace with perfect pronunciation'
     : 'confident, warm educator speaking clear, expressive English at a natural conversational pace with crisp pronunciation';
@@ -83,7 +98,10 @@ async function generateGeminiSpeech(text, lang) {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       body: JSON.stringify({
         model: 'gemini-3.8-flash-tts',
         input: [{
@@ -329,14 +347,15 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=604800, immutable');
     res.status(200).send(combinedMp3);
   } catch (err) {
-    console.error('TTS generation failed:', err);
+    const status = err?.statusCode || 500;
+    if (status >= 500) console.error('TTS generation failed:', err);
     const safeError = sanitizeErrorMessage(err, 'TTS generation failed');
     if (isWebStandard) {
       return new Response(JSON.stringify({ error: safeError }), {
-        status: 500,
+        status,
         headers: { 'Content-Type': 'application/json' }
       });
     }
-    res.status(500).json({ error: safeError });
+    res.status(status).json({ error: safeError });
   }
 }

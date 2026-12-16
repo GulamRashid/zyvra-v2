@@ -197,7 +197,7 @@ function QuestionDialog({ question, chapters, folders, exams, onClose, onSaved, 
   const handleFormKeyDown = (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (!saving) save(e);
+      if (!saving) void save(e);
     } else if (e.key === 'Escape') {
       onClose();
     }

@@ -56,14 +56,15 @@ test.describe('Public routes layout, accessibility, and runtime integrity', () =
     });
   }
 
-  test('landing page theme and bilingual toggles update UI without layout breakage', async ({ page }) => {
+  test('auth root route theme and bilingual toggles update UI without layout breakage', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Every[\s\u00A0]+topper/i);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/ZYVRA/i);
+    await expect(page.getByText(/Focused mock tests/i)).toBeVisible();
 
-    const langBtn = page.locator('button[aria-label="Toggle language"]:visible').first();
+    const langBtn = page.getByRole('button', { name: /Switch language to Hindi/i }).first();
     await langBtn.click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Har[\s\u00A0]+topper/i);
+    await expect(page.getByText(/प्रतियोगी परीक्षाओं के लिए मॉक टेस्ट/i)).toBeVisible();
 
     const themeBtn = page.locator('button[aria-label*="Switch to"]:visible').first();
     await themeBtn.click();

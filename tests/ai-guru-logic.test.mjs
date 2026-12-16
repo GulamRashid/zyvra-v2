@@ -128,3 +128,68 @@ test('api/tts: enforces method check and requires Bearer authentication', async 
   assert.ok(webUnauthJson?.error);
 });
 
+test('api/ai-guru: works on Node ServerResponse (Vite dev) and Web Standard Request', async () => {
+  const { handleAiGuru } = await import('../api/ai-guru.js');
+  assert.equal(DEFAULT_AI_CONFIG.model, 'gemini-3.1-flash-lite');
+
+  // Node http.ServerResponse mock (has statusCode + setHeader + end, NO res.status)
+  let nodeStatus = null;
+  let nodeBody = '';
+  const nodeRes = {
+    setHeader: () => {},
+    end: (chunk) => { nodeBody = chunk; }
+  };
+  Object.defineProperty(nodeRes, 'statusCode', {
+    get: () => nodeStatus,
+    set: (v) => { nodeStatus = v; }
+  });
+
+  await handleAiGuru({ method: 'GET', headers: {} }, nodeRes);
+  assert.equal(nodeStatus, 405);
+  assert.match(nodeBody, /Method Not Allowed/);
+
+  await handleAiGuru({ method: 'POST', headers: {} }, nodeRes);
+  assert.equal(nodeStatus, 401);
+  assert.match(nodeBody, /Please sign in/);
+
+  // Web Standard Request runtime
+  const webGetRes = await handleAiGuru(new Request('https://zyvra.me/api/ai-guru', { method: 'GET' }));
+  assert.equal(webGetRes.status, 405);
+
+  const webUnauthRes = await handleAiGuru(new Request('https://zyvra.me/api/ai-guru', { method: 'POST', body: '{}' }));
+  assert.equal(webUnauthRes.status, 401);
+});
+
+test('streamZyvraAiGuru: parses real SSE chunk and done events progressively', async () => {
+  const { streamZyvraAiGuru } = await import('../src/lib/gemini.js');
+  const originalFetch = globalThis.fetch;
+  const encoder = new TextEncoder();
+  const sseBody = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('event: chunk\ndata: {"delta":"Hello "}\n\n'));
+      controller.enqueue(encoder.encode('event: chunk\ndata: {"delta":"Aspirant!"}\n\n'));
+      controller.enqueue(encoder.encode('event: done\ndata: {"text":"Hello Aspirant!","modelUsed":"gemini-3.5-flash-lite","finishReason":"STOP"}\n\n'));
+      controller.close();
+    }
+  });
+
+  globalThis.fetch = async () => new Response(sseBody, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream; charset=utf-8' }
+  });
+
+  try {
+    const chunks = [];
+    const result = await streamZyvraAiGuru({
+      prompt: 'Test SSE',
+      accessToken: 'tok',
+      onChunk: (acc) => chunks.push(acc)
+    });
+    assert.deepEqual(chunks, ['Hello ', 'Hello Aspirant!']);
+    assert.equal(result.text, 'Hello Aspirant!');
+    assert.equal(result.modelUsed, 'gemini-3.5-flash-lite');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

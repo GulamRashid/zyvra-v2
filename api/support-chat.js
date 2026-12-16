@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { authenticateBearerUser, createApiResponder, rejectMethodNotAllowed } from './_authHandler.js';
+import { parseRequestBody, sanitizeErrorMessage } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
 
 const RATE_WINDOW_MS = 60_000;
@@ -125,53 +125,16 @@ async function saveChatStore(adminClient, userId, storeData) {
 }
 
 export async function handleSupportChat(req, res) {
-  const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
-  const respond = (status, payload) => {
-    if (isWebStandard) {
-      return new Response(JSON.stringify(payload), {
-        status,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      });
-    }
-    sendJson(res, status, payload);
-  };
-
-  const method = req?.method || 'POST';
-  if (method !== 'POST') {
-    if (isWebStandard) {
-      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', Allow: 'POST' }
-      });
-    }
-    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
-    return respond(405, { error: 'Method Not Allowed' });
+  if ((req?.method || 'POST').toUpperCase() !== 'POST') {
+    return rejectMethodNotAllowed(req, res, ['POST']);
   }
+  const respond = createApiResponder(req, res);
 
   try {
-    const accessToken = getBearerToken(req);
-    if (!accessToken) {
-      return respond(401, { error: 'Authentication required for support chat.' });
-    }
-
-    const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
-    if (!url || !anonKey) {
-      return respond(500, { error: 'Supabase configuration is missing.' });
-    }
-
-    const client = createClient(url, anonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } }
+    const { user, adminClient } = await authenticateBearerUser(req, {
+      missingTokenMessage: 'Authentication required for support chat.',
+      expiredMessage: 'Session is invalid or expired.'
     });
-
-    const { data: userData, error: userError } = await client.auth.getUser(accessToken);
-    if (userError || !userData?.user) {
-      return respond(401, { error: 'Session is invalid or expired.' });
-    }
-
-    const user = userData.user;
-    const adminClient = getPaymentAdminClient();
 
     if (await isRateLimited({ scope: 'support_chat', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
       return respond(429, { error: 'Too many support chat requests. Please wait a moment.' });
@@ -434,9 +397,11 @@ export async function handleSupportChat(req, res) {
 
     return respond(400, { error: 'Invalid action.' });
   } catch (error) {
-    console.error('Support chat API error:', error);
+    if (!error?.statusCode || error.statusCode >= 500) {
+      console.error('Support chat API error:', error);
+    }
     const sanitized = sanitizeErrorMessage(error, 'Unable to process support chat request.');
-    return respond(500, { error: sanitized });
+    return respond(error?.statusCode || 500, { error: sanitized });
   }
 }
 

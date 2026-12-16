@@ -3,12 +3,13 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronRight,
+  FileText,
+  FolderOpen,
   LockKeyhole,
   Search,
   Unlock,
   X
 } from 'lucide-react';
-import { FileTextIcon, FolderOpenIcon } from '@animateicons/react/lucide';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AnimatedLucideIcon from '../../components/common/AnimatedLucideIcon';
 import CheckoutModal from '../../components/common/CheckoutModal';
@@ -439,7 +440,7 @@ export default function NotesHub() {
               <button
                 type="button"
                 onClick={() => pushNotesState({ examId: null, folderId: null, chapterId: null })}
-                className="hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1"
+                className="hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[44px] px-1.5 inline-flex items-center"
               >
                 {language === 'hi' ? 'सभी परीक्षाएं' : 'All Exams'}
               </button>
@@ -453,7 +454,7 @@ export default function NotesHub() {
               folderId: null,
               chapterId: null
             })}
-            className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1 ${!folderStack.length && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
+            className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[44px] px-1.5 inline-flex items-center ${!folderStack.length && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
           >
             {activeExam.title}
           </button>
@@ -467,7 +468,7 @@ export default function NotesHub() {
                   folderId: f.id,
                   chapterId: null
                 })}
-                className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[36px] px-1 ${idx === folderStack.length - 1 && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
+                className={`hover:text-indigo-600 dark:hover:text-indigo-400 min-h-[44px] px-1.5 inline-flex items-center ${idx === folderStack.length - 1 && !selectedChapter ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
               >
                 {f.title}
               </button>
@@ -500,7 +501,7 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <AnimatedLucideIcon icon={FolderOpenIcon} size={17} color="currentColor" />
+                        <AnimatedLucideIcon icon={FolderOpen} size={17} color="currentColor" />
                       </div>
                       <span className="text-sm font-bold dark:text-white text-slate-900 truncate">{folder.title}</span>
                     </div>
@@ -526,7 +527,7 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <AnimatedLucideIcon icon={FileTextIcon} size={17} color="currentColor" />
+                        <AnimatedLucideIcon icon={FileText} size={17} color="currentColor" />
                       </div>
                       <div className="min-w-0">
                         <span className="text-sm font-bold dark:text-white text-slate-900 truncate block">{chapter.title}</span>
@@ -633,7 +634,7 @@ export default function NotesHub() {
           ) : resources.length === 0 ? (
             <div className="p-6 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 text-center space-y-1">
               <div className="flex justify-center text-slate-400">
-                <AnimatedLucideIcon icon={FileTextIcon} size={24} color="currentColor" />
+                <AnimatedLucideIcon icon={FileText} size={24} color="currentColor" />
               </div>
               <p className="text-sm font-bold dark:text-white text-slate-900">
                 {language === 'hi' ? 'इस अध्याय में अभी कोई नोट्स प्रकाशित नहीं हैं' : 'No published notes in this chapter yet'}
@@ -651,7 +652,7 @@ export default function NotesHub() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                        <AnimatedLucideIcon icon={FileTextIcon} size={18} color="currentColor" />
+                        <AnimatedLucideIcon icon={FileText} size={18} color="currentColor" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -729,7 +730,7 @@ export default function NotesHub() {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                          <AnimatedLucideIcon icon={FolderOpenIcon} size={18} color="currentColor" />
+                          <AnimatedLucideIcon icon={FolderOpen} size={18} color="currentColor" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">

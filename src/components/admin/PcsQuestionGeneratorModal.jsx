@@ -72,7 +72,7 @@ export default function PcsQuestionGeneratorModal({
   tests = [],
   onQuestionsInserted
 }) {
-  const { user, supabase } = useAuth();
+  const { user, session, supabase } = useAuth();
   useModalBack(true, onClose, 'pcs-question-generator');
 
   useEffect(() => {
@@ -140,7 +140,8 @@ export default function PcsQuestionGeneratorModal({
         questionMix,
         difficulty,
         count: Number(count),
-        chapterId: selectedChapterId || null
+        chapterId: selectedChapterId || null,
+        accessToken: session?.access_token || ''
       });
 
       clearInterval(timer);

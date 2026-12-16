@@ -1,6 +1,36 @@
 import { createClient } from '@supabase/supabase-js';
+import { sanitizeSvgMarkup } from '../src/lib/noteSchema.js';
 import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
+
+export function isSafeRemoteNoteUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe80:') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const RATE_WINDOW_MS = 60_000;
 const MAX_COMMITS_PER_USER = 30;
@@ -71,16 +101,7 @@ function buildRepoFilePath({ basePath, examSlug, chapterSlug, fileName, explicit
 }
 
 function stripDangerousSvgMarkup(svgMarkup) {
-  let clean = String(svgMarkup || '').trim();
-  if (!clean) return '';
-  clean = clean
-    .replace(/<\s*(script|foreignObject|iframe|object|embed|meta|link|base)[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/<\s*(script|foreignObject|iframe|object|embed|meta|link|base)\b[^>]*\/?>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/\s(href|xlink:href)\s*=\s*(?:"\s*(?:javascript:|data:text\/html|https?:)[^"]*"|'\s*(?:javascript:|data:text\/html|https?:)[^']*')/gi, '')
-    .replace(/javascript\s*:/gi, '');
-  if (!/<svg[\s>]/i.test(clean)) return '';
-  return clean;
+  return sanitizeSvgMarkup(svgMarkup);
 }
 
 function normalizeStructuredNotePayload(rawNote, fallbackTitle = 'Chapter Notes') {
@@ -277,12 +298,34 @@ export async function handleNotesGithub(req, res) {
           }
           const { data: chapRow } = await adminClient
             .from('chapters')
-            .select('status')
+            .select('status, folder_id')
             .eq('id', resRow.chapter_id)
             .maybeSingle();
           const chapStatus = String(chapRow?.status || '').toLowerCase();
           if (!chapRow || !validChapterStatuses.has(chapStatus)) {
             return respond(403, { error: 'This chapter note is not published yet.' });
+          }
+          if (chapRow.folder_id) {
+            const { data: folderRow } = await adminClient
+              .from('folders')
+              .select('status, exam_id')
+              .eq('id', chapRow.folder_id)
+              .maybeSingle();
+            const folderStatus = String(folderRow?.status || '').toLowerCase();
+            if (!folderRow || !validChapterStatuses.has(folderStatus)) {
+              return respond(403, { error: 'This folder note is not published yet.' });
+            }
+            if (folderRow.exam_id) {
+              const { data: examRow } = await adminClient
+                .from('exams')
+                .select('status')
+                .eq('id', folderRow.exam_id)
+                .maybeSingle();
+              const examStatus = String(examRow?.status || '').toLowerCase();
+              if (!examRow || !validChapterStatuses.has(examStatus)) {
+                return respond(403, { error: 'This exam note is not published yet.' });
+              }
+            }
           }
         }
 
@@ -327,7 +370,7 @@ export async function handleNotesGithub(req, res) {
         }
 
         const candidateUrl = resRow.raw_url || resRow.file_url;
-        if (candidateUrl && /^https:\/\//i.test(candidateUrl)) {
+        if (candidateUrl && isSafeRemoteNoteUrl(candidateUrl)) {
           const remoteResp = await fetch(candidateUrl);
           if (remoteResp.ok) {
             const remoteJson = await remoteResp.json();

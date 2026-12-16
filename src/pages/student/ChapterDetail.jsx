@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, BookOpen, CheckCircle2,
-  ChevronRight, Clock3, FileText, LoaderCircle, LockKeyhole, Play, Sparkles, Target
+  ChevronRight, Clock3, FileText, LoaderCircle, LockKeyhole, Play, Sparkles
 } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
@@ -29,7 +29,6 @@ import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import { formatMinutes, formatQuestions } from '../../lib/formatters';
 import { recordStudyActivity } from '../../lib/streak';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getChapterNotesPricing } from '../../lib/notesAccess';
 import { isStructuredNoteResource } from '../../lib/noteSchema';
 
@@ -61,14 +60,6 @@ export default function ChapterDetail() {
   const [bookmarkBusy, setBookmarkBusy] = useState('');
   const [reader, setReader] = useState(null);
   const [readerLoading, setReaderLoading] = useState('');
-
-  const practiceSets = useMemo(() => {
-    return chapterTests.filter((t) => t.solution_mode === 'immediate');
-  }, [chapterTests]);
-
-  const mockTests = useMemo(() => {
-    return chapterTests.filter((t) => t.solution_mode !== 'immediate');
-  }, [chapterTests]);
 
   const [checkoutItem, setCheckoutItem] = useState(null);
   const [accessRefreshKey, setAccessRefreshKey] = useState(0);
@@ -115,9 +106,9 @@ export default function ChapterDetail() {
     accessByKey[`chapter_notes:${chapter?.id}`] === true ||
     (notesPricing.includedWithExam && isUnlocked)
   );
-  const visiblePracticeSets = useMemo(
-    () => getChapterVisiblePracticeSets(practiceSets, isLocked),
-    [practiceSets, isLocked]
+  const visibleChapterTests = useMemo(
+    () => getChapterVisiblePracticeSets(chapterTests, isLocked),
+    [chapterTests, isLocked]
   );
   const isComingSoon = access.label === 'Coming Soon';
   const hasTests = folder?.allow_tests !== false;
@@ -129,14 +120,12 @@ export default function ChapterDetail() {
     [practiceQuestions]
   );
 
+  const virtualMiniTestCount = practiceChunks.length || getPracticeSetChunkCount(practiceQuestionsCount, 10);
+
   // Smart dynamic tabs: Only display tabs that actually have content or are explicitly enabled
   const tabsList = useMemo(() => {
     const list = [];
-    const practiceCount =
-      practiceSets.length ||
-      practiceChunks.length ||
-      getPracticeSetChunkCount(practiceQuestionsCount, 10);
-    const totalChapterTestsCount = practiceCount + mockTests.length;
+    const totalChapterTestsCount = virtualMiniTestCount + chapterTests.length;
 
     // 1. Unified Chapter Tests (10-Q Mini-Tests + Chapter Tests merged into one clean tab)
     if ((hasPractice || hasTests) && totalChapterTestsCount > 0) {
@@ -179,7 +168,7 @@ export default function ChapterDetail() {
     }
 
     return list;
-  }, [hasPractice, hasTests, hasNotes, practiceSets.length, practiceChunks.length, practiceQuestionsCount, mockTests.length, resources.length, language]);
+  }, [hasPractice, hasTests, hasNotes, virtualMiniTestCount, chapterTests.length, resources.length, language]);
 
   // Synchronize activeTab if current tab is not available in filtered tabsList
   useEffect(() => {
@@ -433,11 +422,10 @@ export default function ChapterDetail() {
         });
       }
 
-      const hasPracticeTests = availableTests.some((t) => t.solution_mode === 'immediate');
       let nextPractice = cached?.practiceQuestions || [];
       let nextPracticeCount = Number(cached?.practiceQuestionsCount || nextPractice.length || 0);
 
-      if (hasPractice && !isComingSoon && !hasPracticeTests && Array.isArray(practiceRows)) {
+      if (hasPractice && !isComingSoon && Array.isArray(practiceRows)) {
         const seenQIds = new Set();
         nextPractice = practiceRows.filter((q) => {
           const key = String(q?.id || '');
@@ -751,16 +739,25 @@ export default function ChapterDetail() {
                 <span className="flex-1 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 opacity-60" />
               </div>
             ) : tabsList.length > 1 && (
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList
-                  className="w-full flex items-center gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/70 bg-white border dark:border-slate-800 border-slate-200/80 shadow-xs h-auto"
-                  aria-label={t('chapterContent')}
-                >
-                  {tabsList.map(({ id, label, count, icon: Icon }) => (
-                    <TabsTrigger
+              <div
+                role="tablist"
+                aria-label={t('chapterContent')}
+                className="w-full flex items-center gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/70 bg-white border dark:border-slate-800 border-slate-200/80 shadow-xs"
+              >
+                {tabsList.map(({ id, label, count, icon: Icon }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <button
                       key={id}
-                      value={id}
-                      className="flex-1 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[44px] data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:bg-indigo-500/20 dark:data-[state=active]:text-indigo-300 dark:data-[state=active]:border-indigo-500/40 border border-transparent shadow-xs"
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(id)}
+                      className={`flex-1 py-2 sm:py-2.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[44px] border ${
+                        isActive
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/40'
+                          : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                      }`}
                     >
                       <Icon size={14} />
                       <span>{label}</span>
@@ -769,30 +766,26 @@ export default function ChapterDetail() {
                           {count}
                         </span>
                       )}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
+                    </button>
+                  );
+                })}
+              </div>
             )}
 
             {/* Clear Mode Explainer Banner */}
             <div className="p-3 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900/60 bg-slate-50 text-xs flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
               <div className="shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
-                {activeTab === 'practice' ? <Target size={16} /> : activeTab === 'tests' ? <Clock3 size={16} /> : <FileText size={16} />}
+                {activeTab === 'tests' ? <Clock3 size={16} /> : <FileText size={16} />}
               </div>
               <div className="min-w-0">
                 <span className="font-bold block uppercase tracking-wider text-[10px] text-slate-900 dark:text-slate-100">
-                  {activeTab === 'practice'
-                    ? (language === 'hi' ? 'सेल्फ-पेस्ड प्रैक्टिस मोड (Practice Mode)' : 'Self-Paced Practice Mode')
-                    : activeTab === 'tests'
-                    ? (language === 'hi' ? 'टाइम-बाउंड मॉक टेस्ट मोड (Real Exam Mode)' : 'Timed Exam Simulation Mode')
+                  {activeTab === 'tests'
+                    ? (language === 'hi' ? 'टेस्टबुक-स्टाइल मॉक / मिनी-टेस्ट मोड' : 'Testbook-Style Mini-Test & Mock Mode')
                     : (language === 'hi' ? 'रिवीजन नोट्स एवं PDF मोड (Study Handouts)' : 'Revision Notes & Handouts')}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                  {activeTab === 'practice'
-                    ? (language === 'hi' ? 'हर सवाल का तुरंत समाधान देखें। कोई टाइमर का दबाव नहीं, गहरी समझ बनाएं।' : 'Instant solutions after every question. No timer stress — learn with deep concept clarity.')
-                    : activeTab === 'tests'
-                    ? (language === 'hi' ? 'परीक्षा हॉल जैसे टाइमर और नेगेटिव मार्किंग के साथ टेस्ट दें और अपनी रैंक देखें।' : 'Timed countdown, negative marking, and detailed rank analytics after submission.')
+                  {activeTab === 'tests'
+                    ? (language === 'hi' ? 'टाइमर और नेगेटिव मार्किंग के साथ टेस्ट दें; सबमिट करने के बाद Hide/Show समाधान देखें।' : 'Timed exam simulation with negative marking and post-submit Hide/Show solution review.')
                     : (language === 'hi' ? 'परीक्षा से पहले त्वरित रिवीजन के लिए महत्वपूर्ण सूत्र, तथ्य और PDF नोट्स पढ़ें।' : 'Key formulas, facts and PDF notes for rapid revision before the exam.')}
                 </span>
               </div>
@@ -847,7 +840,7 @@ export default function ChapterDetail() {
               </section>
             )}
 
-            {/* Unified Tab 1: Chapter Tests (10-Q Mini-Tests + Chapter Sets) */}
+            {/* Unified Tab 1: Chapter Tests (10-Q Mini-Tests + Published Chapter Tests) */}
             {activeTab === 'tests' && (
               <section className="space-y-3">
                 <div className="flex items-center justify-between px-1">
@@ -860,13 +853,13 @@ export default function ChapterDetail() {
                     </h2>
                   </div>
                   <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    {(practiceSets.length || practiceChunks.length || mockTests.length) > 0
-                      ? `${(practiceSets.length || practiceChunks.length) + mockTests.length} ${language === 'hi' ? 'टेस्ट उपलब्ध' : 'Tests Available'}`
+                    {(virtualMiniTestCount + chapterTests.length) > 0
+                      ? `${virtualMiniTestCount + chapterTests.length} ${language === 'hi' ? 'टेस्ट उपलब्ध' : 'Tests Available'}`
                       : ''}
                   </span>
                 </div>
 
-                {!hasPractice ? (
+                {!hasPractice && !hasTests ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <Sparkles size={24} className="mx-auto text-emerald-500 opacity-60" />
                     <strong className="block text-sm dark:text-white text-slate-900">{t('practiceUnavailable')}</strong>
@@ -874,102 +867,29 @@ export default function ChapterDetail() {
                   </div>
                 ) : (accessLoading || testsLoading) ? (
                   <LoadingSkeleton rows={3} />
-                ) : isLocked && visiblePracticeSets.length === 0 ? (
+                ) : accessError ? (
+                  <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
+                ) : testsError ? (
+                  <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{testsError}</div>
+                ) : isLocked && visibleChapterTests.length === 0 ? (
                   <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
                     <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
-                    <strong className="block text-sm dark:text-white text-slate-900">{language === 'hi' ? 'अभ्यास अनलॉक करें' : 'Unlock Practice'}</strong>
+                    <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
                     <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
                   </div>
-                ) : visiblePracticeSets.length > 0 ? (
-                  visiblePracticeSets.map((test) => {
-                    const pausedInfo = resumeAttempts[test.id];
-                    const hasIncomplete = Boolean(pausedInfo);
-                    const completedAttempt = completedAttempts[test.id];
-                    const isRetake = !hasIncomplete && Boolean(completedAttempt);
-                    const targetUrl = !user
-                      ? '#'
-                      : isRetake
-                        ? `/quiz/${test.id}?reattempt=1`
-                        : `/quiz/${test.id}`;
-
-                    return (
-                      <div
-                        key={test.id}
-                        className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-emerald-500/20 border-emerald-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-emerald-500/40 transition-colors"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl dark:bg-emerald-500/10 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                            <Sparkles size={20} />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
-                                {test.title}
-                              </strong>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
-                                {language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test'}
-                              </span>
-                              {!isLocked && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
-                                  {completedAttempt
-                                    ? (language === 'hi' ? '✓ पूर्ण' : '✓ Completed')
-                                    : hasIncomplete
-                                      ? (language === 'hi' ? 'जारी' : 'In Progress')
-                                      : (language === 'hi' ? 'अनलॉक' : 'Unlocked')}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-xs dark:text-slate-400 text-slate-500">
-                              {formatQuestions(Number(test.question_count) || 10, language)} • {language === 'hi' ? 'सबमिट के बाद समाधान देखें' : 'Testbook Mode • Solutions after submit'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="w-full sm:w-auto flex items-center gap-2">
-                          {isRetake && completedAttempt?.id && (
-                            <Link
-                              to={`/quiz/result/${completedAttempt.id}`}
-                              state={{ returnTo: location.pathname }}
-                              className="px-3.5 py-2.5 rounded-xl text-xs font-bold border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500/50 min-h-[44px] inline-flex items-center justify-center shrink-0"
-                            >
-                              {language === 'hi' ? 'परिणाम' : 'Result'}
-                            </Link>
-                          )}
-                          <Link
-                            className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98] shadow-sm ${
-                              hasIncomplete
-                                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                                : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
-                            }`}
-                            onClick={(event) => {
-                              if (!user) {
-                                event.preventDefault();
-                                setNotice(t('signInToStartTest'));
-                                return;
-                              }
-                              sessionStorage.setItem('last_quiz_return_url', location.pathname);
-                            }}
-                            onMouseEnter={warmQuiz}
-                            onTouchStart={warmQuiz}
-                            to={targetUrl}
-                            state={{ returnTo: location.pathname, autoResume: hasIncomplete, reattempt: isRetake }}
-                          >
-                            <span>
-                              {hasIncomplete
-                                ? (language === 'hi' ? 'अभ्यास जारी रखें' : 'Resume Practice')
-                                : isRetake
-                                  ? (language === 'hi' ? 'पुनः अभ्यास' : 'Retake Practice')
-                                  : (language === 'hi' ? 'अभ्यास शुरू करें' : 'Start Practice')}
-                            </span>
-                            <Play size={13} />
-                          </Link>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (practiceChunks.length > 0 || getPracticeSetChunkCount(practiceQuestionsCount, 10) > 0) ? (
+                ) : (virtualMiniTestCount === 0 && visibleChapterTests.length === 0) ? (
+                  <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
+                    <Sparkles size={24} className="mx-auto text-emerald-500 opacity-60" />
+                    <strong className="block text-sm dark:text-white text-slate-900">
+                      {language === 'hi' ? 'जल्द आ रहा है: अध्याय टेस्ट' : 'Coming Soon: Chapter Tests'}
+                    </strong>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {language === 'hi' ? 'इस अध्याय के टेस्ट जल्द ही जोड़े जाएँगे।' : 'Mini-tests for this chapter will be added soon.'}
+                    </span>
+                  </div>
+                ) : (
                   <div className="space-y-3">
-                    {Array.from({ length: practiceChunks.length || getPracticeSetChunkCount(practiceQuestionsCount, 10) }).map((_, setIdx) => {
+                    {!isLocked && virtualMiniTestCount > 0 && Array.from({ length: virtualMiniTestCount }).map((_, setIdx) => {
                       const chunk = practiceChunks[setIdx];
                       const start = chunk ? chunk.start : setIdx * 10;
                       const end = chunk ? chunk.end : Math.min(practiceQuestionsCount, (setIdx + 1) * 10);
@@ -978,15 +898,20 @@ export default function ChapterDetail() {
                         ? `मिनी-टेस्ट ${setIdx + 1} (प्रश्न ${start + 1}–${end})`
                         : `Mini-Test ${setIdx + 1} (Q ${start + 1}–${end})`;
                       return (
-                        <div key={setIdx} className="p-4 sm:p-5 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div key={`mini-${setIdx}`} className="p-4 sm:p-5 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-500 dark:text-indigo-400 text-sm font-black shrink-0">
                               {setIdx + 1}
                             </div>
                             <div className="min-w-0">
-                              <h3 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate">
-                                {setLabel}
-                              </h3>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate">
+                                  {setLabel}
+                                </h3>
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 shrink-0">
+                                  {language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test'}
+                                </span>
+                              </div>
                               <div className="flex items-center gap-3 text-xs dark:text-slate-400 text-slate-600 mt-0.5 flex-wrap">
                                 <span className="flex items-center gap-1">
                                   <CheckCircle2 size={12} className="text-emerald-500" />
@@ -1012,121 +937,118 @@ export default function ChapterDetail() {
                         </div>
                       );
                     })}
-                  </div>
-                ) : mockTests.length === 0 ? (
-                  <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
-                    <Sparkles size={24} className="mx-auto text-emerald-500 opacity-60" />
-                    <strong className="block text-sm dark:text-white text-slate-900">
-                      {language === 'hi' ? 'जल्द आ रहा है: अध्याय टेस्ट' : 'Coming Soon: Chapter Tests'}
-                    </strong>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {language === 'hi' ? 'इस अध्याय के टेस्ट जल्द ही जोड़े जाएँगे।' : 'Mini-tests for this chapter will be added soon.'}
-                    </span>
-                  </div>
-                ) : null}
 
-                {/* Merged Chapter Tests from tests table */}
-                {!accessLoading && !testsLoading && mockTests.length > 0 && (
-                  <div className="space-y-3 pt-1">
-                    {accessError ? (
-                      <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">{accessError}</div>
-                    ) : isLocked ? (
-                      <div className="p-8 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center space-y-2">
-                        <LockKeyhole size={24} className="mx-auto text-amber-500 opacity-60" />
-                        <strong className="block text-sm dark:text-white text-slate-900">{t('unlockLiveTests')}</strong>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">{t('freePreviewsNotes')}</span>
-                      </div>
-                    ) : testsError ? (
-                      <div className="p-3 rounded-2xl dark:bg-rose-950/40 bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
-                        {testsError}
-                      </div>
-                    ) : (
-                      mockTests.map((test) => {
-                    const attempts = testAttempts[test.id] || 0;
-                    const limit = Number(test.attempt_limit || 1);
-                    const pausedInfo = resumeAttempts[test.id];
-                    const hasIncomplete = Boolean(pausedInfo);
-                    const completedAttempt = completedAttempts[test.id];
-                    const exhausted = user && !hasIncomplete && attempts >= limit;
-                    const isRetake = !hasIncomplete && !exhausted && Boolean(completedAttempt);
-                    const targetUrl = (exhausted || !user)
-                      ? '#'
-                      : isRetake
-                        ? `/quiz/${test.id}?reattempt=1`
-                        : `/quiz/${test.id}`;
+                    {visibleChapterTests.map((test) => {
+                      const attempts = testAttempts[test.id] || 0;
+                      const limit = Number(test.attempt_limit || 1);
+                      const pausedInfo = resumeAttempts[test.id];
+                      const hasIncomplete = Boolean(pausedInfo);
+                      const completedAttempt = completedAttempts[test.id];
+                      const exhausted = user && !hasIncomplete && attempts >= limit;
+                      const isRetake = !hasIncomplete && !exhausted && Boolean(completedAttempt);
+                      const qCount = Number(test.question_count || 0);
+                      const isMiniSet = qCount > 0 && qCount <= 15 && Number(test.duration_minutes || 0) <= 15;
+                      const targetUrl = (exhausted || !user)
+                        ? '#'
+                        : isRetake
+                          ? `/quiz/${test.id}?reattempt=1`
+                          : `/quiz/${test.id}`;
 
-                    return (
-                      <div
-                        key={test.id}
-                        className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl dark:bg-indigo-500/10 bg-indigo-50 border dark:border-indigo-500/20 border-indigo-200 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                            <Clock3 size={20} />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                              <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
-                                {test.title}
-                              </strong>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40">
-                                {language === 'hi' ? 'टाइम्ड टेस्ट' : 'Timed Mock'}
+                      return (
+                        <div
+                          key={test.id}
+                          className="p-3.5 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                              isMiniSet
+                                ? 'dark:bg-emerald-500/10 bg-emerald-50 dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400'
+                                : 'dark:bg-indigo-500/10 bg-indigo-50 dark:border-indigo-500/20 border-indigo-200 text-indigo-600 dark:text-indigo-400'
+                            }`}>
+                              {isMiniSet ? <Sparkles size={20} /> : <Clock3 size={20} />}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                                <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
+                                  {test.title}
+                                </strong>
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                  isMiniSet
+                                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
+                                    : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/40'
+                                }`}>
+                                  {isMiniSet
+                                    ? (language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test')
+                                    : (language === 'hi' ? 'टाइम्ड टेस्ट' : 'Timed Mock')}
+                                </span>
+                                {test.is_free && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">
+                                    {language === 'hi' ? 'फ्री' : 'Free'}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-xs dark:text-slate-400 text-slate-500">
+                                {qCount > 0 ? `${formatQuestions(qCount, language)} • ` : ''}{formatMinutes(test.duration_minutes || 60, language)} • {attempts}/{limit}{' '}
+                                {t('attemptsUsed')}
                               </span>
                             </div>
-                            <span className="text-xs dark:text-slate-400 text-slate-500">
-                              {test.duration_minutes} {language === 'hi' ? 'मिनट' : 'min'} • {attempts}/{limit}{' '}
-                              {t('attemptsUsed')}
-                            </span>
+                          </div>
+
+                          <div className="w-full sm:w-auto flex items-center gap-2">
+                            {completedAttempt?.id && !hasIncomplete && (
+                              <Link
+                                to={`/quiz/result/${completedAttempt.id}`}
+                                state={{ returnTo: location.pathname }}
+                                className="px-3.5 py-2 rounded-xl text-xs font-bold border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500/50 min-h-[44px] inline-flex items-center justify-center shrink-0"
+                              >
+                                {language === 'hi' ? 'परिणाम' : 'Result'}
+                              </Link>
+                            )}
+                            <Link
+                              className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-colors active:scale-98 shadow-sm ${
+                                exhausted
+                                  ? 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300 pointer-events-none'
+                                  : hasIncomplete
+                                    ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
+                                    : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
+                              }`}
+                              onClick={(event) => {
+                                if (exhausted || !user) {
+                                  event.preventDefault();
+                                  setNotice(exhausted ? t('limitReached') : t('signInToStartTest'));
+                                  return;
+                                }
+                                sessionStorage.setItem('last_quiz_return_url', location.pathname);
+                              }}
+                              onMouseEnter={warmQuiz}
+                              onTouchStart={warmQuiz}
+                              to={targetUrl}
+                              state={{ returnTo: location.pathname, autoResume: hasIncomplete, reattempt: isRetake }}
+                            >
+                              <span>
+                                {hasIncomplete
+                                  ? (language === 'hi' ? 'टेस्ट जारी रखें' : 'Resume Test')
+                                  : exhausted
+                                    ? t('limitReached')
+                                    : isRetake
+                                      ? (language === 'hi' ? 'पुनः प्रयास' : 'Retake Test')
+                                      : t('startTest')}
+                              </span>
+                              <Play size={13} />
+                            </Link>
                           </div>
                         </div>
+                      );
+                    })}
 
-                        <div className="w-full sm:w-auto flex items-center gap-2">
-                          {completedAttempt?.id && !hasIncomplete && (
-                            <Link
-                              to={`/quiz/result/${completedAttempt.id}`}
-                              state={{ returnTo: location.pathname }}
-                              className="px-3.5 py-2 rounded-xl text-xs font-bold border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500/50 min-h-[44px] inline-flex items-center justify-center shrink-0"
-                            >
-                              {language === 'hi' ? 'परिणाम' : 'Result'}
-                            </Link>
-                          )}
-                          <Link
-                            className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[44px] transition-colors active:scale-98 shadow-sm ${
-                              exhausted
-                                ? 'dark:bg-slate-800 bg-slate-100 text-slate-400 border border-slate-300 pointer-events-none'
-                                : hasIncomplete
-                                  ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 font-black'
-                                  : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold border border-indigo-400/20'
-                            }`}
-                            onClick={(event) => {
-                              if (exhausted || !user) {
-                                event.preventDefault();
-                                setNotice(exhausted ? t('limitReached') : t('signInToStartTest'));
-                                return;
-                              }
-                              sessionStorage.setItem('last_quiz_return_url', location.pathname);
-                            }}
-                            onMouseEnter={warmQuiz}
-                            onTouchStart={warmQuiz}
-                            to={targetUrl}
-                            state={{ returnTo: location.pathname, autoResume: hasIncomplete, reattempt: isRetake }}
-                          >
-                            <span>
-                              {hasIncomplete
-                                ? (language === 'hi' ? 'टेस्ट जारी रखें' : 'Resume Test')
-                                : exhausted
-                                  ? t('limitReached')
-                                  : isRetake
-                                    ? (language === 'hi' ? 'पुनः प्रयास' : 'Retake Test')
-                                    : t('startTest')}
-                            </span>
-                            <Play size={13} />
-                          </Link>
-                        </div>
+                    {isLocked && visibleChapterTests.length > 0 && (
+                      <div className="p-4 rounded-2xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200 flex items-center gap-3">
+                        <LockKeyhole size={18} className="text-amber-500 shrink-0" />
+                        <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                          {t('unlockLiveTests')} — {t('freePreviewsNotes')}
+                        </span>
                       </div>
-                    );
-                  })
-                )}
+                    )}
                   </div>
                 )}
               </section>

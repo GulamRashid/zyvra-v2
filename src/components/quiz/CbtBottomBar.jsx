@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Grid3X3,
   LoaderCircle,
-  Lock,
   RotateCcw
 } from 'lucide-react';
 
@@ -14,7 +13,6 @@ const CbtBottomBar = memo(function CbtBottomBar({
   language = 'en',
   currentIndex = 0,
   questionsCount = 0,
-  isImmediate = false,
   hasAnswer = false,
   isMarked = false,
   focusWidth = false,
@@ -31,21 +29,7 @@ const CbtBottomBar = memo(function CbtBottomBar({
 }) {
   const isHi = language === 'hi';
 
-  const statusNode = isImmediate ? (
-    hasAnswer ? (
-      <div
-        className="px-3 py-1.5 rounded-full dark:bg-indigo-950/40 bg-indigo-50 border dark:border-indigo-500/25 border-indigo-200 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center gap-1.5 select-none whitespace-nowrap"
-        title="Answer is permanently locked"
-      >
-        <Lock size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-        <span>{isHi ? 'उत्तर लॉक है' : 'Answer Locked'}</span>
-      </div>
-    ) : (
-      <div className="px-3 py-1.5 rounded-full dark:bg-slate-900/40 bg-slate-100 border dark:border-slate-800 border-slate-300 text-slate-500 dark:text-slate-400 text-xs font-medium inline-flex items-center select-none whitespace-nowrap">
-        <span>{isHi ? 'अनुत्तरित' : 'Unanswered'}</span>
-      </div>
-    )
-  ) : hasAnswer ? (
+  const statusNode = hasAnswer ? (
     <div className="flex items-center gap-1.5 flex-wrap">
       <div className="px-3 py-1.5 rounded-full dark:bg-emerald-950/40 bg-emerald-50 border dark:border-emerald-500/25 border-emerald-200 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 select-none whitespace-nowrap">
         <Check size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -72,8 +56,8 @@ const CbtBottomBar = memo(function CbtBottomBar({
 
   return (
     <div className="cbt-bottom-bar space-y-2 sm:space-y-2.5 pt-2.5 sm:pt-3 mt-3 border-t dark:border-slate-700/60 border-slate-200">
-      {/* Mobile status strip (compact, only when answered/locked so mobile bar stays sleek) */}
-      {(hasAnswer || isImmediate) && (
+      {/* Mobile status strip (compact, only when answered so mobile bar stays sleek) */}
+      {hasAnswer && (
         <div className="flex sm:hidden items-center justify-between gap-2">
           {statusNode}
         </div>

@@ -211,10 +211,10 @@ export default function StudentWallet() {
                 navigate('/profile', { replace: true });
               }
             }}
-            className="w-8 h-8 rounded-lg dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 shadow-xs active:scale-95 transition-colors"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-white shrink-0 shadow-xs active:scale-95 transition-colors"
             aria-label={isHindi ? 'वापस जाएँ' : 'Back'}
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={16} />
           </button>
           <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
             {isHindi ? 'आपके रिवार्ड्स और कॉइन्स' : 'Your Rewards & Currency'}

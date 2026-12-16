@@ -96,7 +96,7 @@ export default function ProfileIdentityCard({
                   <button
                     type="button"
                     onClick={onOpenEditProfile}
-                    className="inline-flex items-center gap-1 min-h-[36px] text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-1 -ml-1 text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold"
                   >
                     <Phone size={11} />
                     <span>{isHindi ? '+ व्हाट्सऐप / मोबाइल जोड़ें' : '+ Add WhatsApp / Mobile'}</span>

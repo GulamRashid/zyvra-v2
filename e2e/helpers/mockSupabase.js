@@ -158,8 +158,11 @@ export async function installSupabaseMocks(page, options = {}) {
       if (rpcName === 'get_published_test_question_counts') {
         return json([{ test_id: 'test-e2e-1', question_count: 2 }]);
       }
-      if (rpcName === 'check_content_access') {
+      if (rpcName === 'check_content_access' || rpcName === 'check_user_access') {
         return json(isUnlocked);
+      }
+      if (rpcName === 'get_published_chapter_resources') {
+        return json([]);
       }
       if (rpcName === 'start_test_attempt') {
         return json({
@@ -380,6 +383,14 @@ export async function installSupabaseMocks(page, options = {}) {
     return json(isSingle ? null : []);
   });
 
+  await page.route('**/api/practice-questions', async (route) => {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ questions: [] }),
+    });
+  });
+
   // Mock Payment API endpoints
   await page.route('**/api/create-order', async (route) => {
     const body = route.request().postDataJSON?.() || {};
@@ -390,7 +401,7 @@ export async function installSupabaseMocks(page, options = {}) {
       body: JSON.stringify({
         order_id: 'order_e2e_1',
         razorpay_order_id: 'order_rzp_e2e_1',
-        amount_paise: 15900,
+        amount_paise: Math.round(Number(body?.amount || 159.2) * 100),
         currency: 'INR',
         keyId: 'rzp_test_e2e',
       }),

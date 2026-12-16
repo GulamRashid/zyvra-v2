@@ -8,7 +8,6 @@ import {
   EyeOff,
   Gift,
   KeyRound,
-  Mail,
   Smartphone,
   Loader2,
   X
@@ -468,17 +467,16 @@ export default function AuthPage() {
     setTakeoverError('');
 
     try {
-      // 1. Evict oldest session via RPC so a slot is freed
-      const { data: rpcData, error: rpcError } = await supabase.rpc('evict_oldest_device_session', {
-        p_email: cleanEmail,
-        p_password: password
+      // 1. Evict oldest session via rate-limited server endpoint so a slot is freed
+      const evictRes = await fetch('/api/evict-device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password })
       });
+      const rpcData = await evictRes.json().catch(() => null);
 
-      if (rpcError) {
-        throw new Error(rpcError.message || 'Unable to sign out prior device.');
-      }
-      if (rpcData && rpcData.success === false) {
-        throw new Error(rpcData.error || 'Unable to sign out prior device.');
+      if (!evictRes.ok || rpcData?.success === false) {
+        throw new Error(rpcData?.error || 'Unable to sign out prior device.');
       }
 
       // 2. Sign in on this device now that slot is open
@@ -621,9 +619,9 @@ export default function AuthPage() {
               />
             </div>
           </div>
-          <span className="zyvra-auth-display text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="zyvra-auth-display text-2xl font-bold text-slate-900 dark:text-white m-0">
             ZYVRA
-          </span>
+          </h1>
         </a>
 
         {/* Single Concise Line About the App */}
@@ -661,7 +659,7 @@ export default function AuthPage() {
           {step === 'mfa' ? (
             <>
               <button
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-4 min-h-[36px]"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-3 min-h-[44px]"
                 type="button"
                 onClick={async () => {
                   await supabase?.auth?.signOut?.().catch(() => {});
@@ -713,7 +711,7 @@ export default function AuthPage() {
           ) : step === 'verify' ? (
             <>
               <button
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-4 min-h-[36px]"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-3 min-h-[44px]"
                 type="button"
                 onClick={() => { setStep('form'); setError(''); setMessage(''); }}
               >
@@ -798,7 +796,7 @@ export default function AuthPage() {
                 {cooldown ? (
                   <span>{language === 'hi' ? 'दोबारा कोड भेजें ' : 'Resend code in '}<strong>00:{String(cooldown).padStart(2, '0')}</strong></span>
                 ) : (
-                  <button className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px]" type="button" disabled={busy} onClick={handleSendOtp}>
+                  <button className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[44px] inline-flex items-center px-2" type="button" disabled={busy} onClick={handleSendOtp}>
                     {language === 'hi' ? 'कोड दोबारा भेजें' : 'Resend code'}
                   </button>
                 )}
@@ -821,7 +819,7 @@ export default function AuthPage() {
                     type="button"
                     role="tab"
                     aria-selected={mode === 'signin'}
-                    className={`relative z-10 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-colors ${
+                    className={`relative z-10 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                       mode === 'signin'
                         ? 'text-white'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -834,7 +832,7 @@ export default function AuthPage() {
                     type="button"
                     role="tab"
                     aria-selected={mode === 'signup'}
-                    className={`relative z-10 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-colors ${
+                    className={`relative z-10 py-2 min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                       mode === 'signup'
                         ? 'text-white'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -850,7 +848,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => switchMode('signin')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-3 min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 mb-2 min-h-[44px]"
                 >
                   <ArrowLeft size={14} /> {language === 'hi' ? 'वापस साइन इन पर' : 'Back to Sign In'}
                 </button>
@@ -893,7 +891,7 @@ export default function AuthPage() {
                       onClick={() => setShowPassword(!showPassword)}
                       aria-pressed={showPassword}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -903,14 +901,14 @@ export default function AuthPage() {
                     <button
                       type="button"
                       onClick={() => switchMode('otp')}
-                      className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px] inline-flex items-center"
+                      className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[44px] inline-flex items-center"
                     >
                       {language === 'hi' ? 'ईमेल OTP से लॉगिन' : 'Use Email OTP'}
                     </button>
                     <button
                       type="button"
                       onClick={() => switchMode('recovery')}
-                      className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 min-h-[36px] inline-flex items-center transition"
+                      className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 min-h-[44px] inline-flex items-center transition"
                     >
                       {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
                     </button>
@@ -969,7 +967,7 @@ export default function AuthPage() {
                       onClick={() => setShowPassword(!showPassword)}
                       aria-pressed={showPassword}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -995,7 +993,7 @@ export default function AuthPage() {
                       </span>
                       <button
                         type="button"
-                        className="text-slate-400 hover:text-rose-500 p-1 rounded-lg"
+                        className="text-slate-400 hover:text-rose-500 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg"
                         aria-label={language === 'hi' ? 'रेफरल कोड हटाएं' : 'Remove referral code'}
                         onClick={() => {
                           setRefCode('');
@@ -1015,7 +1013,7 @@ export default function AuthPage() {
                     <div className="flex items-center gap-2">
                       <input
                         id="auth-referral-input"
-                        className="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-xs uppercase font-mono tracking-wider text-slate-900 dark:text-white"
+                        className="flex-1 px-3 py-2 min-h-[44px] rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-800 text-xs uppercase font-mono tracking-wider text-slate-900 dark:text-white"
                         value={refCode}
                         onChange={(event) => {
                           const val = event.target.value.trim().toUpperCase();
@@ -1033,8 +1031,9 @@ export default function AuthPage() {
                       />
                       <button
                         type="button"
+                        aria-label={language === 'hi' ? 'रद्द करें' : 'Cancel'}
                         onClick={() => { setShowReferralInput(false); setRefCode(''); }}
-                        className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 min-h-[40px]"
+                        className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center"
                       >
                         <X size={14} />
                       </button>
@@ -1043,7 +1042,7 @@ export default function AuthPage() {
                     <button
                       type="button"
                       onClick={() => setShowReferralInput(true)}
-                      className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 inline-flex items-center gap-1"
+                      className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 inline-flex items-center gap-1 min-h-[44px]"
                     >
                       <Gift size={12} /> {language === 'hi' ? '+ रेफरल कोड है?' : '+ Have a referral code?'}
                     </button>
@@ -1164,7 +1163,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={guestEntry}
-                  className="w-full mt-3 py-2 min-h-[40px] text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                  className="w-full mt-2 py-2 min-h-[44px] text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
                 >
                   {language === 'hi' ? 'अतिथि के रूप में देखें →' : 'Continue as guest →'}
                 </button>
@@ -1176,11 +1175,11 @@ export default function AuthPage() {
 
       {/* Ultra-Minimal Footer */}
       <footer className="relative z-10 text-center text-xs text-slate-500 dark:text-slate-500 flex items-center justify-center gap-2">
-        <Link to="/privacy" className="hover:underline min-h-[36px] inline-flex items-center px-1">
+        <Link to="/privacy" className="hover:underline min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2">
           {language === 'hi' ? 'गोपनीयता' : 'Privacy'}
         </Link>
         <span>·</span>
-        <Link to="/terms" className="hover:underline min-h-[36px] inline-flex items-center px-1">
+        <Link to="/terms" className="hover:underline min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2">
           {language === 'hi' ? 'नियम' : 'Terms'}
         </Link>
       </footer>

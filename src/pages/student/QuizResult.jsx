@@ -153,6 +153,8 @@ export default function QuizResult() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiContext, setAiContext] = useState('');
+  const [aiRequestKey, setAiRequestKey] = useState('');
+  const [aiQuestionPreview, setAiQuestionPreview] = useState('');
   const aiModalOpenRef = useRef(false);
   aiModalOpenRef.current = aiModalOpen;
 
@@ -370,19 +372,27 @@ export default function QuizResult() {
     const correctKey = solStatus.correctKey || normalizeCorrectAnswer(solItem.correct_answer || q.correct_answer, q.options || solItem.options);
     const studentSel = solStatus.chosenKey || null;
     const hasSelection = solStatus.hasSelection;
+    const isRightAnswer = Boolean(solStatus.isCorrect || (hasSelection && correctKey && studentSel === correctKey));
+    const qId = q.id || solItem.question_id || solItem.id || (qText || '').slice(0, 48);
 
     const contextStr = `Exam: ${result?.test_title || 'Mock Test'}\nQuestion:\n${qText}\n\nOptions:\n${optionsStr}\n\nCorrect Answer: Option ${correctKey}\nStudent Answer: ${hasSelection ? `Option ${studentSel}` : 'Skipped / Unanswered'}`;
-    
-    const promptStr = !hasSelection
+
+    const promptStr = isRightAnswer
       ? (language === 'hi'
-          ? `मैंने यह प्रश्न छोड़ दिया था क्योंकि मुझे इसमें संदेह था। कृपया इसका मूल कॉन्सेप्ट, सही उत्तर (विकल्प ${correctKey}) और इसे परीक्षा में तुरंत हल करने का आसान तरीका समझाएं।`
-          : `I skipped this question due to doubt. Please explain the core concept, why Option ${correctKey} is correct, and an easy method to solve it.`)
-      : (language === 'hi'
-          ? `मैंने इस प्रश्न में विकल्प ${studentSel} चुना जो गलत था, जबकि सही उत्तर विकल्प ${correctKey} है। कृपया मुझे बताएं कि मेरी सोच में क्या चूक हुई, सही उत्तर के पीछे का कॉन्सेप्ट क्या है, और इसे याद रखने की ट्रिक क्या है।`
-          : `I selected Option ${studentSel} which was incorrect; the correct answer is Option ${correctKey}. Please explain where my reasoning went wrong, the core concept, and a memory tip to never miss this.`);
+          ? `मैंने इस प्रश्न का सही उत्तर (विकल्प ${correctKey}) चुना था। कृपया इसके पीछे का मूल कॉन्सेप्ट, 10-सेकंड की परीक्षा ट्रिक और इससे जुड़े संभावित नए प्रश्न संक्षेप में समझाएं।`
+          : `I answered this correctly (Option ${correctKey}). Please explain the core concept concisely, a fast exam trick, and any related exam trap to watch out for.`)
+      : !hasSelection
+        ? (language === 'hi'
+            ? `मैंने यह प्रश्न छोड़ दिया था क्योंकि मुझे इसमें संदेह था। कृपया इसका मूल कॉन्सेप्ट, सही उत्तर (विकल्प ${correctKey}) और इसे परीक्षा में तुरंत हल करने का आसान तरीका समझाएं।`
+            : `I skipped this question due to doubt. Please explain the core concept, why Option ${correctKey} is correct, and an easy method to solve it.`)
+        : (language === 'hi'
+            ? `मैंने इस प्रश्न में विकल्प ${studentSel} चुना जो गलत था, जबकि सही उत्तर विकल्प ${correctKey} है। कृपया मुझे बताएं कि मेरी सोच में क्या चूक हुई, सही उत्तर के पीछे का कॉन्सेप्ट क्या है, और इसे याद रखने की ट्रिक क्या है।`
+            : `I selected Option ${studentSel} which was incorrect; the correct answer is Option ${correctKey}. Please explain where my reasoning went wrong, the core concept, and a memory tip to never miss this.`);
 
     setAiContext(contextStr);
     setAiPrompt(promptStr);
+    setAiQuestionPreview(qText || '');
+    setAiRequestKey(`${attemptId || 'result'}:${qId}`);
     setAiModalOpen(true);
   };
 
@@ -708,7 +718,7 @@ export default function QuizResult() {
     });
 
     return () => { active = false; };
-  }, [supabase, attemptId, refreshAccount, user?.id]);
+  }, [supabase, attemptId, refreshAccount, user?.id, location.state?.virtualAttempt]);
 
   // Processed scorecard numbers
   const scorecard = useMemo(() => {
@@ -2847,6 +2857,9 @@ export default function QuizResult() {
         initialPrompt={aiPrompt}
         initialContext={aiContext}
         examTitle={result?.test_title}
+        autoSend={Boolean(aiPrompt)}
+        requestKey={aiRequestKey}
+        questionPreview={aiQuestionPreview}
       />
     </div>
   );

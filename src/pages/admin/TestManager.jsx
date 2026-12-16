@@ -88,7 +88,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
       folder_id: resolvedFolderId,
       exam_id: resolvedFolderObj?.exam_id || null,
       test_type: values.test_type || 'chapter_test',
-      solution_mode: values.solution_mode || 'after_submit',
+      solution_mode: 'after_submit',
       status: String(values.status || 'draft').toLowerCase()
     };
     setSaving(true);
@@ -105,7 +105,7 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
   const handleTestKeyDown = (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      if (!saving) save(e);
+      if (!saving) void save(e);
     } else if (e.key === 'Escape') {
       onClose();
     }
@@ -250,13 +250,10 @@ function TestEditor({ test, chapters, folders, exams, linkedOptionCounts, onClos
     <label className="field-label">Instructions<textarea className="text-input content-textarea" rows="3" value={values.instructions || ''} onChange={(event) => setField('instructions', event.target.value)} placeholder="Instructions shown before the student starts." /></label>
     <label className="content-switch"><input type="checkbox" checked={Boolean(values.coin_reward_enabled)} onChange={(event) => setField('coin_reward_enabled', event.target.checked)} /><span>Enable Zyvra Coins reward (qualification and first-attempt rules enforced by server)</span></label>
     <label className="content-switch"><input type="checkbox" checked={Boolean(values.shuffle_options)} onChange={(event) => setField('shuffle_options', event.target.checked)} /><span>Shuffle options per attempt (deterministic per-attempt order; Option E &amp; &ldquo;All/None of the above&rdquo; stay pinned at the bottom)</span></label>
-    <label className="field-label">Answer & explanation display
-      <select className="text-input" value={values.solution_mode || 'after_submit'} onChange={(event) => setField('solution_mode', event.target.value)}>
-        <option value="after_submit">Exam Mode (परीक्षा मोड — सबमिट करने के बाद रिजल्ट व समाधान दिखेगा)</option>
-        <option value="immediate">Practice Mode (प्रैक्टिस मोड — विकल्प चुनते ही तुरंत सही उत्तर व व्याख्या दिखेगी)</option>
-      </select>
-      <small>Practice mode reveals correct answer, explanation, and option notes right as the student picks an answer.</small>
-    </label>
+    <div className="p-3 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200 text-xs text-slate-600 dark:text-slate-300">
+      <strong className="font-bold text-slate-800 dark:text-slate-100 block mb-0.5">Unified Exam Evaluation (Testbook Standard)</strong>
+      <span>Answers and explanations unlock cleanly in the post-submit review screen with Hide/Show Solutions toggle.</span>
+    </div>
     <label className="field-label">Availability
       <select className="text-input" value={values.status} onChange={(event) => { setField('status', event.target.value); setError(''); }}>
         <option value="draft">Draft (केवल एडमिन को दिखेगा — अप्रकाशित)</option>

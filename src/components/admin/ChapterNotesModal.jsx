@@ -399,7 +399,7 @@ export default function ChapterNotesModal({ chapter, exam, onClose, onSaved }) {
         title: title.trim(),
         resource_type: normalizeChapterResourceType(externalType, 'pdf'),
         note_format: isJson ? 'structured_json' : 'pdf',
-        storage_provider: isJson ? 'url' : 'url',
+        storage_provider: 'url',
         file_url: cleanUrl,
         raw_url: isJson ? cleanUrl : null,
         file_size: String(fileSize || '').trim() || null,

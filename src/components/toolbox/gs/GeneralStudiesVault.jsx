@@ -68,6 +68,9 @@ export default function GeneralStudiesVault() {
           setSectionsBySubject((prev) => ({ ...prev, [activeSubject]: sections || [] }));
         }
       })
+      .catch((err) => {
+        console.warn('Unable to load GS sections:', err?.message || err);
+      })
       .finally(() => {
         if (!cancelled) setLoadingSubject(false);
       });

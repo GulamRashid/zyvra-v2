@@ -153,7 +153,9 @@ export default function StudentToolbox() {
   const [currentView, setCurrentView] = useState('main-menu');
   const [activeCategory, setActiveCategory] = useState(null);
   const [activeTool, setActiveTool] = useState(null);
+  const [aiGuruOpen, setAiGuruOpen] = useState(false);
   const [aiGuruPrompt, setAiGuruPrompt] = useState('');
+  const [aiGuruAutoSend, setAiGuruAutoSend] = useState(false);
   const [unlockTool, setUnlockTool] = useState(null);
   const [pomodoro, setPomodoro, pomodoroSyncState] = useStudentToolboxData('pomodoro', POMODORO_DEFAULT);
   const [userMistakes] = useStudentToolboxData('mistakes', []);
@@ -388,9 +390,11 @@ export default function StudentToolbox() {
     setActiveTool(tool.id);
     setCurrentView('active-tool');
   };
-  const openAiGuru = (prompt = '') => {
+  const openAiGuru = (prompt = '', autoSend = Boolean(prompt)) => {
+    void recordStudyActivity(supabase, user?.id, 'toolbox_practice');
     setAiGuruPrompt(prompt);
-    openTool(AI_GURU_TOOL);
+    setAiGuruAutoSend(autoSend);
+    setAiGuruOpen(true);
   };
   const goBack = () => {
     setActiveTool(null);
@@ -578,16 +582,6 @@ export default function StudentToolbox() {
     if (activeTool === 'blood-relations') return <BloodRelations />;
     if (activeTool === 'direction-compass') return <DirectionCompass />;
     if (activeTool === 'dice-rules') return <DiceRules />;
-    if (activeTool === 'zyvra-ai-guru') return (
-      <ZyvraAiGuruModal
-        isOpen={true}
-        onClose={() => {
-          setAiGuruPrompt('');
-          goBack();
-        }}
-        initialPrompt={aiGuruPrompt}
-      />
-    );
     if (activeTool === 'risk-simulator') return <NegativeMarkingSimulator />;
     if (activeTool === 'gs-vault') return <GeneralStudiesVault />;
     if (activeTool === 'geo-map-explorer') return <IndiaGeoMap />;
@@ -651,7 +645,7 @@ export default function StudentToolbox() {
                 onChange={(event) => setToolSearch(event.target.value)}
                 placeholder={language === 'hi' ? 'टूल्स खोजें...' : 'Search tools...'}
                 aria-label={t('tbSearchTools')}
-                className="min-w-0 flex-1 bg-transparent py-2 text-xs sm:text-sm font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-white text-slate-900"
+                className="min-w-0 flex-1 min-h-[44px] bg-transparent py-2.5 text-xs sm:text-sm font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500 dark:text-white text-slate-900"
               />
               {toolSearch && (
                 <button
@@ -943,6 +937,23 @@ export default function StudentToolbox() {
               </div>
             )}
           </div>
+        )}
+
+        {/* Zyvra AI Guru Overlay Modal */}
+        {aiGuruOpen && (
+          <Suspense fallback={null}>
+            <ZyvraAiGuruModal
+              isOpen={aiGuruOpen}
+              onClose={() => {
+                setAiGuruOpen(false);
+                setAiGuruPrompt('');
+                setAiGuruAutoSend(false);
+              }}
+              initialPrompt={aiGuruPrompt}
+              autoSend={aiGuruAutoSend}
+              requestKey={aiGuruPrompt ? `toolbox:${aiGuruPrompt}` : ''}
+            />
+          </Suspense>
         )}
 
         {/* Unlock Modal & Checkout Modal */}

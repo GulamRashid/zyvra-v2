@@ -1,11 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Compass, Home, User, Wrench } from 'lucide-react';
+import { ClipboardList, Compass, Home, User } from 'lucide-react';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 
 const navItems = [
   { to: '/', key: 'home', labelEn: 'Home', labelHi: 'होम', Icon: Home },
+  { to: '/tests', key: 'tests', labelEn: 'Tests', labelHi: 'टेस्ट', Icon: ClipboardList },
   { to: '/explore', key: 'explore', labelEn: 'Exams', labelHi: 'परीक्षाएं', Icon: Compass },
-  { to: '/toolbox', key: 'toolbox', labelEn: 'Toolbox', labelHi: 'टूल्स', Icon: Wrench },
   { to: '/profile', key: 'profile', labelEn: 'Profile', labelHi: 'प्रोफ़ाइल', Icon: User }
 ];
 
@@ -26,22 +26,23 @@ export default function StudentBottomNav() {
     if (item.key === 'home') {
       return location.pathname === '/';
     }
+    if (item.key === 'tests') {
+      return location.pathname.startsWith('/tests') || location.pathname.startsWith('/quiz');
+    }
     if (item.key === 'explore') {
       const isOrdersView = location.pathname.startsWith('/purchases') && location.search.includes('tab=orders');
       return location.pathname.startsWith('/explore') ||
              location.pathname.startsWith('/syllabus') ||
-             location.pathname.startsWith('/tests') ||
+             location.pathname.startsWith('/notes') ||
              (location.pathname.startsWith('/purchases') && !isOrdersView) ||
              location.pathname.startsWith('/my-courses') ||
              location.pathname.startsWith('/courses') ||
              location.pathname.startsWith('/chapter') ||
              location.pathname.startsWith('/folder');
     }
-    if (item.key === 'toolbox') {
-      return location.pathname.startsWith('/toolbox');
-    }
     if (item.key === 'profile') {
       return location.pathname.startsWith('/profile') ||
+             location.pathname.startsWith('/toolbox') ||
              (location.pathname.startsWith('/purchases') && location.search.includes('tab=orders')) ||
              location.pathname.startsWith('/wallet') ||
              location.pathname.startsWith('/bookmarks') ||

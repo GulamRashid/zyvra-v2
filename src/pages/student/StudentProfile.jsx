@@ -562,7 +562,7 @@ export default function StudentProfile() {
                 <span className="text-xs font-black dark:text-white text-slate-900 block">{validTill}</span>
                 <Link
                   to="/purchases"
-                  className="text-[10px] text-amber-500 hover:underline font-bold inline-block"
+                  className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold inline-flex items-center min-h-[44px] px-2 -mr-2"
                 >
                   {isHindi ? 'विवरण देखें →' : 'View Details →'}
                 </Link>
@@ -586,9 +586,9 @@ export default function StudentProfile() {
               <BarChart3 size={14} className="text-indigo-500" />
               <span>{isHindi ? 'प्रगति ट्रैकर' : 'Progress Tracker'}</span>
             </h3>
-            <Link to="/analytics" className="text-[11px] text-indigo-500 hover:text-indigo-400 font-bold flex items-center gap-0.5">
+            <Link to="/analytics" className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 font-bold inline-flex items-center gap-0.5 min-h-[44px] px-2 -mr-2">
               <span>{isHindi ? 'पूरा विश्लेषण' : 'Full Analytics'}</span>
-              <ChevronRight size={12} />
+              <ChevronRight size={13} />
             </Link>
           </div>
 
@@ -664,7 +664,10 @@ export default function StudentProfile() {
             </Link>
 
             {/* 4. Accuracy % */}
-            <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm">
+            <Link
+              to="/analytics"
+              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-emerald-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm active:scale-95 transition-colors"
+            >
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
                 <CheckCircle2 size={16} />
               </div>
@@ -678,7 +681,7 @@ export default function StudentProfile() {
               <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
                 {isHindi ? 'सटीकता' : 'Accuracy'}
               </div>
-            </div>
+            </Link>
           </div>
         </section>
 
@@ -707,8 +710,8 @@ export default function StudentProfile() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-semibold text-xs tabular-nums">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-semibold text-xs tabular-nums whitespace-nowrap shrink-0">
                 <Coins size={13} className="text-amber-600 dark:text-amber-400 shrink-0" />
                 {!walletLoaded ? (
                   <span className="inline-block h-3.5 w-8 rounded bg-amber-500/25 opacity-60" aria-hidden="true" />
@@ -814,7 +817,19 @@ export default function StudentProfile() {
                 <ChevronRight size={16} className="text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-colors" />
               </div>
             </Link>
+          </div>
+        </section>
 
+        {/* SECTION 2: PASS, ORDERS & REWARDS */}
+        <section className="space-y-2">
+          <div className="px-1 flex items-center justify-between">
+            <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
+              <span>{isHindi ? 'पास, ऑर्डर और इनाम' : 'Pass, Orders & Rewards'}</span>
+            </h3>
+            <span className="text-[10px] text-slate-400 font-semibold">{isHindi ? 'खरीदारी व रिवार्ड्स' : 'Purchases & Rewards'}</span>
+          </div>
+
+          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
             {/* My Orders & Receipts */}
             <Link
               to="/purchases?tab=orders"
@@ -834,77 +849,6 @@ export default function StudentProfile() {
                 </div>
               </div>
               <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors shrink-0" />
-            </Link>
-
-            {/* Goal Setting & Target Exams */}
-            <button
-              type="button"
-              onClick={() => {
-                setDailyTarget(Number(profile?.daily_goal_target || 50));
-                setTargets(normalizeTargetExams(profile?.target_exams));
-                setGoalsModalOpen(true);
-              }}
-              className="w-full flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group text-left"
-            >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
-                  <Target size={18} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                    {isHindi ? 'दैनिक लक्ष्य व लक्ष्य परीक्षा' : 'Daily Goal & Target Exam'}
-                  </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    {isHindi
-                      ? 'रोजाना प्रश्न लक्ष्य और अपनी लक्ष्य परीक्षा चुनें'
-                      : 'Set your daily question target & exam track'}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold dark:bg-purple-950/60 bg-purple-50 dark:text-purple-300 text-purple-700 border dark:border-purple-800/50 border-purple-200">
-                  {dailyTarget} {isHindi ? 'प्रश्न/दिन' : 'Qs/day'}
-                </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-colors" />
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* SECTION 2: PASS, WALLET & REWARDS */}
-        <section className="space-y-2">
-          <div className="px-1 flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
-              <span>{isHindi ? 'पास और इनाम' : 'Pass & Rewards'}</span>
-            </h3>
-            <span className="text-[10px] text-slate-400 font-semibold">{isHindi ? 'खरीदारी व रिवार्ड्स' : 'Purchases & Rewards'}</span>
-          </div>
-
-          <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
-            {/* My Purchases & Active Pass */}
-            <Link
-              to="/purchases"
-              className="flex items-center justify-between gap-3 p-3.5 min-h-[56px] hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
-            >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-                  <Crown size={18} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
-                    {isHindi ? 'मेरे परीक्षा पैक और ज़ीव्रा पास' : 'My Exams & Zyvra Pass'}
-                  </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
-                    {isHindi ? 'सक्रिय परीक्षा पैक और पास स्थिति देखें' : 'Active exam packs & Zyvra Pass status'}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                  {isPro ? (isHindi ? 'सक्रिय पास' : 'Active Pass') : (isHindi ? 'प्लान देखें' : 'View Plans')}
-                </span>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-colors" />
-              </div>
             </Link>
 
             {/* Refer & Earn Friends (Unified live platform_settings rate) */}
@@ -988,7 +932,7 @@ export default function StudentProfile() {
           <button
             type="button"
             onClick={handleSignOut}
-            className="w-full py-3.5 rounded-2xl dark:bg-rose-950/30 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/50 border dark:border-rose-800/40 border-rose-200 dark:text-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-2 transition-colors active:scale-95 shadow-sm"
+            className="w-full min-h-[44px] py-3 rounded-2xl dark:bg-rose-950/30 bg-rose-50 hover:bg-rose-100 dark:hover:bg-rose-900/50 border dark:border-rose-800/40 border-rose-200 dark:text-rose-300 text-rose-700 text-xs font-black flex items-center justify-center gap-2 transition-colors active:scale-95 shadow-sm"
           >
             <LogOut size={16} />
             <span>{isHindi ? 'खाते से लॉग आउट करें' : 'Sign Out of Account'}</span>
@@ -1014,7 +958,7 @@ export default function StudentProfile() {
             <div className="flex items-center justify-between pb-2 border-b dark:border-slate-800 border-slate-200">
               <h3 id="profile-edit-modal-title" className="text-base font-bold flex items-center gap-2">
                 <Edit3 size={18} className="text-amber-500" />
-                <span>Edit Student Profile</span>
+                <span>{isHindi ? 'प्रोफ़ाइल संपादित करें' : 'Edit Student Profile'}</span>
               </h3>
               <button
                 type="button"
@@ -1036,7 +980,7 @@ export default function StudentProfile() {
               {/* Photo Upload */}
               <div>
                 <span className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1.5">
-                  Profile Photo (प्रोफ़ाइल फोटो)
+                  {isHindi ? 'प्रोफ़ाइल फोटो' : 'Profile Photo'}
                 </span>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
@@ -1047,9 +991,9 @@ export default function StudentProfile() {
                     )}
                   </div>
                   <div className="flex-1 space-y-1">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-sm">
+                    <label className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-sm">
                       <Upload size={14} />
-                      <span>{uploadingAvatar ? 'Uploading...' : 'Choose Photo'}</span>
+                      <span>{uploadingAvatar ? (isHindi ? 'अपलोड हो रहा है...' : 'Uploading...') : (isHindi ? 'फोटो चुनें' : 'Choose Photo')}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -1062,9 +1006,9 @@ export default function StudentProfile() {
                       <button
                         type="button"
                         onClick={() => setAvatarUrl('')}
-                        className="block text-[11px] text-rose-400 hover:underline pt-0.5"
+                        className="block min-h-[36px] text-[11px] text-rose-500 dark:text-rose-400 hover:underline pt-0.5"
                       >
-                        Remove photo
+                        {isHindi ? 'फोटो हटाएं' : 'Remove photo'}
                       </button>
                     )}
                   </div>
@@ -1075,7 +1019,7 @@ export default function StudentProfile() {
               {/* Full Name */}
               <div>
                 <label htmlFor="profile-full-name" className="text-xs font-bold dark:text-slate-300 text-slate-700 block mb-1">
-                  Full Name (पूरा नाम)
+                  {isHindi ? 'पूरा नाम' : 'Full Name'}
                 </label>
                 <input
                   id="profile-full-name"
@@ -1083,8 +1027,8 @@ export default function StudentProfile() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="अपना पूरा नाम दर्ज करें"
-                  className="w-full px-3.5 py-2.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-xs font-bold focus:outline-none focus:border-amber-400"
+                  placeholder={isHindi ? 'अपना पूरा नाम दर्ज करें' : 'Enter your full name'}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm font-semibold focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -1092,14 +1036,14 @@ export default function StudentProfile() {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label htmlFor="profile-mobile" className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    WhatsApp / Mobile Number
+                    {isHindi ? 'व्हाट्सऐप / मोबाइल नंबर' : 'WhatsApp / Mobile Number'}
                   </label>
                   <span className="text-[10px] text-emerald-500 font-bold">
-                    Important for Test Alerts
+                    {isHindi ? 'टेस्ट अलर्ट्स के लिए' : 'Important for Test Alerts'}
                   </span>
                 </div>
                 <div className="relative flex items-center">
-                  <span className="absolute left-3 text-xs font-bold text-slate-400 select-none">
+                  <span className="absolute left-3.5 text-xs font-bold text-slate-400 select-none">
                     +91
                   </span>
                   <input
@@ -1107,13 +1051,15 @@ export default function StudentProfile() {
                     type="tel"
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit mobile number"
+                    placeholder={isHindi ? '10 अंकों का मोबाइल नंबर' : '10-digit mobile number'}
                     maxLength={10}
-                    className="w-full pl-11 pr-3.5 py-2.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-xs font-bold focus:outline-none focus:border-amber-400 tracking-wider"
+                    className="w-full min-h-[44px] pl-11 pr-3.5 py-2.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm font-semibold focus:outline-none focus:border-amber-400 tracking-wider"
                   />
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                  टेस्ट रिजल्ट, नए मॉक टेस्ट और जरूरी अपडेट्स के लिए WhatsApp नंबर दर्ज करें।
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  {isHindi
+                    ? 'टेस्ट रिजल्ट, नए मॉक टेस्ट और जरूरी अपडेट्स के लिए WhatsApp नंबर दर्ज करें।'
+                    : 'Used for test results, new mock alerts & important exam updates.'}
                 </p>
               </div>
 
@@ -1121,9 +1067,11 @@ export default function StudentProfile() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
-                    Target Exams (तैयारी की परीक्षाएं)
+                    {isHindi ? 'लक्ष्य परीक्षाएं' : 'Target Exams'}
                   </span>
-                  <span className="text-[10px] text-indigo-400 font-semibold">Select 1 or more</span>
+                  <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-semibold">
+                    {isHindi ? '1 या अधिक चुनें' : 'Select 1 or more'}
+                  </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 rounded-xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-800 border-slate-200">
                   {modalExamOptions.map((exam) => {
@@ -1133,7 +1081,7 @@ export default function StudentProfile() {
                         type="button"
                         key={exam}
                         onClick={() => toggleTargetExam(exam)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors text-left flex items-center gap-1.5 ${
+                        className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-left flex items-center gap-1.5 ${
                           isSelected
                             ? 'bg-indigo-600 text-white shadow-sm'
                             : 'dark:bg-slate-800 bg-white dark:text-slate-300 text-slate-700 border dark:border-slate-700 border-slate-200 hover:border-indigo-400'
@@ -1152,16 +1100,16 @@ export default function StudentProfile() {
                 <button
                   type="button"
                   onClick={() => setEditProfileOpen(false)}
-                  className="px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-300 text-slate-700"
+                  className="min-h-[44px] px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 text-xs font-bold dark:text-slate-300 text-slate-700"
                 >
-                  Cancel
+                  {isHindi ? 'रद्द करें' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-colors active:scale-95 disabled:opacity-50"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-md transition-colors active:scale-95 disabled:opacity-50"
                 >
-                  {savingProfile ? 'Saving...' : 'Save Profile'}
+                  {savingProfile ? (isHindi ? 'सहेजा जा रहा है...' : 'Saving...') : (isHindi ? 'प्रोफ़ाइल सहेजें' : 'Save Profile')}
                 </button>
               </div>
             </form>

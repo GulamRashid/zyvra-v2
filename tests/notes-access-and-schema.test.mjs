@@ -252,3 +252,28 @@ test('handleNotesGithub: rejects unsupported PUT method with 405 and unauthentic
     else process.env.SUPABASE_SERVICE_ROLE_KEY = prevService;
   }
 });
+
+test('sanitizeSvgMarkup blocks SMIL animations, external hrefs, CSS url() exfiltration, and entity-encoded javascript:', () => {
+  const payload = [
+    '<svg viewBox="0 0 100 100">',
+    '<!-- hidden <script> -->',
+    '<rect width="50" height="50" style="fill:red;background:url(https://evil.example/track)">',
+    '<animate attributeName="x" from="0" to="100" dur="1s" />',
+    '<animateTransform attributeName="transform" type="rotate" />',
+    '<set attributeName="href" to="javascript&#58;alert(1)" />',
+    '</rect>',
+    '<use href="https://evil.example/sprite.svg#x" />',
+    '<a href="javascript&#x3a;alert(2)"><text y="20">bad</text></a>',
+    '<a href="#local-node"><text y="40">ok</text></a>',
+    '</svg>'
+  ].join('');
+  const clean = sanitizeSvgMarkup(payload);
+  assert.doesNotMatch(clean, /<!--/);
+  assert.doesNotMatch(clean, /<animate/i);
+  assert.doesNotMatch(clean, /<set\b/i);
+  assert.doesNotMatch(clean, /url\s*\(/i);
+  assert.doesNotMatch(clean, /evil\.example/i);
+  assert.doesNotMatch(clean, /javascript/i);
+  assert.match(clean, /href="#local-node"/);
+  assert.match(clean, /<rect/);
+});

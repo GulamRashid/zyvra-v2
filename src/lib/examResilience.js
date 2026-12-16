@@ -129,9 +129,18 @@ export function isAttemptLeaseOwnedByOther(attemptId, currentTabId, storage = nu
 export function createAttemptTabLease({ attemptId, onLeaseLost, storage = null }) {
   if (!attemptId) return () => {};
   const store = getSafeStorage(storage);
-  const tabId = (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function')
-    ? globalThis.crypto.randomUUID()
-    : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const generateTabId = () => {
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+      return globalThis.crypto.randomUUID();
+    }
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(8);
+      globalThis.crypto.getRandomValues(bytes);
+      return `tab_${Date.now()}_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    }
+    return `tab_${Date.now()}`;
+  };
+  const tabId = generateTabId();
   const leaseKey = `${ATTEMPT_LEASE_PREFIX}${attemptId}`;
   let released = false;
 

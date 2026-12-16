@@ -1,12 +1,10 @@
-import { createClient } from '@supabase/supabase-js';
-import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { authenticateBearerUser, createApiResponder, isAdminUser, rejectMethodNotAllowed } from './_authHandler.js';
+import { parseRequestBody, sanitizeErrorMessage } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
 import { handleNotesGithub } from './_notesGithub.js';
 
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_USER = 20;
-
-const ADMIN_ROLES = new Set(['admin', 'super_admin']);
 
 async function upsertSettingCleanly(adminClient, settingKey, payload, userId, now) {
   const { data: existingRows, error: lookupError } = await adminClient
@@ -69,33 +67,16 @@ export async function handleSaveToolboxSettings(req, res) {
     return handleNotesGithub(req, res);
   }
 
-  const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
-  const respond = (status, payload) => {
-    if (isWebStandard) {
-      return new Response(JSON.stringify(payload), {
-        status,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      });
-    }
-    sendJson(res, status, payload);
-  };
-
-  const method = req?.method || 'POST';
+  const method = (req?.method || 'POST').toUpperCase();
   if (method !== 'POST') {
-    if (isWebStandard) {
-      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json', Allow: 'POST' }
-      });
-    }
-    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
-    return respond(405, { error: 'Method Not Allowed' });
+    return rejectMethodNotAllowed(req, res, ['POST']);
   }
+  const respond = createApiResponder(req, res);
 
   try {
     const body = await parseRequestBody(req);
     if (body?.route === 'notes-github') {
-      if (isWebStandard && typeof globalThis.Request !== 'undefined') {
+      if (typeof res === 'undefined' && typeof globalThis.Request !== 'undefined') {
         const cloned = new globalThis.Request(req.url, {
           method: req.method,
           headers: req.headers,
@@ -107,43 +88,17 @@ export async function handleSaveToolboxSettings(req, res) {
       return handleNotesGithub(req, res);
     }
 
-    const accessToken = getBearerToken(req);
-    if (!accessToken) {
-      return respond(401, { error: 'Authentication required.' });
-    }
-
-    const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
-    if (!url || !anonKey) {
-      return respond(500, { error: 'Supabase configuration is missing.' });
-    }
-
-    const client = createClient(url, anonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } }
+    const { userId, adminClient } = await authenticateBearerUser(req, {
+      missingTokenMessage: 'Authentication required.',
+      expiredMessage: 'Session expired. Please sign in again.'
     });
-
-    const { data: userData, error: userError } = await client.auth.getUser(accessToken);
-    if (userError || !userData?.user) {
-      return respond(401, { error: 'Session expired. Please sign in again.' });
-    }
-
-    const userId = userData.user.id;
-    const adminClient = getPaymentAdminClient();
 
     if (await isRateLimited({ scope: 'save_toolbox_settings', key: userId, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
       return respond(429, { error: 'Too many settings updates. Please wait a moment.' });
     }
 
-    const { data: profile, error: profError } = await adminClient
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (profError) throw profError;
-    const role = String(profile?.role || '').toLowerCase();
-    if (!ADMIN_ROLES.has(role)) {
+    const adminOk = await isAdminUser(adminClient, userId);
+    if (!adminOk) {
       return respond(403, { error: 'Admin privileges required to update toolbox settings.' });
     }
 
@@ -159,7 +114,9 @@ export async function handleSaveToolboxSettings(req, res) {
 
     return respond(200, { success: true, updated_at: now, tools_count: toolsConfig.length });
   } catch (err) {
-    console.error('save-toolbox-settings error:', err);
+    if (!err?.statusCode || err.statusCode >= 500) {
+      console.error('save-toolbox-settings error:', err);
+    }
     return respond(err?.statusCode || 500, {
       error: sanitizeErrorMessage(err, 'Unable to save toolbox settings.')
     });

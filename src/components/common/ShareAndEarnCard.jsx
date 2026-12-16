@@ -207,7 +207,7 @@ export default function ShareAndEarnCard({ className = '' }) {
                 <button
                   type="button"
                   onClick={() => setRevealCode((v) => !v)}
-                  className="px-2 min-h-[32px] rounded-lg dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 text-xs font-bold text-slate-600 dark:text-slate-300"
                 >
                   {revealCode ? (isHindi ? 'छिपाएँ' : 'Hide') : (isHindi ? 'दिखाएँ' : 'Show')}
                 </button>
@@ -215,7 +215,7 @@ export default function ShareAndEarnCard({ className = '' }) {
               {hasRealCode ? (
                 <button
                   type="button"
-                  className="px-2.5 h-8 rounded-lg dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 flex items-center justify-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white transition-colors"
+                  className="min-h-[44px] px-3 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-200 flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-black dark:hover:text-white transition-colors"
                   onClick={copyCodeOnly}
                   title={isHindi ? 'कोड कॉपी करें' : 'Copy code'}
                 >
@@ -248,7 +248,7 @@ export default function ShareAndEarnCard({ className = '' }) {
           <div className="flex flex-wrap items-center gap-2 pt-1 sm:pt-0">
             <button
               type="button"
-              className="px-3 py-2 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-colors min-h-[40px] shadow-xs hover:border-indigo-500"
+              className="px-3.5 py-2 rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-colors min-h-[44px] shadow-xs hover:border-indigo-500"
               onClick={copyLink}
               disabled={!shareUrl}
               title={isHindi ? 'इनवाइट लिंक कॉपी करें' : 'Copy invite URL'}
@@ -266,7 +266,7 @@ export default function ShareAndEarnCard({ className = '' }) {
 
             <button
               type="button"
-              className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[40px]"
+              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[44px]"
               onClick={handleNativeShare}
               title={isHindi ? 'शेयर करें' : 'Share via device'}
             >
@@ -275,7 +275,7 @@ export default function ShareAndEarnCard({ className = '' }) {
 
             <button
               type="button"
-              className="px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[40px]"
+              className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[44px]"
               onClick={shareViaWhatsApp}
               title="WhatsApp"
             >
@@ -284,7 +284,7 @@ export default function ShareAndEarnCard({ className = '' }) {
 
             <button
               type="button"
-              className="px-3 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[40px]"
+              className="px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-colors min-h-[44px]"
               onClick={shareViaTelegram}
               title="Telegram"
             >

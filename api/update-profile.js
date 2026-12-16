@@ -1,60 +1,22 @@
 import { randomInt } from 'node:crypto';
-import { createClient } from '@supabase/supabase-js';
-import { getBearerToken, getPaymentAdminClient, parseRequestBody, sanitizeErrorMessage, sendJson } from './_payment.js';
+import { authenticateBearerUser, createApiResponder, rejectMethodNotAllowed } from './_authHandler.js';
+import { parseRequestBody, sanitizeErrorMessage } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
 
 const RATE_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_USER = 20;
 
 export async function handleUpdateProfile(req, res) {
-  const isWebStandard = typeof res === 'undefined' || typeof res?.status !== 'function';
-  const respond = (status, payload) => {
-    if (isWebStandard) {
-      return new Response(JSON.stringify(payload), {
-        status,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      });
-    }
-    sendJson(res, status, payload);
-  };
-
-  const method = req?.method || 'POST';
-  if (method !== 'POST') {
-    if (isWebStandard) {
-      return new Response(JSON.stringify({ error: 'Method Not Allowed' }), {
-        status: 405,
-        headers: { 'Content-Type': 'application/json', Allow: 'POST' }
-      });
-    }
-    if (typeof res?.setHeader === 'function') res.setHeader('Allow', 'POST');
-    return respond(405, { error: 'Method Not Allowed' });
+  if ((req?.method || 'POST').toUpperCase() !== 'POST') {
+    return rejectMethodNotAllowed(req, res, ['POST']);
   }
+  const respond = createApiResponder(req, res);
 
   try {
-    const accessToken = getBearerToken(req);
-    if (!accessToken) {
-      return respond(401, { error: 'Please sign in to update your profile.' });
-    }
-
-    const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-    const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
-    if (!url || !anonKey) {
-      return respond(500, { error: 'Supabase configuration is missing.' });
-    }
-
-    // Authenticate the user from the Bearer token
-    const client = createClient(url, anonKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-      global: { headers: { Authorization: `Bearer ${accessToken}` } }
+    const { user, adminClient } = await authenticateBearerUser(req, {
+      missingTokenMessage: 'Please sign in to update your profile.',
+      expiredMessage: 'Session is invalid or expired. Please sign in again.'
     });
-
-    const { data: userData, error: userError } = await client.auth.getUser(accessToken);
-    if (userError || !userData?.user) {
-      return respond(401, { error: 'Session is invalid or expired. Please sign in again.' });
-    }
-
-    const user = userData.user;
-    const adminClient = getPaymentAdminClient();
 
     if (await isRateLimited({ scope: 'update_profile', key: user.id, windowMs: RATE_WINDOW_MS, maxHits: MAX_REQUESTS_PER_USER, adminClient })) {
       return respond(429, { error: 'Too many profile update requests. Please wait a moment.' });
@@ -123,7 +85,10 @@ export async function handleUpdateProfile(req, res) {
       if (cleanMobile.length > 0 && !/^[6-9]\d{9}$/.test(cleanMobile)) {
         return respond(400, { error: 'Please enter a valid 10-digit Indian mobile number.' });
       }
-      updates.mobile = cleanMobile || null;
+      const nextMobile = cleanMobile || null;
+      const verifiedAuthPhone = String(user.phone || '').replace(/\D/g, '').slice(-10);
+      updates.mobile = nextMobile;
+      updates.mobile_verified = Boolean(nextMobile && verifiedAuthPhone && nextMobile === verifiedAuthPhone);
     }
 
     if (body.avatar_url !== undefined) {
@@ -179,9 +144,11 @@ export async function handleUpdateProfile(req, res) {
       profile: updatedProfile
     });
   } catch (error) {
-    console.error('Unhandled profile update error:', error);
+    if (!error?.statusCode || error.statusCode >= 500) {
+      console.error('Unhandled profile update error:', error);
+    }
     const sanitized = sanitizeErrorMessage(error, 'An unexpected error occurred while updating profile.');
-    return respond(500, { error: sanitized });
+    return respond(error?.statusCode || 500, { error: sanitized });
   }
 }
 

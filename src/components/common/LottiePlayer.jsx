@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import lottie from 'lottie-web';
 
 /**
  * Reusable, GPU-friendly Lottie Animation Player
- * Complies with GEMINI.md 60fps & CLS=0 guidelines
+ * Dynamically loads lottie-web so heavy animation runtime never bloats initial boot.
  */
 export default function LottiePlayer({
   animationData,
@@ -14,30 +13,39 @@ export default function LottiePlayer({
   style = {}
 }) {
   const containerRef = useRef(null);
-  const animInstanceRef = useRef(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    if (!animationData && !path) return;
+    if (!containerRef.current) return undefined;
+    if (!animationData && !path) return undefined;
 
-    try {
-      animInstanceRef.current = lottie.loadAnimation({
-        container: containerRef.current,
-        renderer: 'svg',
-        loop,
-        autoplay,
-        ...(animationData ? { animationData } : { path })
+    let cancelled = false;
+    let animInstance = null;
+
+    import('lottie-web')
+      .then((mod) => {
+        if (cancelled || !containerRef.current) return;
+        const lottie = mod?.default || mod;
+        if (typeof lottie?.loadAnimation !== 'function') return;
+        animInstance = lottie.loadAnimation({
+          container: containerRef.current,
+          renderer: 'svg',
+          loop,
+          autoplay,
+          ...(animationData ? { animationData } : { path })
+        });
+      })
+      .catch((err) => {
+        console.warn('Lottie animation failed to load:', err);
       });
-    } catch (err) {
-      console.warn('Lottie animation failed to load:', err);
-    }
 
     return () => {
-      if (animInstanceRef.current) {
+      cancelled = true;
+      if (animInstance) {
         try {
-          animInstanceRef.current.destroy();
-        } catch { /* lottie instance already destroyed */ }
-        animInstanceRef.current = null;
+          animInstance.destroy();
+        } catch {
+          /* lottie instance already destroyed */
+        }
       }
     };
   }, [animationData, path, loop, autoplay]);

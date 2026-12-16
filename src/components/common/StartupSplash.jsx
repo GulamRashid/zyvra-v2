@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import lottie from 'lottie-web';
-import boyStudyingData from '../../assets/lottie/boy-studying.json';
+import { useEffect, useState } from 'react';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { getSplashThemePalette, resolveSplashIsDark } from '../../lib/splashTheme';
 
@@ -21,11 +19,7 @@ function readStoredAppTheme() {
 }
 
 export default function StartupSplash({ message }) {
-  const containerRef = useRef(null);
-  const [lottieFailed, setLottieFailed] = useState(false);
-
   const themeCtx = useThemeLanguage();
-
   const [prefersDark, setPrefersDark] = useState(readSystemPrefersDark);
   const [domIsDark, setDomIsDark] = useState(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
@@ -52,45 +46,6 @@ export default function StartupSplash({ message }) {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !boyStudyingData?.layers?.length || typeof lottie?.loadAnimation !== 'function') {
-      setLottieFailed(true);
-      return undefined;
-    }
-
-    container.innerHTML = '';
-    let animInstance = null;
-
-    try {
-      animInstance = lottie.loadAnimation({
-        container,
-        renderer: 'svg',
-        loop: true,
-        autoplay: true,
-        animationData: boyStudyingData,
-        rendererSettings: {
-          preserveAspectRatio: 'xMidYMid meet'
-        }
-      });
-      animInstance.addEventListener?.('data_failed', () => {
-        setLottieFailed(true);
-      });
-    } catch {
-      setLottieFailed(true);
-    }
-
-    return () => {
-      if (animInstance) {
-        try {
-          animInstance.destroy();
-        } catch {
-          /* already destroyed */
-        }
-      }
-    };
-  }, []);
-
   const appTheme = themeCtx?.theme ?? readStoredAppTheme();
   const isDark = resolveSplashIsDark({
     appTheme,
@@ -100,13 +55,11 @@ export default function StartupSplash({ message }) {
   });
   const palette = getSplashThemePalette(isDark);
   const language = themeCtx?.language || 'en';
-  const loadingLabel = message || (language === 'hi'
-    ? 'लोड हो रहा है…'
-    : 'Loading…');
+  const loadingLabel = message || (language === 'hi' ? 'लोड हो रहा है…' : 'Loading…');
 
   return (
     <main
-      className="zyvra-startup-splash min-h-screen min-h-[100svh] w-full flex items-center justify-center px-4 py-6 select-none overflow-hidden"
+      className="zyvra-startup-splash min-h-screen min-h-[100svh] w-full flex flex-col items-center justify-center px-4 py-6 select-none overflow-hidden"
       style={{
         backgroundColor: palette.background,
         color: palette.text,
@@ -117,26 +70,27 @@ export default function StartupSplash({ message }) {
       aria-live="polite"
       aria-label={loadingLabel}
     >
-      <span className="sr-only">{loadingLabel}</span>
-      <div
-        className="zyvra-startup-stage w-full max-w-[440px] sm:max-w-[540px]"
-        style={{ width: '100%', maxWidth: 'min(540px, 100%)', aspectRatio: '1400 / 980' }}
-      >
-        {lottieFailed ? (
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative w-16 h-16 flex items-center justify-center">
           <div
-            className="w-full h-full flex items-center justify-center"
-            style={{ color: palette.mutedText }}
-          >
-            <div className="w-10 h-10 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />
-          </div>
-        ) : (
-          <div
-            ref={containerRef}
-            className="zyvra-startup-lottie w-full h-full block pointer-events-none"
-            style={{ width: '100%', height: '100%' }}
+            className="absolute inset-0 rounded-2xl animate-pulse opacity-25"
+            style={{ background: 'linear-gradient(135deg, #6366f1 0%, #f59e0b 100%)' }}
             aria-hidden="true"
           />
-        )}
+          <div className="relative w-14 h-14 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-center shadow-lg">
+            <img
+              src="/logo-192.png"
+              alt="ZYVRA"
+              width={36}
+              height={36}
+              className="w-9 h-9 object-contain"
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold tracking-wide" style={{ color: palette.mutedText }}>
+          <span className="w-3.5 h-3.5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" aria-hidden="true" />
+          <span>{loadingLabel}</span>
+        </div>
       </div>
     </main>
   );
