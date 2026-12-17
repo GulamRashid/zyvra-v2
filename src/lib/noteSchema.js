@@ -383,6 +383,7 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
       });
     } else if (type === 'svg') {
       const sanitizedSvg = sanitizeSvgMarkup(rawBlock.svg || rawBlock.markup || rawBlock.content || '');
+      const sanitizedSvgHi = sanitizeSvgMarkup(rawBlock.svg_hi || rawBlock.markup_hi || '');
       if (!sanitizedSvg) {
         errors.push(`Block #${idx + 1} (svg) has invalid or empty SVG markup.`);
         return;
@@ -393,7 +394,8 @@ export function normalizeStructuredNote(rawInput, fallbackTitle = 'Chapter Notes
         title_hi: typeof rawBlock.title_hi === 'string' ? rawBlock.title_hi.trim() : '',
         caption: typeof rawBlock.caption === 'string' ? rawBlock.caption.trim() : '',
         caption_hi: typeof rawBlock.caption_hi === 'string' ? rawBlock.caption_hi.trim() : '',
-        svg: sanitizedSvg
+        svg: sanitizedSvg,
+        ...(sanitizedSvgHi ? { svg_hi: sanitizedSvgHi } : {})
       });
     } else {
       errors.push(`Block #${idx + 1} has unsupported type "${type}".`);

@@ -939,7 +939,8 @@ export default function BookNoteReader({
             }
 
             if (block.type === 'svg') {
-              const safeSvg = sanitizeSvgMarkup(block.svg);
+              const rawSvg = showHindi && block.svg_hi ? block.svg_hi : block.svg;
+              const safeSvg = sanitizeSvgMarkup(rawSvg);
               if (!safeSvg) return null;
               const svgTitle = showHindi && block.title_hi ? block.title_hi : block.title;
               const svgCaption = showHindi && block.caption_hi ? block.caption_hi : block.caption;

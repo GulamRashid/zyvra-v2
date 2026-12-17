@@ -426,10 +426,24 @@ export default function ChapterDetail() {
       let nextPracticeCount = Number(cached?.practiceQuestionsCount || nextPractice.length || 0);
 
       if (hasPractice && !isComingSoon && Array.isArray(practiceRows)) {
+        let linkedTestQIds = new Set();
+        if (availableTests.length > 0) {
+          try {
+            const { data: linkedRows } = await supabase
+              .from('test_questions')
+              .select('question_id')
+              .in('test_id', availableTests.map((t) => t.id));
+            if (Array.isArray(linkedRows)) {
+              linkedTestQIds = new Set(linkedRows.map((r) => String(r.question_id || '')));
+            }
+          } catch {
+            // keep fallback if test_questions lookup fails
+          }
+        }
         const seenQIds = new Set();
         nextPractice = practiceRows.filter((q) => {
           const key = String(q?.id || '');
-          if (!key || seenQIds.has(key)) return false;
+          if (!key || seenQIds.has(key) || linkedTestQIds.has(key)) return false;
           seenQIds.add(key);
           return true;
         });

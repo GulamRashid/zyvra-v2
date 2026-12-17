@@ -97,7 +97,7 @@ export default function TestHub() {
   const [chapterSearchQuery, setChapterSearchQuery] = useState('');
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('all');
   const [chapterPage, setChapterPage] = useState(1);
-  const [testFilter, setTestFilter] = useState('all'); // 'all' | 'free' | 'chapter'
+  const [testFilter, setTestFilter] = useState('mocks'); // 'mocks' | 'chapter' | 'all' | 'free' ...
   const [selectedExamId, setSelectedExamId] = useState('all');
   const [selectedClassId, setSelectedClassId] = useState('all');
 
@@ -511,6 +511,9 @@ export default function TestHub() {
     if (categoryKey === 'completed') return hasCompleted;
 
     const h = getTestHierarchy(test);
+    if (categoryKey === 'mocks') {
+      return test.test_type === 'full_mock' || test.test_type === 'sectional_test' || (!test.chapter_id && test.test_type !== 'chapter_test');
+    }
     if (categoryKey === 'full_mock') {
       const qCnt = questionCounts[test.id] ?? (Number(test.question_count) || 0);
       return test.test_type === 'full_mock' || (!test.test_type && qCnt >= 50);
@@ -527,16 +530,17 @@ export default function TestHub() {
   const availableTestFilters = useMemo(() => {
     const allCount = baseFilteredTests.length;
     const paidCount = baseFilteredTests.filter((t) => !(t.is_free || !t.price)).length;
+    const mocksCount = baseFilteredTests.filter((t) => matchesTestCategory(t, 'mocks')).length;
     const defs = [
-      { key: 'all', en: 'All', hi: 'सभी', count: allCount, alwaysShow: true },
+      { key: 'mocks', en: 'Full & Book Mocks', hi: 'फुल और बुक मॉक', count: mocksCount, alwaysShow: true },
+      { key: 'chapter', en: 'Chapter Mini-Tests', hi: 'अध्याय मिनी-टेस्ट', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'chapter')).length, requireSubset: true },
       { key: 'unattempted', en: 'Pending', hi: 'नए टेस्ट', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'unattempted')).length, requireSubset: true },
       { key: 'resume', en: 'Resume', hi: 'अधूरे', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'resume')).length },
       { key: 'completed', en: 'Completed', hi: 'पूर्ण', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'completed')).length, requireSubset: true },
-      { key: 'full_mock', en: 'Full Mocks', hi: 'फुल मॉक', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'full_mock')).length, requireSubset: true },
-      { key: 'chapter', en: 'Mini-Tests', hi: 'मिनी-टेस्ट', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'chapter')).length, requireSubset: true },
       { key: 'sectional', en: 'Sectional', hi: 'सेक्शनल', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'sectional')).length, requireSubset: true },
       { key: 'pyq', en: 'PYQs', hi: 'PYQ', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'pyq')).length, requireSubset: true },
-      { key: 'free', en: 'Free', hi: 'मुफ़्त', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'free')).length, requireMixedPrice: true }
+      { key: 'free', en: 'Free', hi: 'मुफ़्त', count: baseFilteredTests.filter((t) => matchesTestCategory(t, 'free')).length, requireMixedPrice: true },
+      { key: 'all', en: 'All', hi: 'सभी', count: allCount, alwaysShow: true }
     ];
     return defs.filter((d) => {
       if (d.alwaysShow) return true;
@@ -546,17 +550,23 @@ export default function TestHub() {
     });
   }, [baseFilteredTests, matchesTestCategory]);
 
-  // Reset to 'all' if active filter becomes empty for current exam/class selection
+  // Reset to 'mocks' if active filter becomes empty for current exam/class selection
   useEffect(() => {
-    if (testFilter !== 'all' && !availableTestFilters.some((f) => f.key === testFilter)) {
-      setTestFilter('all');
+    if (testFilter !== 'mocks' && testFilter !== 'all' && !availableTestFilters.some((f) => f.key === testFilter)) {
+      setTestFilter('mocks');
     }
   }, [testFilter, availableTestFilters]);
 
-  // Filtered Tests strictly from DB
+  // Filtered Tests strictly from DB — Full/Book Mocks prioritized above Chapter Mini-Tests
   const filteredTests = useMemo(() => {
-    if (testFilter === 'all') return baseFilteredTests;
-    return baseFilteredTests.filter((test) => matchesTestCategory(test, testFilter));
+    const list = testFilter === 'all'
+      ? [...baseFilteredTests]
+      : baseFilteredTests.filter((test) => matchesTestCategory(test, testFilter));
+    return list.sort((a, b) => {
+      const aIsMock = a.test_type === 'full_mock' || (!a.chapter_id && a.test_type !== 'chapter_test') ? 0 : 1;
+      const bIsMock = b.test_type === 'full_mock' || (!b.chapter_id && b.test_type !== 'chapter_test') ? 0 : 1;
+      return aIsMock - bIsMock;
+    });
   }, [baseFilteredTests, matchesTestCategory, testFilter]);
 
   const testHubTabs = ['tests', 'chapters', 'subjects'];
@@ -1083,8 +1093,39 @@ export default function TestHub() {
             {loading ? (
               <LoadingSkeleton variant="cards" count={3} />
             ) : filteredTests.length === 0 ? (
-              <div className="p-8 text-center text-xs dark:text-slate-400 text-slate-500 dark:bg-[#1E293B]/60 bg-white rounded-2xl border dark:border-slate-700/60 border-slate-200">
-                <p>{language === 'hi' ? 'इस फ़िल्टर के लिए कोई टेस्ट नहीं मिला। फ़िल्टर बदलें या बाद में देखें।' : 'No tests match these filters. Try clearing a filter or check back later.'}</p>
+              <div className="p-6 sm:p-8 text-center space-y-3 dark:bg-[#1E293B]/60 bg-white rounded-2xl border dark:border-slate-700/60 border-slate-200">
+                <p className="text-sm font-bold dark:text-slate-200 text-slate-800">
+                  {testFilter === 'mocks'
+                    ? (language === 'hi' ? 'फुल बुक और क्लास मॉक टेस्ट जल्द आ रहे हैं!' : 'Full Book & Class Mock Tests are coming soon!')
+                    : (language === 'hi' ? 'इस फ़िल्टर के लिए कोई टेस्ट नहीं मिला।' : 'No tests match these filters.')}
+                </p>
+                <p className="text-xs dark:text-slate-400 text-slate-500 max-w-md mx-auto">
+                  {testFilter === 'mocks'
+                    ? (language === 'hi'
+                        ? 'तब तक आप Chapters टैब में 10-10 प्रश्नों के टेस्टबुक-स्टाइल Chapter Mini-Tests का अभ्यास कर सकते हैं।'
+                        : 'Meanwhile, practice 10-question Testbook-style Chapter Mini-Tests inside the Chapters tab.')
+                    : (language === 'hi' ? 'फ़िल्टर बदलें या बाद में देखें।' : 'Try clearing a filter or check back later.')}
+                </p>
+                {testFilter === 'mocks' && (
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('chapters')}
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+                    >
+                      {language === 'hi' ? 'Chapters खोलें' : 'Open Chapters'}
+                    </button>
+                    {baseFilteredTests.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setTestFilter('chapter')}
+                        className="px-4 py-2 min-h-[44px] rounded-xl border dark:border-slate-600 border-slate-300 dark:text-slate-200 text-slate-700 text-xs font-bold hover:border-indigo-500 transition-colors"
+                      >
+                        {language === 'hi' ? `Chapter Mini-Tests देखें (${baseFilteredTests.length})` : `View Mini-Tests (${baseFilteredTests.length})`}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2.5">
