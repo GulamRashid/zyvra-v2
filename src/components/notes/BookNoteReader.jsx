@@ -839,9 +839,9 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className={`zyvra-print-avoid-break rounded-2xl border p-4 sm:p-5 space-y-2.5 ${tokens.softBox}`}
+                  className={`zyvra-print-flow-block rounded-2xl border p-4 sm:p-5 space-y-2.5 ${tokens.softBox}`}
                 >
-                  {listTitle && <strong className="block text-sm sm:text-base font-black">{listTitle}</strong>}
+                  {listTitle && <strong className="zyvra-print-keep-with-next block text-sm sm:text-base font-black">{listTitle}</strong>}
                   <ListTag
                     className={`space-y-2 text-[0.95em] ${
                       block.ordered ? 'list-decimal pl-5' : 'list-disc pl-5 marker:text-indigo-500'
@@ -875,10 +875,10 @@ export default function BookNoteReader({
               return (
                 <div
                   key={index}
-                  className={`zyvra-print-avoid-break rounded-2xl border overflow-hidden ${tokens.card}`}
+                  className={`zyvra-print-flow-block rounded-2xl border overflow-hidden ${tokens.card}`}
                 >
                   {tableTitle && (
-                    <div className={`px-4 py-2.5 border-b font-black text-sm ${tokens.divider}`}>
+                    <div className={`zyvra-print-keep-with-next px-4 py-2.5 border-b font-black text-sm ${tokens.divider}`}>
                       {tableTitle}
                     </div>
                   )}
@@ -943,7 +943,7 @@ export default function BookNoteReader({
                   className={`rounded-2xl border p-4 space-y-3 ${tokens.card}`}
                 >
                   {(mapTitle || branchCount > 0) && (
-                    <div className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${tokens.divider}`}>
+                    <div className={`zyvra-print-keep-with-next flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${tokens.divider}`}>
                       {mapTitle ? (
                         <h4 className="text-sm font-black break-words">{mapTitle}</h4>
                       ) : (
