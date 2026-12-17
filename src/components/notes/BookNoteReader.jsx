@@ -671,39 +671,52 @@ export default function BookNoteReader({
 
   return (
     <div className={`zyvra-print-sheet w-full min-h-full select-text ${themeClasses}`}>
-      {/* Branded Print Diagonal Watermark (Print Only, print-color-adjust: exact) */}
+      {/* Branded Print Diagonal Watermark (Print Only, repeats on every page) */}
       <div className="zyvra-print-only zyvra-print-watermark" aria-hidden="true">
         <div className="zyvra-watermark-grid">
-          {Array.from({ length: 12 }).map((_, i) => (
+          {Array.from({ length: 6 }).map((_, i) => (
             <span key={i}>ZYVRA · www.zyvra.me</span>
           ))}
         </div>
       </div>
 
-      {/* Branded Print Header (Print Only) */}
-      <div className="zyvra-print-only zyvra-print-brand-header">
-        <div className="flex items-center gap-3">
-          <img src="/logo-192.png" alt="Zyvra" className="w-9 h-9 rounded-xl object-contain" />
-          <div>
-            <div className="text-sm font-black tracking-wide text-slate-950">ZYVRA</div>
-            <div className="text-[11px] font-semibold text-slate-600">
-              {[
-                showHindi && note.exam_hi ? note.exam_hi : note.exam,
-                showHindi && note.chapter_hi ? note.chapter_hi : note.chapter
-              ].filter(Boolean).join(' · ') || (showHindi ? 'आधिकारिक परीक्षा अध्ययन नोट्स' : 'Official Exam Study Notes')}
-            </div>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-xs font-extrabold text-indigo-700">www.zyvra.me</div>
-          <div className="text-[10px] text-slate-500">{showHindi ? 'प्रिंट अध्ययन संस्करण' : 'Printed Study Edition'}</div>
-        </div>
-      </div>
+      <table className="zyvra-print-layout-table">
+        {/* Repeating Top Header on Every Printed Page */}
+        <thead>
+          <tr>
+            <td>
+              <div className="zyvra-print-only zyvra-print-brand-header">
+                <div className="flex items-center gap-2.5">
+                  <img src="/logo-192.png" alt="Zyvra" className="w-8 h-8 rounded-lg object-contain" />
+                  <div>
+                    <div className="text-xs font-black tracking-wide text-slate-950">ZYVRA · {showHindi && note.subject_hi ? note.subject_hi : note.subject || 'NCERT'}</div>
+                    <div className="text-[10.5px] font-semibold text-slate-600">
+                      {[
+                        showHindi && note.exam_hi ? note.exam_hi : note.exam,
+                        showHindi && note.chapter_hi ? note.chapter_hi : note.chapter,
+                        showHindi && note.title_hi ? note.title_hi : note.title
+                      ].filter(Boolean).join(' · ') || (showHindi ? 'आधिकारिक परीक्षा अध्ययन नोट्स' : 'Official Exam Study Notes')}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <a href="https://www.zyvra.me" className="text-xs font-extrabold text-indigo-700 underline">www.zyvra.me</a>
+                  <div className="text-[9.5px] text-slate-500">
+                    {showHindi ? 'नोट्स पढ़ें → मिनी-टेस्ट लगाएँ' : 'Read Notes → Attempt Mini-Tests'}
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </thead>
 
-      <article
-        className="zyvra-print-article max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 relative z-10"
-        style={{ fontSize: `${baseFontPx}px`, lineHeight: 1.72 }}
-      >
+        <tbody>
+          <tr>
+            <td>
+              <article
+                className="zyvra-print-article max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 relative z-10"
+                style={{ fontSize: `${baseFontPx}px`, lineHeight: 1.72 }}
+              >
         {/* Book Cover / Intro Header */}
         <div className={`pb-5 border-b ${tokens.divider} space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -959,16 +972,45 @@ export default function BookNoteReader({
               );
             }
 
-            return null;
-          })}
-        </div>
-      </article>
+              return null;
+            })}
+          </div>
 
-      {/* Branded Print Footer (Print Only) */}
-      <div className="zyvra-print-only zyvra-print-brand-footer">
-        <span>{showHindi ? 'ZYVRA आधिकारिक पुनरीक्षण नोट्स · व्यक्तिगत अध्ययन प्रति' : 'ZYVRA Official Revision Notes · Personal Study Copy'}</span>
-        <span className="font-bold text-indigo-700">www.zyvra.me</span>
-      </div>
-    </div>
+          {/* End-of-Notes Call-To-Action (Print Only) */}
+          <div className="zyvra-print-only zyvra-print-cta-card">
+            <div className="text-sm font-black text-indigo-900">
+              {showHindi
+                ? 'नोट्स पढ़ लिए? अब इस अध्याय के 10-प्रश्नों वाले टेस्टबुक-स्टाइल मिनी-टेस्ट लगाएँ!'
+                : 'Finished Reading? Now Test Yourself with 10-Q Testbook-Style Mini-Tests!'}
+            </div>
+            <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+              {showHindi
+                ? `इस अध्याय की अपनी तैयारी जाँचने के लिए www.zyvra.me पर जाएँ → ${note.exam_hi || note.exam || 'Explore Exams'} → ${note.title_hi || note.title} → Start Mini-Test। सबमिट करने के बाद 4-स्तरीय व्याख्या और AI Guru सहायता अनलॉक होती है।`
+                : `Verify your mastery on www.zyvra.me → ${note.exam || 'Explore Exams'} → ${note.title} → Start Mini-Test. Unlock 4-tier bilingual solutions, rank & AI Guru doubt-solving after submission.`}
+            </p>
+            <div className="mt-2 text-[11px] font-extrabold text-indigo-700">
+              {showHindi ? 'टेस्ट लिंक: https://www.zyvra.me/tests' : 'Practice Link: https://www.zyvra.me/tests'}
+            </div>
+          </div>
+        </article>
+      </td>
+    </tr>
+  </tbody>
+
+  {/* Repeating Bottom Footer on Every Printed Page */}
+  <tfoot>
+    <tr>
+      <td>
+        <div className="zyvra-print-only zyvra-print-brand-footer">
+          <span>{showHindi ? 'ZYVRA आधिकारिक पुनरीक्षण नोट्स · www.zyvra.me' : 'ZYVRA Official Revision Notes · www.zyvra.me'}</span>
+          <span className="font-bold text-indigo-700">
+            {showHindi ? 'अभ्यास करें: https://www.zyvra.me/tests' : 'Practice Mini-Tests: https://www.zyvra.me/tests'}
+          </span>
+        </div>
+      </td>
+    </tr>
+  </tfoot>
+</table>
+</div>
   );
 }

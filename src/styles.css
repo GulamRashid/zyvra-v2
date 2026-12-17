@@ -5038,10 +5038,23 @@ body.light .practice-explanation-card {
   display: none;
 }
 
+.zyvra-print-layout-table,
+.zyvra-print-layout-table > tbody,
+.zyvra-print-layout-table > tbody > tr,
+.zyvra-print-layout-table > tbody > tr > td {
+  display: block;
+  width: 100%;
+}
+
+.zyvra-print-layout-table > thead,
+.zyvra-print-layout-table > tfoot {
+  display: none;
+}
+
 @media print {
   @page {
     size: auto;
-    margin: 9mm;
+    margin: 14mm 15mm 14mm 15mm;
   }
 
   * {
@@ -5090,18 +5103,51 @@ body.light .practice-explanation-card {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 2mm 3mm !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #0f172a !important;
     min-height: auto !important;
   }
 
+  .zyvra-print-layout-table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border: none !important;
+  }
+
+  .zyvra-print-layout-table > thead {
+    display: table-header-group !important;
+  }
+
+  .zyvra-print-layout-table > tfoot {
+    display: table-footer-group !important;
+  }
+
+  .zyvra-print-layout-table > tbody {
+    display: table-row-group !important;
+  }
+
+  .zyvra-print-layout-table > tbody > tr,
+  .zyvra-print-layout-table > thead > tr,
+  .zyvra-print-layout-table > tfoot > tr {
+    display: table-row !important;
+  }
+
+  .zyvra-print-layout-table > tbody > tr > td,
+  .zyvra-print-layout-table > thead > tr > td,
+  .zyvra-print-layout-table > tfoot > tr > td {
+    display: table-cell !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+
   .zyvra-print-sheet .zyvra-print-article,
   .zyvra-print-sheet .zyvra-print-article > div > div,
-  .zyvra-print-sheet table,
-  .zyvra-print-sheet th,
-  .zyvra-print-sheet td,
+  .zyvra-print-sheet .zyvra-print-article table,
+  .zyvra-print-sheet .zyvra-print-article th,
+  .zyvra-print-sheet .zyvra-print-article td,
   .zyvra-print-sheet .zyvra-mindmap-branch-card {
     background: #ffffff !important;
     color: #0f172a !important;
@@ -5121,9 +5167,9 @@ body.light .practice-explanation-card {
   .zyvra-print-brand-header {
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    border-bottom: 2px solid #4f46e5;
+    padding: 0 0 8px 0;
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid #4f46e5;
     position: relative;
     z-index: 2;
   }
@@ -5131,13 +5177,25 @@ body.light .practice-explanation-card {
   .zyvra-print-brand-footer {
     align-items: center;
     justify-content: space-between;
-    margin-top: 20px;
-    padding-top: 8px;
+    margin-top: 14px;
+    padding-top: 7px;
     border-top: 1px solid #cbd5e1;
-    font-size: 10px;
+    font-size: 9.5px;
     color: #475569;
     position: relative;
     z-index: 2;
+  }
+
+  .zyvra-print-cta-card {
+    display: block !important;
+    margin-top: 18px;
+    padding: 12px 14px;
+    border: 1.5px solid #4f46e5;
+    border-radius: 12px;
+    background: #eef2ff !important;
+    color: #0f172a !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .zyvra-print-watermark {
@@ -5151,20 +5209,20 @@ body.light .practice-explanation-card {
 
   .zyvra-watermark-grid {
     position: absolute;
-    inset: -30%;
+    inset: -15%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 72px 48px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 110px 64px;
     align-items: center;
     justify-items: center;
     transform: rotate(-28deg);
   }
 
   .zyvra-watermark-grid span {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 800;
     letter-spacing: 0.14em;
-    color: rgba(79, 70, 229, 0.065) !important;
+    color: rgba(79, 70, 229, 0.055) !important;
     white-space: nowrap;
     user-select: none;
   }
@@ -5173,7 +5231,7 @@ body.light .practice-explanation-card {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 4px 2px 10px 2px !important;
     box-sizing: border-box !important;
     position: relative !important;
     z-index: 1 !important;
