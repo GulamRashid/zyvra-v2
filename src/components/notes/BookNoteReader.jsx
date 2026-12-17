@@ -527,6 +527,7 @@ function MindmapTree({ root, showHindi, activeTheme, tokens }) {
 export default function BookNoteReader({
   resource,
   url,
+  chapterId,
   readingTheme = 'light',
   zoom = 100,
   onPrintRequest
@@ -669,6 +670,12 @@ export default function BookNoteReader({
     );
   }
 
+  const resolvedChapterId = chapterId || resource?.chapter_id || note?.chapter_id || '';
+  const websiteUrl = 'https://www.zyvra.me';
+  const chapterTestUrl = resolvedChapterId
+    ? `https://www.zyvra.me/chapter/${resolvedChapterId}`
+    : 'https://www.zyvra.me/tests';
+
   return (
     <div className={`zyvra-print-sheet w-full min-h-full select-text ${themeClasses}`}>
       {/* Branded Print Diagonal Watermark (Print Only, repeats on every page) */}
@@ -700,9 +707,16 @@ export default function BookNoteReader({
                   </div>
                 </div>
                 <div className="text-right">
-                  <a href="https://www.zyvra.me" className="text-xs font-extrabold text-indigo-700 underline">www.zyvra.me</a>
+                  <a
+                    href={websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-extrabold text-indigo-700 underline"
+                  >
+                    Zyvra.me
+                  </a>
                   <div className="text-[9.5px] text-slate-500">
-                    {showHindi ? 'नोट्स पढ़ें → मिनी-टेस्ट लगाएँ' : 'Read Notes → Attempt Mini-Tests'}
+                    {showHindi ? 'आधिकारिक अध्ययन नोट्स' : 'Official Study Notes'}
                   </div>
                 </div>
               </div>
@@ -980,16 +994,23 @@ export default function BookNoteReader({
           <div className="zyvra-print-only zyvra-print-cta-card">
             <div className="text-sm font-black text-indigo-900">
               {showHindi
-                ? 'नोट्स पढ़ लिए? अब इस अध्याय के 10-प्रश्नों वाले टेस्टबुक-स्टाइल मिनी-टेस्ट लगाएँ!'
-                : 'Finished Reading? Now Test Yourself with 10-Q Testbook-Style Mini-Tests!'}
+                ? 'नोट्स पढ़ लिए? अब अपनी तैयारी जाँचें!'
+                : 'Finished Reading? Now Test Your Mastery!'}
             </div>
             <p className="text-xs text-slate-700 mt-1 leading-relaxed">
               {showHindi
-                ? `इस अध्याय की अपनी तैयारी जाँचने के लिए www.zyvra.me पर जाएँ → ${note.exam_hi || note.exam || 'Explore Exams'} → ${note.title_hi || note.title} → Start Mini-Test। सबमिट करने के बाद 4-स्तरीय व्याख्या और AI Guru सहायता अनलॉक होती है।`
-                : `Verify your mastery on www.zyvra.me → ${note.exam || 'Explore Exams'} → ${note.title} → Start Mini-Test. Unlock 4-tier bilingual solutions, rank & AI Guru doubt-solving after submission.`}
+                ? `${note.title_hi || note.title} के 10-प्रश्नों वाले टेस्टबुक-स्टाइल मिनी-टेस्ट लगाएँ — सबमिट के बाद 4-स्तरीय व्याख्या व AI Guru सहायता अनलॉक होती है।`
+                : `Attempt the 10-Q Testbook-style Mini-Tests for ${note.title} — unlock 4-tier bilingual solutions, rank & AI Guru doubt-solving after submission.`}
             </p>
-            <div className="mt-2 text-[11px] font-extrabold text-indigo-700">
-              {showHindi ? 'टेस्ट लिंक: https://www.zyvra.me/tests' : 'Practice Link: https://www.zyvra.me/tests'}
+            <div className="mt-2.5">
+              <a
+                href={chapterTestUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold no-underline"
+              >
+                {showHindi ? 'अध्याय का मिनी-टेस्ट शुरू करें →' : 'Start Chapter Mini-Test →'}
+              </a>
             </div>
           </div>
         </article>
@@ -1002,10 +1023,22 @@ export default function BookNoteReader({
     <tr>
       <td>
         <div className="zyvra-print-only zyvra-print-brand-footer">
-          <span>{showHindi ? 'ZYVRA आधिकारिक पुनरीक्षण नोट्स · www.zyvra.me' : 'ZYVRA Official Revision Notes · www.zyvra.me'}</span>
-          <span className="font-bold text-indigo-700">
-            {showHindi ? 'अभ्यास करें: https://www.zyvra.me/tests' : 'Practice Mini-Tests: https://www.zyvra.me/tests'}
-          </span>
+          <a
+            href={websiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-slate-600 font-semibold no-underline"
+          >
+            {showHindi ? 'ZYVRA आधिकारिक पुनरीक्षण नोट्स' : 'ZYVRA Official Revision Notes'}
+          </a>
+          <a
+            href={chapterTestUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-indigo-700 underline"
+          >
+            {showHindi ? 'इस अध्याय का मिनी-टेस्ट लगाएँ →' : 'Attempt Chapter Mini-Test →'}
+          </a>
         </div>
       </td>
     </tr>

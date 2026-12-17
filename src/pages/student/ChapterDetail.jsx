@@ -1221,7 +1221,7 @@ export default function ChapterDetail() {
           </>
         )}
 
-        {reader && <PdfReaderModal resource={reader.resource} url={reader.url} onClose={() => setReader(null)} />}
+        {reader && <PdfReaderModal resource={reader.resource} url={reader.url} chapterId={chapter?.id} onClose={() => setReader(null)} />}
         {checkoutItem && (
           <CheckoutModal
             {...checkoutItem}

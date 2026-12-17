@@ -36,7 +36,7 @@ import { useThemeLanguage } from '../../context/ThemeLanguageContext';
  * - Zen / Distraction-free full-view reading mode
  * - Protected personal study watermarking & access rights
  */
-export default function PdfReaderModal({ resource, url, onClose }) {
+export default function PdfReaderModal({ resource, url, chapterId, onClose }) {
   useModalBack(true, onClose, 'pdf-reader');
   const { resolvedTheme } = useThemeLanguage();
   const [zoom, setZoom] = useState(100);
@@ -466,6 +466,7 @@ export default function PdfReaderModal({ resource, url, onClose }) {
             <BookNoteReader
               resource={resource}
               url={url}
+              chapterId={chapterId || resource?.chapter_id}
               readingTheme={readingTheme}
               zoom={zoom}
               onPrintRequest={handlePrintNote}
