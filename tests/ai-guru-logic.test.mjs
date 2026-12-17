@@ -193,3 +193,99 @@ test('streamZyvraAiGuru: parses real SSE chunk and done events progressively', a
   }
 });
 
+test('api/ai-guru: resolveOpenAiCompatibleProvider routes gsk_ to Groq and xai- to xAI', async () => {
+  const { resolveOpenAiCompatibleProvider } = await import('../api/ai-guru.js');
+  const groq = resolveOpenAiCompatibleProvider('gsk_abc123', 'xai');
+  assert.equal(groq?.provider, 'groq');
+  assert.equal(groq?.endpoint, 'https://api.groq.com/openai/v1/chat/completions');
+
+  const xai = resolveOpenAiCompatibleProvider('xai-xyz789', 'groq');
+  assert.equal(xai?.provider, 'xai');
+  assert.equal(xai?.endpoint, 'https://api.x.ai/v1/chat/completions');
+});
+
+test('api/ai-guru: Web Standard SSE streaming fails over Gemini (429) -> OpenRouter (429) -> Groq (200)', async () => {
+  const { handleAiGuru } = await import('../api/ai-guru.js');
+  const originalFetch = globalThis.fetch;
+  const savedEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    GEMINI_API_KEYS: process.env.GEMINI_API_KEYS,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+    GROK_API_KEY: process.env.GROK_API_KEY
+  };
+
+  process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'anon-test-key';
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.GEMINI_API_KEYS = 'gem_key_1';
+  delete process.env.GEMINI_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'sk-or-v1-test';
+  process.env.GROK_API_KEY = 'gsk_test_groq_key';
+
+  const encoder = new TextEncoder();
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    calls.push(u);
+    if (u.includes('/auth/v1/user')) {
+      return new Response(JSON.stringify({ id: 'u-failover-1', email: 's@example.com' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    if (u.includes('generativelanguage.googleapis.com')) {
+      return new Response(JSON.stringify({ error: { code: 429 } }), { status: 429 });
+    }
+    if (u.includes('openrouter.ai')) {
+      return new Response(JSON.stringify({ error: { code: 429 } }), { status: 429 });
+    }
+    if (u.includes('api.groq.com')) {
+      const sse = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Article 21 "}}]}\n\n'));
+          controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"protects life."},"finish_reason":"stop"}]}\n\n'));
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+          controller.close();
+        }
+      });
+      return new Response(sse, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' }
+      });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  try {
+    const res = await handleAiGuru(new Request('https://zyvra.me/api/ai-guru', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test.jwt.token',
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream'
+      },
+      body: JSON.stringify({ prompt: 'Explain Article 21', stream: true })
+    }));
+
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type') || '', /text\/event-stream/);
+    const bodyText = await res.text();
+    assert.match(bodyText, /event: chunk/);
+    assert.match(bodyText, /Article 21 protects life\./);
+    assert.match(bodyText, /event: done/);
+    assert.match(bodyText, /groq:/);
+    assert.ok(calls.some((u) => u.includes('generativelanguage.googleapis.com')));
+    assert.ok(calls.some((u) => u.includes('openrouter.ai')));
+    assert.ok(calls.some((u) => u.includes('api.groq.com')));
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [k, v] of Object.entries(savedEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+

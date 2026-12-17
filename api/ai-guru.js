@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { createApiResponder, isAdminUser, rejectMethodNotAllowed } from './_authHandler.js';
+import { createApiResponder, isAdminUser, isWebStandardRequest, rejectMethodNotAllowed } from './_authHandler.js';
 import { handleAdminGenerateQuestions } from './_adminGenerateQuestions.js';
-import { getBearerToken, getPaymentAdminClient, parseRequestBody, sendJson } from './_payment.js';
+import { getBearerToken, getPaymentAdminClient, parseRequestBody } from './_payment.js';
 import { isRateLimited } from './_rateLimit.js';
 
 const RATE_WINDOW_MS = 60_000;
@@ -132,6 +132,52 @@ function buildGenerationPayload(model, systemInstructionText, contents) {
   };
 }
 
+const OPENROUTER_FALLBACK_MODELS = [
+  'google/gemini-2.5-flash-lite',
+  'google/gemini-2.0-flash-001',
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'openai/gpt-4o-mini'
+];
+const GROQ_FALLBACK_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const XAI_FALLBACK_MODELS = ['grok-3-mini', 'grok-3-mini-fast'];
+
+export function resolveOpenAiCompatibleProvider(apiKey, sourceHint = '') {
+  const key = String(apiKey || '').trim();
+  if (!key) return null;
+  const groqConfig = {
+    provider: 'groq',
+    endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+    models: [process.env.GROQ_MODEL, ...GROQ_FALLBACK_MODELS].filter(Boolean)
+  };
+  const xaiConfig = {
+    provider: 'xai',
+    endpoint: 'https://api.x.ai/v1/chat/completions',
+    models: [process.env.GROK_MODEL || process.env.XAI_MODEL, ...XAI_FALLBACK_MODELS].filter(Boolean)
+  };
+  if (key.startsWith('gsk_')) return groqConfig;
+  if (key.startsWith('xai-')) return xaiConfig;
+  if (sourceHint === 'xai') return xaiConfig;
+  return groqConfig;
+}
+
+function buildOpenAiMessages(systemInstructionText, contents) {
+  const messages = [];
+  if (systemInstructionText) {
+    messages.push({ role: 'system', content: systemInstructionText });
+  }
+  for (const item of contents || []) {
+    const text = Array.isArray(item?.parts)
+      ? item.parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('')
+      : '';
+    if (!text) continue;
+    messages.push({
+      role: item.role === 'model' ? 'assistant' : 'user',
+      content: text
+    });
+  }
+  return messages;
+}
+
 function extractTextFromCandidate(candidate) {
   const parts = candidate?.content?.parts;
   if (!Array.isArray(parts)) return '';
@@ -145,6 +191,15 @@ export async function handleAiGuru(req, res) {
   }
   const respond = createApiResponder(req, res);
   let activeLockUserId = null;
+  let streamStarted = false;
+  const releaseActiveLock = () => {
+    if (!activeLockUserId) return;
+    const uid = activeLockUserId;
+    activeLockUserId = null;
+    const remaining = (activeAiRequests.get(uid) || 1) - 1;
+    if (remaining <= 0) activeAiRequests.delete(uid);
+    else activeAiRequests.set(uid, remaining);
+  };
 
   try {
     const accessToken = getBearerToken(req);
@@ -206,6 +261,36 @@ export async function handleAiGuru(req, res) {
     ];
     const allKeys = [...new Set([...envKeys, ...aiSettings.dbKeys].filter(Boolean))];
     const candidateKeys = orderCandidateKeys(allKeys);
+
+    const openRouterKeys = orderCandidateKeys([
+      ...new Set([
+        ...splitKeys(process.env.OPENROUTER_API_KEYS),
+        ...splitKeys(process.env.OPENROUTER_API_KEY)
+      ])
+    ]);
+
+    const rawGroqKeys = [
+      ...splitKeys(process.env.GROQ_API_KEYS),
+      ...splitKeys(process.env.GROQ_API_KEY)
+    ].map((key) => ({ key, hint: 'groq' }));
+    const rawGrokKeys = [
+      ...splitKeys(process.env.GROK_API_KEYS),
+      ...splitKeys(process.env.GROK_API_KEY),
+      ...splitKeys(process.env.XAI_API_KEY)
+    ].map((key) => ({ key, hint: 'xai' }));
+
+    const seenSecondaryKeys = new Set();
+    const groqGrokEntries = [...rawGroqKeys, ...rawGrokKeys]
+      .filter(({ key }) => {
+        if (!key || seenSecondaryKeys.has(key)) return false;
+        seenSecondaryKeys.add(key);
+        return true;
+      })
+      .map((entry) => {
+        const meta = resolveOpenAiCompatibleProvider(entry.key, entry.hint);
+        return meta ? { ...meta, key: entry.key } : null;
+      })
+      .filter(Boolean);
 
     // Admin PCS question bank generator route (bypasses student daily doubt quota, enforces strict admin role)
     if (action === 'generate_pcs_questions') {
@@ -275,7 +360,7 @@ export async function handleAiGuru(req, res) {
       });
     }
 
-    if (candidateKeys.length === 0) {
+    if (candidateKeys.length === 0 && openRouterKeys.length === 0 && groqGrokEntries.length === 0) {
       return respond(500, { error: 'AI engine is not configured on the server.' });
     }
 
@@ -313,10 +398,11 @@ export async function handleAiGuru(req, res) {
       : req?.headers?.accept || '';
     const wantsStream = Boolean(body?.stream) || acceptHeader.includes('text/event-stream');
 
-    // Locate first healthy upstream connection via 2-key hedged racing for minimal TTFT
+    // Locate first healthy upstream connection via Gemini hedged racing, then OpenRouter -> Groq/xAI failover
     let activeUpstream = null;
     let activeModel = null;
     let activeKey = null;
+    let activeFormat = 'gemini';
     let startTime = 0;
 
     const trySingleKey = async (model, apiKey, raceController) => {
@@ -357,6 +443,49 @@ export async function handleAiGuru(req, res) {
       }
     };
 
+    const tryOpenAiCompatible = async ({ endpoint, model, apiKey, provider, messagesPayload }) => {
+      const t0 = Date.now();
+      const timeoutCtrl = new globalThis.AbortController();
+      const timer = setTimeout(() => timeoutCtrl.abort(), 10_000);
+      try {
+        const headers = {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        };
+        if (provider === 'openrouter') {
+          headers['HTTP-Referer'] = 'https://www.zyvra.me';
+          headers['X-Title'] = 'Zyvra AI Guru';
+        }
+        const upstream = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          signal: timeoutCtrl.signal,
+          body: JSON.stringify({
+            model,
+            messages: messagesPayload,
+            temperature: 0.4,
+            max_tokens: 1024,
+            stream: wantsStream
+          })
+        });
+
+        if (!upstream.ok) {
+          if (upstream.status === 401 || upstream.status === 403) markKeyDead(apiKey);
+          else if (upstream.status === 429 || upstream.status >= 500) markKeyCooldown(apiKey);
+          throw Object.assign(new Error(`HTTP ${upstream.status}`), { httpStatus: upstream.status });
+        }
+
+        return { upstream, model, apiKey, t0 };
+      } catch (err) {
+        if (!err?.httpStatus && err?.name !== 'AbortError') {
+          markKeyCooldown(apiKey);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
     for (const model of modelsToTry) {
       const usableKeys = candidateKeys.filter((k) => {
         const h = keyHealthMap.get(k);
@@ -374,6 +503,7 @@ export async function handleAiGuru(req, res) {
           activeUpstream = winner.upstream;
           activeModel = winner.model;
           activeKey = winner.apiKey;
+          activeFormat = 'gemini';
           startTime = winner.t0;
           break;
         } catch (aggErr) {
@@ -385,6 +515,69 @@ export async function handleAiGuru(req, res) {
         }
       }
       if (activeUpstream) break;
+    }
+
+    // Fallback 1: OpenRouter (when all Gemini keys fail or hit quota)
+    if (!activeUpstream && openRouterKeys.length > 0) {
+      const openAiMsgs = buildOpenAiMessages(systemInstructionText, contents);
+      const orModels = [...new Set([process.env.OPENROUTER_MODEL, ...OPENROUTER_FALLBACK_MODELS].filter(Boolean))];
+      for (const apiKey of openRouterKeys) {
+        const h = keyHealthMap.get(apiKey);
+        if (h?.deadUntil && Date.now() < h.deadUntil) continue;
+        for (const model of orModels) {
+          try {
+            const winner = await tryOpenAiCompatible({
+              endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+              model,
+              apiKey,
+              provider: 'openrouter',
+              messagesPayload: openAiMsgs
+            });
+            activeUpstream = winner.upstream;
+            activeModel = winner.model;
+            activeKey = winner.apiKey;
+            activeFormat = 'openai';
+            startTime = winner.t0;
+            break;
+          } catch (err) {
+            if (err?.httpStatus === 401 || err?.httpStatus === 403 || err?.httpStatus === 429) {
+              break; // Key exhausted or invalid -> move to next key
+            }
+          }
+        }
+        if (activeUpstream) break;
+      }
+    }
+
+    // Fallback 2: Groq / xAI Grok (when both Gemini and OpenRouter fail or hit quota)
+    if (!activeUpstream && groqGrokEntries.length > 0) {
+      const openAiMsgs = buildOpenAiMessages(systemInstructionText, contents);
+      for (const entry of groqGrokEntries) {
+        const h = keyHealthMap.get(entry.key);
+        if (h?.deadUntil && Date.now() < h.deadUntil) continue;
+        for (const model of entry.models) {
+          try {
+            const winner = await tryOpenAiCompatible({
+              endpoint: entry.endpoint,
+              model,
+              apiKey: entry.key,
+              provider: entry.provider,
+              messagesPayload: openAiMsgs
+            });
+            activeUpstream = winner.upstream;
+            activeModel = `${entry.provider}:${winner.model}`;
+            activeKey = winner.apiKey;
+            activeFormat = 'openai';
+            startTime = winner.t0;
+            break;
+          } catch (err) {
+            if (err?.httpStatus === 401 || err?.httpStatus === 403 || err?.httpStatus === 429) {
+              break;
+            }
+          }
+        }
+        if (activeUpstream) break;
+      }
     }
 
     if (!activeUpstream) {
@@ -404,8 +597,12 @@ export async function handleAiGuru(req, res) {
     if (!wantsStream || !activeUpstream.body) {
       const data = await activeUpstream.json();
       recordKeyLatency(activeKey, Date.now() - startTime);
-      const candidate = data?.candidates?.[0];
-      const answerText = extractTextFromCandidate(candidate);
+      const answerText = activeFormat === 'openai'
+        ? String(data?.choices?.[0]?.message?.content || '')
+        : extractTextFromCandidate(data?.candidates?.[0]);
+      const finishReason = activeFormat === 'openai'
+        ? (data?.choices?.[0]?.finish_reason || 'STOP')
+        : (data?.candidates?.[0]?.finishReason || 'STOP');
       if (!answerText) {
         return respond(502, { error: 'AI returned an empty response. Please try rephrasing your question.' });
       }
@@ -413,7 +610,7 @@ export async function handleAiGuru(req, res) {
       return respond(200, {
         text: answerText,
         modelUsed: activeModel,
-        finishReason: candidate?.finishReason || 'STOP',
+        finishReason,
         quota: committedQuota
       });
     }
@@ -447,9 +644,18 @@ export async function handleAiGuru(req, res) {
 
             try {
               const parsed = JSON.parse(rawJson);
-              const candidate = parsed?.candidates?.[0];
-              if (candidate?.finishReason) finishReason = candidate.finishReason;
-              const delta = extractTextFromCandidate(candidate);
+              let delta = '';
+              if (activeFormat === 'openai') {
+                const choice = parsed?.choices?.[0];
+                if (choice?.finish_reason) finishReason = choice.finish_reason;
+                delta = typeof choice?.delta?.content === 'string'
+                  ? choice.delta.content
+                  : (typeof choice?.message?.content === 'string' ? choice.message.content : '');
+              } else {
+                const candidate = parsed?.candidates?.[0];
+                if (candidate?.finishReason) finishReason = candidate.finishReason;
+                delta = extractTextFromCandidate(candidate);
+              }
               if (delta) {
                 if (!firstDeltaRecorded) {
                   firstDeltaRecorded = true;
@@ -479,11 +685,13 @@ export async function handleAiGuru(req, res) {
         console.error('AI Guru SSE stream error:', streamErr);
         writeSse(emit, 'error', { error: 'Connection interrupted while streaming answer.' });
       } finally {
+        releaseActiveLock();
         finish();
       }
     };
 
-    if (isWebStandard) {
+    if (isWebStandardRequest(req, res)) {
+      streamStarted = true;
       const encoder = new globalThis.TextEncoder();
       const stream = new globalThis.ReadableStream({
         start(controller) {
@@ -504,6 +712,7 @@ export async function handleAiGuru(req, res) {
       });
     }
 
+    streamStarted = true;
     res.statusCode = 200;
     if (typeof res.setHeader === 'function') {
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -526,10 +735,8 @@ export async function handleAiGuru(req, res) {
     console.error('AI Guru proxy error:', err);
     return respond(500, { error: 'Unable to process AI request right now.' });
   } finally {
-    if (activeLockUserId) {
-      const remaining = (activeAiRequests.get(activeLockUserId) || 1) - 1;
-      if (remaining <= 0) activeAiRequests.delete(activeLockUserId);
-      else activeAiRequests.set(activeLockUserId, remaining);
+    if (!streamStarted) {
+      releaseActiveLock();
     }
   }
 }
