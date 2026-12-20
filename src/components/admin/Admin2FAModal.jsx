@@ -3,6 +3,7 @@ import { ShieldCheck, ShieldAlert, KeyRound, Copy, Check, X, Loader2, Smartphone
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useModalBack from '../../hooks/useModalBack';
+import { sanitizeSvgMarkup } from '../../lib/noteSchema';
 
 export default function Admin2FAModal({ isOpen, onClose }) {
   useModalBack(isOpen, onClose, 'admin-2fa');
@@ -360,7 +361,7 @@ export default function Admin2FAModal({ isOpen, onClose }) {
                 ) : (
                   <div
                     className="w-52 h-52 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-                    dangerouslySetInnerHTML={{ __html: enrollData.totp.qr_code }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeSvgMarkup(enrollData.totp.qr_code) }}
                   />
                 )
               ) : (

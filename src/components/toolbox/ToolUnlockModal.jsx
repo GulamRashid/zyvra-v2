@@ -58,7 +58,7 @@ export default function ToolUnlockModal({
         </div>
 
         <div>
-          <div className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">
+          <div className="text-[11px] uppercase font-bold text-amber-600 dark:text-amber-400 tracking-wider">
             {t('tbPremium')}
           </div>
           <h2 id="tool-unlock-title" className="text-base font-bold dark:text-white text-slate-900 mt-0.5">

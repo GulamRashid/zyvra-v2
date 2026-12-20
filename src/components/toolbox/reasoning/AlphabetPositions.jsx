@@ -151,10 +151,10 @@ export default function AlphabetPositions() {
             {/* EJOTY */}
             <div className="p-3.5 rounded-2xl border dark:border-indigo-500/30 border-indigo-200 dark:bg-indigo-950/20 bg-indigo-50/60 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-black tracking-wider text-indigo-600 dark:text-indigo-400">
+                <span className="text-[11px] uppercase font-black tracking-wider text-indigo-600 dark:text-indigo-400">
                   {isHindi ? '5 का पहाड़ा (Table of 5)' : '5x Multiples Rule'}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                   E-J-O-T-Y
                 </span>
               </div>
@@ -186,10 +186,10 @@ export default function AlphabetPositions() {
             {/* CFILORUX */}
             <div className="p-3.5 rounded-2xl border dark:border-amber-500/30 border-amber-200 dark:bg-amber-950/20 bg-amber-50/60 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-black tracking-wider text-amber-600 dark:text-amber-400">
+                <span className="text-[11px] uppercase font-black tracking-wider text-amber-600 dark:text-amber-400">
                   {isHindi ? '3 का पहाड़ा (Table of 3)' : '3x Multiples Rule'}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300">
                   C-F-I-L-O-R-U-X
                 </span>
               </div>
@@ -226,7 +226,7 @@ export default function AlphabetPositions() {
                 <span>🔄</span>
                 <span>{isHindi ? 'विपरीत अक्षरों के याद रखने वाले शब्द (Sum = 27)' : 'Opposite Pairs & Memory Tricks (Sum = 27)'}</span>
               </h4>
-              <span className="text-[10px] font-bold text-indigo-500">13 Pairs</span>
+              <span className="text-[11px] font-bold text-indigo-500">13 Pairs</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -243,7 +243,7 @@ export default function AlphabetPositions() {
                       <strong className="block text-xs font-bold dark:text-white text-slate-900 truncate">
                         {pair.mnemonic}
                       </strong>
-                      <small className="block text-[10px] text-slate-400 truncate">
+                      <small className="block text-[11px] text-slate-400 truncate">
                         {isHindi ? pair.hindi : `${ALPHABET.indexOf(pair.a) + 1} + ${ALPHABET.indexOf(pair.b) + 1} = 27`}
                       </small>
                     </div>
@@ -265,7 +265,7 @@ export default function AlphabetPositions() {
                 {selectedLetter}
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400">
+                <span className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400">
                   {isHindi ? 'चयनित अक्षर' : 'Selected Letter'}
                 </span>
                 <div className="text-xs sm:text-sm font-bold dark:text-white text-slate-900">
@@ -299,7 +299,7 @@ export default function AlphabetPositions() {
                   }`}
                 >
                   <strong className="text-sm font-black">{char}</strong>
-                  <span className={`text-[10px] font-bold ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>
+                  <span className={`text-[11px] font-bold ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>
                     {pos}
                   </span>
                 </button>
@@ -344,9 +344,9 @@ export default function AlphabetPositions() {
                     <strong className="block text-base font-black text-indigo-600 dark:text-indigo-400">
                       {item.char}
                     </strong>
-                    <div className="text-[10px] font-bold text-emerald-500">+{item.fPos}</div>
-                    <div className="text-[9px] text-slate-400">rev: {item.rPos}</div>
-                    <div className="text-[9px] font-extrabold text-amber-500 mt-0.5">opp: {item.opp}</div>
+                    <div className="text-[11px] font-bold text-emerald-500">+{item.fPos}</div>
+                    <div className="text-[11px] text-slate-400">rev: {item.rPos}</div>
+                    <div className="text-[11px] font-extrabold text-amber-500 mt-0.5">opp: {item.opp}</div>
                   </div>
                 ))}
               </div>
@@ -354,25 +354,25 @@ export default function AlphabetPositions() {
               {/* Aggregated Exam Coding Results */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="p-3 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
-                  <span className="text-[10px] font-bold text-slate-500 block uppercase">
+                  <span className="text-[11px] font-bold text-slate-500 block uppercase">
                     {isHindi ? 'अंकों का कुल योग' : 'Forward Sum'}
                   </span>
                   <strong className="text-base font-black text-emerald-500">{decodedStats.forwardSum}</strong>
                 </div>
                 <div className="p-3 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
-                  <span className="text-[10px] font-bold text-slate-500 block uppercase">
+                  <span className="text-[11px] font-bold text-slate-500 block uppercase">
                     {isHindi ? 'उल्टे अंकों का योग' : 'Reverse Sum'}
                   </span>
                   <strong className="text-base font-black text-amber-500">{decodedStats.reverseSum}</strong>
                 </div>
                 <div className="p-3 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
-                  <span className="text-[10px] font-bold text-slate-500 block uppercase">
+                  <span className="text-[11px] font-bold text-slate-500 block uppercase">
                     {isHindi ? 'विपरीत कोड (Opposite)' : 'Opposite Word'}
                   </span>
                   <strong className="text-base font-black text-indigo-500">{decodedStats.oppositeWord}</strong>
                 </div>
                 <div className="p-3 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs">
-                  <span className="text-[10px] font-bold text-slate-500 block uppercase">
+                  <span className="text-[11px] font-bold text-slate-500 block uppercase">
                     {isHindi ? '+1 शिफ्ट कोड' : '+1 Shift'}
                   </span>
                   <strong className="text-base font-black text-purple-500">{decodedStats.shiftPlusOne}</strong>

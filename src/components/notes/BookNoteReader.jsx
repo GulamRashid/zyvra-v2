@@ -447,7 +447,7 @@ function MindmapBranchCard({ branch, index, showHindi, activeTheme, tokens }) {
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="flex items-start gap-2.5 min-w-0">
           <span
-            className={`px-2 py-0.5 rounded-lg border text-[10px] font-black tabular-nums shrink-0 mt-0.5 ${accent.badge}`}
+            className={`px-2 py-0.5 rounded-lg border text-[11px] font-black tabular-nums shrink-0 mt-0.5 ${accent.badge}`}
           >
             {indexLabel}
           </span>
@@ -697,7 +697,7 @@ export default function BookNoteReader({
                   <img src="/logo-192.png" alt="Zyvra" className="w-8 h-8 rounded-lg object-contain" />
                   <div>
                     <div className="text-xs font-black tracking-wide text-slate-950">ZYVRA · {showHindi && note.subject_hi ? note.subject_hi : note.subject || 'NCERT'}</div>
-                    <div className="text-[10.5px] font-semibold text-slate-600">
+                    <div className="text-[11px] font-semibold text-slate-600">
                       {[
                         showHindi && note.exam_hi ? note.exam_hi : note.exam,
                         showHindi && note.chapter_hi ? note.chapter_hi : note.chapter,
@@ -715,7 +715,7 @@ export default function BookNoteReader({
                   >
                     Zyvra.me
                   </a>
-                  <div className="text-[9.5px] text-slate-500">
+                  <div className="text-[11px] text-slate-500">
                     {showHindi ? 'आधिकारिक अध्ययन नोट्स' : 'Official Study Notes'}
                   </div>
                 </div>
@@ -952,7 +952,7 @@ export default function BookNoteReader({
                         </span>
                       )}
                       {branchCount > 0 && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${tokens.branchBadgeCount}`}>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${tokens.branchBadgeCount}`}>
                           {branchCount} {showHindi ? 'शाखाएँ' : branchCount === 1 ? 'Branch' : 'Branches'}
                         </span>
                       )}

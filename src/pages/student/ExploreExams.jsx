@@ -8,6 +8,7 @@ import useContentCatalog from '../../hooks/useContentCatalog';
 import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { normalizeAccessResult } from '../../lib/commerce';
 import { getExamCategory, isPublished, sortContentItems } from '../../lib/content';
+import { scoreSearchItem } from '../../lib/smartSearch';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 
@@ -206,8 +207,12 @@ export default function ExploreExams() {
         if (cat.toLowerCase() !== selectedCategory.toLowerCase()) return false;
       }
       if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        return `${exam.title} ${exam.slug} ${exam.description || ''} ${getExamCategory(exam)}`.toLowerCase().includes(q);
+        return scoreSearchItem(search, {
+          title: exam.title || '',
+          subtitle: getExamCategory(exam),
+          keywords: exam.slug || '',
+          description: exam.description || ''
+        }).matched;
       }
       return true;
     });
@@ -231,7 +236,7 @@ export default function ExploreExams() {
             >
               <CheckCircle2 size={15} />
               <span>{language === 'hi' ? 'मेरी परीक्षाएं' : 'My Exams'}</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-black ${
                 effectiveTab === 'my' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-600 dark:text-slate-300'
               }`}>
                 {myExamIds.size}
@@ -257,6 +262,8 @@ export default function ExploreExams() {
           <label className="flex min-h-11 items-center gap-2 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900 bg-white px-3.5 shadow-xs">
             <Search size={16} className="shrink-0 text-slate-400 dark:text-slate-500" />
             <input
+              id="explore-exams-search"
+              name="exploreSearch"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -318,11 +325,11 @@ export default function ExploreExams() {
             <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-indigo-500/10 border border-amber-400/30 dark:border-amber-400/20 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 flex items-center gap-1">
                     <Crown size={12} className="shrink-0" />
                     <span>{language === 'hi' ? 'ऑल-एक्सेस प्लेटफॉर्म पास' : 'All-Access Platform Pass'}</span>
                   </span>
-                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
                     {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिन अनलिमिटेड' : 'Days Unlimited'}
                   </span>
                 </div>
@@ -353,7 +360,7 @@ export default function ExploreExams() {
                       <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 leading-none">
                         ₹{fullPassConfig.price ?? DEFAULT_FULL_PASS.price}
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                         {fullPassConfig.validity_days || 365} {language === 'hi' ? 'दिनों के लिए' : 'days validity'}
                       </span>
                     </div>
@@ -387,14 +394,14 @@ export default function ExploreExams() {
                 <button
                   key={item.name}
                   onClick={() => setSelectedCategory(item.name)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[44px] ${
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 min-h-[44px] ${
                     isSelected
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 dark:text-slate-300 text-slate-700 hover:border-indigo-400'
                   }`}
                 >
                   <span>{item.name}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${
                     isSelected ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'
                   }`}>
                     {item.count}
@@ -451,11 +458,11 @@ export default function ExploreExams() {
                       <h2 className="text-sm font-extrabold dark:text-white text-slate-900 tracking-tight truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                         {exam.title}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
                         {getExamCategory(exam)}
                       </span>
                       {myExamIds.has(exam.id) && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35 shrink-0">
                           {language === 'hi' ? 'अनलॉक ✓' : 'Unlocked ✓'}
                         </span>
                       )}

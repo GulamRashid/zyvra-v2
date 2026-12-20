@@ -154,14 +154,14 @@ export default function SubmitConfirmationModal({
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-3 text-center">
           {summaryTiles.map((tile) => (
             <div key={tile.label} className={`p-2.5 rounded-2xl ${tile.cardClass}`}>
-              <span className={`text-[10px] uppercase font-bold block truncate ${tile.labelClass || tile.textClass}`}>
+              <span className={`text-[11px] uppercase font-bold block truncate ${tile.labelClass || tile.textClass}`}>
                 {tile.label}
               </span>
               <strong className={`text-xl font-black ${tile.valueClass || tile.textClass}`}>
                 {tile.value}
               </strong>
               {tile.note && (
-                <span className="text-[9px] text-indigo-400 block -mt-0.5">
+                <span className="text-[11px] text-indigo-400 block -mt-0.5">
                   {tile.note}
                 </span>
               )}

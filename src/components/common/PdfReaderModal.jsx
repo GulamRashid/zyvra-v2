@@ -264,7 +264,7 @@ export default function PdfReaderModal({ resource, url, chapterId, onClose }) {
                 <h3 className="text-xs sm:text-sm font-bold text-white truncate max-w-[160px] sm:max-w-md" title={resource?.title}>
                   {resource?.title || 'Study Notes'}
                 </h3>
-                <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                <div className="flex items-center gap-2 text-[11px] text-slate-400">
                   {resource?.page_count && <span>{resource.page_count} pages</span>}
                   {resource?.file_size && <span>• {resource.file_size}</span>}
                   <span className="text-emerald-400 font-semibold">• Personal Study Mode</span>
@@ -509,7 +509,7 @@ export default function PdfReaderModal({ resource, url, chapterId, onClose }) {
 
         {/* Bottom Status & Fallback Bar */}
         {!zenMode && (
-          <footer className="no-print shrink-0 px-3 py-1.5 sm:py-2 border-t border-slate-800 bg-slate-900/90 backdrop-blur-xs flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+          <footer className="no-print shrink-0 px-3 py-1.5 sm:py-2 border-t border-slate-800 bg-slate-900/90 backdrop-blur-xs flex items-center justify-between text-[11px] text-slate-400">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span className="truncate max-w-[200px] sm:max-w-none">

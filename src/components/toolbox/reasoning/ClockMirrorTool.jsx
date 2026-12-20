@@ -97,10 +97,10 @@ function SvgClock({ hours, minutes, label, subtitle, badgeColor = 'purple' }) {
         })}
 
         {/* Main Hour Numbers */}
-        <text x="60" y="24" textAnchor="middle" className="text-[9px] font-bold fill-neutral-600 dark:fill-neutral-400">12</text>
-        <text x="100" y="63" textAnchor="middle" className="text-[9px] font-bold fill-neutral-600 dark:fill-neutral-400">3</text>
-        <text x="60" y="103" textAnchor="middle" className="text-[9px] font-bold fill-neutral-600 dark:fill-neutral-400">6</text>
-        <text x="20" y="63" textAnchor="middle" className="text-[9px] font-bold fill-neutral-600 dark:fill-neutral-400">9</text>
+        <text x="60" y="24" textAnchor="middle" className="text-[11px] font-bold fill-neutral-600 dark:fill-neutral-400">12</text>
+        <text x="100" y="63" textAnchor="middle" className="text-[11px] font-bold fill-neutral-600 dark:fill-neutral-400">3</text>
+        <text x="60" y="103" textAnchor="middle" className="text-[11px] font-bold fill-neutral-600 dark:fill-neutral-400">6</text>
+        <text x="20" y="63" textAnchor="middle" className="text-[11px] font-bold fill-neutral-600 dark:fill-neutral-400">9</text>
 
         {/* Hour Hand */}
         <line
@@ -130,7 +130,7 @@ function SvgClock({ hours, minutes, label, subtitle, badgeColor = 'purple' }) {
           {pad(hours)}:{pad(minutes)}
         </span>
         {subtitle && (
-          <span className="block text-[10px] text-neutral-400 font-bold">
+          <span className="block text-[11px] text-neutral-400 font-bold">
             {subtitle}
           </span>
         )}
@@ -227,7 +227,7 @@ export default function ClockMirrorTool() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div>
-              <label className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-0.5">
+              <label className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-0.5">
                 {isHi ? 'घंटे (Hour 1-12)' : 'Hour (1-12)'}
               </label>
               <input
@@ -243,7 +243,7 @@ export default function ClockMirrorTool() {
             <span className="text-xl font-black text-neutral-400 mt-4">:</span>
 
             <div>
-              <label className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-0.5">
+              <label className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-0.5">
                 {isHi ? 'मिनट (Min 0-59)' : 'Minute (0-59)'}
               </label>
               <input
@@ -259,7 +259,7 @@ export default function ClockMirrorTool() {
 
           {/* Quick Exam Presets */}
           <div>
-            <span className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
+            <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
               {isHi ? 'परीक्षा प्रश्न समय (Exam Presets):' : 'Exam Presets:'}
             </span>
             <div className="flex flex-wrap gap-1">
@@ -317,7 +317,7 @@ export default function ClockMirrorTool() {
                 <Sparkles size={14} />
                 {isHi ? 'दर्पण समय का 1-सेकंड सूत्र (Mirror Formula)' : 'Mirror Image 1-Second Formula'}
               </span>
-              <span className="text-[10px] font-bold bg-purple-500/15 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/30">
+              <span className="text-[11px] font-bold bg-purple-500/15 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md border border-purple-500/30">
                 Subtract from 11:60
               </span>
             </div>
@@ -376,7 +376,7 @@ export default function ClockMirrorTool() {
                 <Droplets size={14} />
                 {isHi ? 'जल प्रतिबिम्ब सूत्र (Water Image Formula)' : 'Water Image Formula'}
               </span>
-              <span className="text-[10px] font-bold bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md border border-blue-500/30">
+              <span className="text-[11px] font-bold bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md border border-blue-500/30">
                 {minutes <= 30 ? 'Subtract from 18:30' : 'Subtract from 17:90'}
               </span>
             </div>

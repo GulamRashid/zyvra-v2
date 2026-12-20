@@ -34,11 +34,11 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
   const [config, setConfig] = useState({ coins_per_rupee: 10, max_discount_percent: 20 });
   const [purchasesEnabled, setPurchasesEnabled] = useState(true);
   const [redeemCoins, setRedeemCoins] = useState(false);
-  const [availableCoupons, setAvailableCoupons] = useState([]);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,11 +49,10 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
     let active = true;
     const loadCheckoutData = async () => {
       if (!supabase || !user) throw new Error(t('signInToPurchase'));
-      const [walletResult, settingResult, pricingResult, couponResult] = await Promise.all([
+      const [walletResult, settingResult, pricingResult] = await Promise.all([
         supabase.from('coin_wallets').select('balance').eq('user_id', user.id).maybeSingle(),
         supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.coin_redemption_config,key.eq.coin_redemption_config').limit(1).maybeSingle(),
-        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.global_pricing_enabled,key.eq.global_pricing_enabled').limit(1).maybeSingle(),
-        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.coupon_codes,key.eq.coupon_codes').limit(1).maybeSingle()
+        supabase.from('platform_settings').select('setting_value, value').or('setting_key.eq.global_pricing_enabled,key.eq.global_pricing_enabled').limit(1).maybeSingle()
       ]);
       if (walletResult.error) throw walletResult.error;
       if (settingResult.error) throw settingResult.error;
@@ -64,20 +63,11 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       const enabled = typeof pricingRaw === 'object' && pricingRaw !== null
         ? pricingRaw.enabled !== false && pricingRaw.enabled !== 'false'
         : pricingRaw !== false && pricingRaw !== 'false';
-      
-      let couponsList = [];
-      const couponRaw = couponResult?.data?.setting_value !== undefined ? couponResult.data.setting_value : couponResult?.data?.value;
-      if (typeof couponRaw === 'string') {
-        try { couponsList = JSON.parse(couponRaw); } catch { couponsList = []; }
-      } else if (Array.isArray(couponRaw)) {
-        couponsList = couponRaw;
-      }
 
       if (!active) return;
       setWalletBalance(Math.max(0, Math.floor(Number(walletResult.data?.balance || 0))));
       setConfig(parsedConfig);
       setPurchasesEnabled(enabled);
-      setAvailableCoupons(Array.isArray(couponsList) ? couponsList : []);
       setLoading(false);
     };
     loadCheckoutData().catch((loadError) => {
@@ -89,7 +79,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
     return () => { active = false; };
   }, [supabase, user, t]);
 
-  const handleApplyCoupon = (codeToApply) => {
+  const handleApplyCoupon = async (codeToApply) => {
     setCouponError('');
     setCouponSuccess('');
     const code = (codeToApply || couponInput).trim().toUpperCase();
@@ -97,33 +87,28 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
       setCouponError(language === 'hi' ? 'कूपन कोड दर्ज करें।' : 'Please enter a coupon code.');
       return;
     }
-    const found = availableCoupons.find((c) => {
-      if (String(c.code).trim().toUpperCase() !== code || c.active === false) return false;
-      const expRaw = String(c.expires_at || '').trim();
-      if (expRaw) {
-        const expMs = /^\d{4}-\d{2}-\d{2}$/.test(expRaw)
-          ? Date.parse(`${expRaw}T23:59:59+05:30`)
-          : Date.parse(expRaw);
-        if (Number.isFinite(expMs) && expMs <= Date.now()) return false;
-      }
-      return true;
-    });
-    if (!found) {
-      setCouponError(language === 'hi' ? 'अमान्य या समाप्त कूपन कोड।' : 'Invalid or expired coupon code.');
-      return;
-    }
-    if (found.scope && found.scope !== 'global') {
-      if (found.scope === 'folder' && found.target_folder_id && found.target_folder_id !== itemId) {
-        setCouponError(language === 'hi' ? 'यह कूपन इस कोर्स या फ़ोल्डर के लिए मान्य नहीं है।' : 'This coupon is not valid for this item.');
+    if (!supabase) return;
+    setCouponBusy(true);
+    try {
+      const { data, error: rpcError } = await supabase.rpc('validate_coupon_code', {
+        p_code: code,
+        p_item_id: itemId || null
+      });
+      if (rpcError) {
+        setCouponError(language === 'hi' ? 'कूपन सत्यापन अभी उपलब्ध नहीं है।' : 'Coupon verification is currently unavailable.');
         return;
       }
-      if (found.scope === 'exam' && found.target_exam_id && found.target_exam_id !== itemId) {
-        setCouponError(language === 'hi' ? 'यह कूपन इस परीक्षा के लिए मान्य नहीं है।' : 'This coupon is not valid for this item.');
+      if (!data?.valid) {
+        setCouponError(data?.error || (language === 'hi' ? 'अमान्य या समाप्त कूपन कोड।' : 'Invalid or expired coupon code.'));
         return;
       }
+      setAppliedCoupon(data);
+      setCouponSuccess(language === 'hi' ? `कूपन '${data.code}' लागू हो गया!` : `Coupon '${data.code}' applied!`);
+    } catch {
+      setCouponError(language === 'hi' ? 'कूपन सत्यापित नहीं हो सका। पुनः प्रयास करें।' : 'Unable to verify coupon right now.');
+    } finally {
+      setCouponBusy(false);
     }
-    setAppliedCoupon(found);
-    setCouponSuccess(language === 'hi' ? `कूपन '${found.code}' लागू हो गया!` : `Coupon '${found.code}' applied!`);
   };
 
   const handleRemoveCoupon = () => {
@@ -331,7 +316,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
         ) : (
           <>
             <div>
-              <div className="text-[10px] uppercase font-bold text-amber-500 dark:text-amber-400 tracking-wider">
+              <div className="text-[11px] uppercase font-bold text-amber-500 dark:text-amber-400 tracking-wider">
                 {t('secureCheckout')}
               </div>
               <h2 id="checkout-title" className="text-base sm:text-lg font-black dark:text-white text-slate-900 mt-0.5">
@@ -344,7 +329,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                 <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                   {itemTitle}
                 </strong>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
                   {itemType === 'folder'
                     ? language === 'hi'
                       ? 'फ़ोल्डर और इसके सभी सब-फ़ोल्डर व अध्याय अनलॉक होंगे'
@@ -356,7 +341,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       : tier}
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black dark:bg-indigo-500/20 bg-indigo-100 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 shrink-0">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-black dark:bg-indigo-500/20 bg-indigo-100 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 shrink-0">
                 {tier}
               </span>
             </div>
@@ -377,7 +362,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       <span>{language === 'hi' ? 'कूपन कोड लागू करें' : 'Apply Coupon Code'}</span>
                     </label>
                     {appliedCoupon && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                         {appliedCoupon.code} APPLIED
                       </span>
                     )}
@@ -422,10 +407,11 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                       />
                       <button
                         type="button"
+                        disabled={couponBusy}
                         onClick={() => handleApplyCoupon()}
-                        className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors min-h-[44px] shrink-0"
+                        className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors min-h-[44px] shrink-0 disabled:opacity-60"
                       >
-                        {language === 'hi' ? 'लागू करें' : 'Apply'}
+                        {couponBusy ? (language === 'hi' ? 'जाँच...' : 'Checking…') : (language === 'hi' ? 'लागू करें' : 'Apply')}
                       </button>
                     </div>
                   )}
@@ -497,7 +483,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                     </strong>
                   </div>
                   {pricing.minFloorApplied && (
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 text-right">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 text-right">
                       {language === 'hi'
                         ? 'ऑनलाइन पेमेंट गेटवे के लिए न्यूनतम ₹1 शुल्क लागू होता है।'
                         : 'Minimum ₹1 gateway charge applies to discounted checkout orders.'}
@@ -532,7 +518,7 @@ export default function CheckoutModal({ itemType, itemId, itemTitle, tier, baseP
                   </span>
                 </button>
 
-                <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-medium">
+                <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                   <LockKeyhole size={12} />
                   <span>{t('paymentVerification')}</span>
                 </div>

@@ -61,10 +61,38 @@ export function getActiveToolUnlock(userId, toolId, now = Date.now()) {
 }
 
 /**
- * Records a 24-hour unlock for a user + tool in localStorage.
+ * Fetches authoritative non-expired 24h tool unlocks from public.tool_unlocks.
+ * Returns a map { [toolId]: expiresAtMs } or null if the table is unavailable.
  */
-export function recordTool24hUnlock(userId, toolId, now = Date.now()) {
-  const expiresAt = now + UNLOCK_DURATION_MS;
+export async function fetchServerToolUnlocks(supabase, userId) {
+  if (!supabase || !userId) return {};
+  try {
+    const { data, error } = await supabase
+      .from('tool_unlocks')
+      .select('tool_id, expires_at')
+      .eq('user_id', userId)
+      .gt('expires_at', new Date().toISOString());
+    if (error) return null;
+    const map = {};
+    for (const row of data || []) {
+      const ms = Date.parse(row.expires_at);
+      if (row.tool_id && Number.isFinite(ms) && ms > Date.now()) {
+        map[row.tool_id] = ms;
+      }
+    }
+    return map;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Records a 24-hour unlock for a user + tool in localStorage as a display cache.
+ */
+export function recordTool24hUnlock(userId, toolId, now = Date.now(), serverExpiresAt = null) {
+  const expiresAt = Number.isFinite(Number(serverExpiresAt)) && Number(serverExpiresAt) > now
+    ? Number(serverExpiresAt)
+    : now + UNLOCK_DURATION_MS;
   if (userId && toolId && typeof window !== 'undefined' && window.localStorage) {
     try {
       window.localStorage.setItem(unlockStorageKey(userId, toolId), JSON.stringify({ expiresAt }));
@@ -117,6 +145,7 @@ export async function spendCoinsForTool({
     : `Used ${toolName || toolId} (Per-Use)`;
 
   let nextBalance = Math.max(0, numericBalance - numericCost);
+  let serverExpiresAt = null;
 
   if (supabase) {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -146,8 +175,13 @@ export async function spendCoinsForTool({
     if (Number.isFinite(Number(data.nextBalance))) {
       nextBalance = Number(data.nextBalance);
     }
+    if (Number.isFinite(Number(data.expiresAt))) {
+      serverExpiresAt = Number(data.expiresAt);
+    }
   }
 
-  const expiresAt = mode === TOOL_COIN_MODES.PASS_24H ? recordTool24hUnlock(userId, toolId) : null;
+  const expiresAt = mode === TOOL_COIN_MODES.PASS_24H
+    ? recordTool24hUnlock(userId, toolId, Date.now(), serverExpiresAt)
+    : null;
   return { success: true, nextBalance, expiresAt };
 }

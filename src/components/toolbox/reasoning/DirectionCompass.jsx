@@ -195,7 +195,7 @@ export default function DirectionCompass() {
                     <RotateCw size={14} />
                     {isHi ? 'दायां मुड़ें (+90° CW)' : 'Turn Right (+90°)'}
                   </div>
-                  <span className="text-[10px] text-neutral-500">
+                  <span className="text-[11px] text-neutral-500">
                     {isHi ? 'घड़ी की दिशा (Clockwise)' : 'Clockwise turn'}
                   </span>
                 </button>
@@ -209,7 +209,7 @@ export default function DirectionCompass() {
                     <RotateCcw size={14} />
                     {isHi ? 'बायां मुड़ें (-90° ACW)' : 'Turn Left (-90°)'}
                   </div>
-                  <span className="text-[10px] text-neutral-500">
+                  <span className="text-[11px] text-neutral-500">
                     {isHi ? 'वामावर्त दिशा (Anti-Clockwise)' : 'Anti-clockwise turn'}
                   </span>
                 </button>
@@ -222,7 +222,7 @@ export default function DirectionCompass() {
                   <div className="text-xs font-black text-neutral-900 dark:text-white">
                     +45° {isHi ? 'दायां कोण' : 'Right 45°'}
                   </div>
-                  <span className="text-[10px] text-neutral-400">{isHi ? 'आधा मोड़' : 'Half turn'}</span>
+                  <span className="text-[11px] text-neutral-400">{isHi ? 'आधा मोड़' : 'Half turn'}</span>
                 </button>
 
                 <button
@@ -233,7 +233,7 @@ export default function DirectionCompass() {
                   <div className="text-xs font-black text-neutral-900 dark:text-white">
                     180° {isHi ? 'पीछे मुड़ें' : 'About-Turn'}
                   </div>
-                  <span className="text-[10px] text-neutral-400">{isHi ? 'विपरीत दिशा' : 'Opposite'}</span>
+                  <span className="text-[11px] text-neutral-400">{isHi ? 'विपरीत दिशा' : 'Opposite'}</span>
                 </button>
               </div>
 
@@ -320,7 +320,7 @@ export default function DirectionCompass() {
                       }`}
                     >
                       <div className="font-black">{dir.id}</div>
-                      <div className="text-[10px] opacity-80">{isHi ? dir.hi : dir.en}</div>
+                      <div className="text-[11px] opacity-80">{isHi ? dir.hi : dir.en}</div>
                     </button>
                   ))}
                 </div>
@@ -482,7 +482,7 @@ export default function DirectionCompass() {
                   <div className="text-xs font-mono font-black text-neutral-900 dark:text-white">
                     {t.a}² + {t.b}² = <span className="text-indigo-600 dark:text-indigo-400">{t.c}²</span>
                   </div>
-                  <div className="text-[10px] text-neutral-400 mt-0.5">
+                  <div className="text-[11px] text-neutral-400 mt-0.5">
                     ({t.a}, {t.b}, {t.c})
                   </div>
                 </button>

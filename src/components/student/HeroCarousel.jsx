@@ -29,16 +29,36 @@ const DEFAULT_BANNER_HI = {
   show_text_overlay: true
 };
 
+const BANNER_CACHE_KEY = 'zyvra_cached_banners_v1';
+
+function readCachedBanners() {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(BANNER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.items)) return null;
+    const now = Date.now();
+    return parsed.items.filter((b) => {
+      if (b.start_date && new Date(b.start_date).getTime() > now) return false;
+      if (b.end_date && new Date(b.end_date).getTime() < now) return false;
+      return true;
+    });
+  } catch {
+    return null;
+  }
+}
+
 export default function HeroCarousel() {
   const { language } = useThemeLanguage();
   const isHindi = language === 'hi';
   const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [banners, setBanners] = useState([]);
-  const [bannersLoaded, setBannersLoaded] = useState(!supabase);
+  const [banners, setBanners] = useState(() => readCachedBanners() || []);
+  const [bannersLoaded, setBannersLoaded] = useState(() => !supabase || readCachedBanners() !== null);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Fetch Active Promotional Banners strictly from Supabase
+  // Fetch Active Promotional Banners strictly from Supabase (stale-while-revalidate)
   const fetchBanners = useCallback(async () => {
     if (!supabase) {
       setBannersLoaded(true);
@@ -60,12 +80,14 @@ export default function HeroCarousel() {
           return true;
         });
         setBanners(activeList);
+        try {
+          window.localStorage.setItem(BANNER_CACHE_KEY, JSON.stringify({ items: activeList, ts: Date.now() }));
+        } catch { /* ignore storage quota */ }
       } else {
         setBanners([]);
       }
     } catch (err) {
       console.error('Failed to load promotional banners:', err);
-      setBanners([]);
     } finally {
       setBannersLoaded(true);
     }
@@ -116,7 +138,7 @@ export default function HeroCarousel() {
   if (!bannersLoaded) {
     return (
       <div className="space-y-2" aria-hidden="true">
-        <div className="w-full aspect-[3.1/1] max-h-[248px] rounded-2xl dark:bg-slate-800/70 bg-slate-200/80 animate-pulse border dark:border-slate-800 border-slate-200" />
+        <div className="w-full aspect-[2.1/1] sm:aspect-[2.6/1] md:aspect-[3.1/1] max-h-[260px] rounded-2xl dark:bg-slate-800/70 bg-slate-200/80 animate-pulse border dark:border-slate-800 border-slate-200" />
       </div>
     );
   }
@@ -145,15 +167,23 @@ export default function HeroCarousel() {
         setIsPaused(false);
         carouselSwipeHandlers.onTouchEnd(e);
       }}
-      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full aspect-[3.1/1] max-h-[248px] cursor-pointer select-none transition-colors duration-300 shadow-sm hover:shadow-lg dark:shadow-indigo-950/30 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="hero-carousel-banner group relative overflow-hidden rounded-2xl w-full aspect-[2.1/1] sm:aspect-[2.6/1] md:aspect-[3.1/1] max-h-[260px] cursor-pointer select-none transition-colors duration-300 shadow-sm hover:shadow-lg dark:shadow-indigo-950/30 border dark:border-indigo-500/25 border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
     >
-      {/* 1. FULL-BLEED BACKGROUND IMAGE (Zero gap across mobile & desktop) */}
+      {/* 1. FULL-BLEED BACKGROUND IMAGE (Seamless ambient fill for artwork banners, zero harsh dark bars & zero crop) */}
       {hasCustomImage ? (
-        <div className="absolute inset-0 bg-[#0F172A] pointer-events-none">
+        <div className="absolute inset-0 bg-[#0F172A] pointer-events-none flex items-center justify-center overflow-hidden">
+          {!showTextOverlay && (
+            <img
+              src={activeBanner.custom_image_url}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-110 blur-2xl opacity-75 saturate-125 pointer-events-none"
+            />
+          )}
           <img
             src={activeBanner.custom_image_url}
             alt={activeBanner.alt_text || 'Promotional banner'}
-            className="w-full h-full object-cover object-center"
+            className={`relative z-10 w-full h-full object-center ${showTextOverlay ? 'object-cover' : 'object-contain'}`}
           />
         </div>
       ) : (
@@ -188,7 +218,7 @@ export default function HeroCarousel() {
           <div className="relative z-10 w-full h-full p-4 pb-8 sm:p-6 sm:pb-9 md:p-8 flex flex-col justify-between max-w-xl md:max-w-2xl">
             <div className="space-y-1 sm:space-y-2">
               {activeBanner.badge_text && (
-                <span className="inline-flex items-center text-[10px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-xs">
+                <span className="inline-flex items-center text-[11px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-xs">
                   {activeBanner.badge_text}
                 </span>
               )}

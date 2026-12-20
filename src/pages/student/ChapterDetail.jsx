@@ -704,7 +704,7 @@ export default function ChapterDetail() {
                   <span className="inline-block h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-800 opacity-60 shrink-0" aria-hidden="true" />
                 ) : (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap ${
                       isLocked
                         ? 'bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-500/40'
                         : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
@@ -776,7 +776,7 @@ export default function ChapterDetail() {
                       <Icon size={14} />
                       <span>{label}</span>
                       {typeof count === 'number' && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold dark:bg-slate-800/80 bg-slate-200/80 dark:text-slate-300 text-slate-600">
+                        <span className="text-[11px] px-1.5 py-0.2 rounded-full font-bold dark:bg-slate-800/80 bg-slate-200/80 dark:text-slate-300 text-slate-600">
                           {count}
                         </span>
                       )}
@@ -792,7 +792,7 @@ export default function ChapterDetail() {
                 {activeTab === 'tests' ? <Clock3 size={16} /> : <FileText size={16} />}
               </div>
               <div className="min-w-0">
-                <span className="font-bold block uppercase tracking-wider text-[10px] text-slate-900 dark:text-slate-100">
+                <span className="font-bold block uppercase tracking-wider text-[11px] text-slate-900 dark:text-slate-100">
                   {activeTab === 'tests'
                     ? (language === 'hi' ? 'टेस्टबुक-स्टाइल मॉक / मिनी-टेस्ट मोड' : 'Testbook-Style Mini-Test & Mock Mode')
                     : (language === 'hi' ? 'रिवीजन नोट्स एवं PDF मोड (Study Handouts)' : 'Revision Notes & Handouts')}
@@ -859,7 +859,7 @@ export default function ChapterDetail() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-emerald-500 tracking-wider">
+                    <div className="text-[11px] uppercase font-bold text-emerald-500 tracking-wider">
                       {language === 'hi' ? 'टेस्टबुक-स्टाइल 10-प्रश्नों के मिनी-टेस्ट' : 'Testbook-Style Chapter Mini-Tests'}
                     </div>
                     <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -922,7 +922,7 @@ export default function ChapterDetail() {
                                 <h3 className="text-sm sm:text-base font-black dark:text-white text-slate-900 truncate">
                                   {setLabel}
                                 </h3>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 shrink-0">
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40 shrink-0">
                                   {language === 'hi' ? 'मिनी-टेस्ट' : 'Mini-Test'}
                                 </span>
                               </div>
@@ -986,7 +986,7 @@ export default function ChapterDetail() {
                                 <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
                                   {test.title}
                                 </strong>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                                   isMiniSet
                                     ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
                                     : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/40'
@@ -996,7 +996,7 @@ export default function ChapterDetail() {
                                     : (language === 'hi' ? 'टाइम्ड टेस्ट' : 'Timed Mock')}
                                 </span>
                                 {test.is_free && (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">
+                                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">
                                     {language === 'hi' ? 'फ्री' : 'Free'}
                                   </span>
                                 )}
@@ -1111,7 +1111,7 @@ export default function ChapterDetail() {
 
                 <div className="flex items-center justify-between px-1">
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
+                    <div className="text-[11px] uppercase font-bold text-amber-500 tracking-wider">
                       {t('readReviseRemember').toLocaleUpperCase(language === 'hi' ? 'hi-IN' : 'en-US')}
                     </div>
                     <h2 className="text-base font-black dark:text-white text-slate-900">{t('notesPdfs')}</h2>
@@ -1153,7 +1153,7 @@ export default function ChapterDetail() {
                             </strong>
                             <div className="text-xs sm:text-sm dark:text-slate-400 text-slate-500 flex items-center gap-2 flex-wrap">
                               {isBookNote && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
                                   {language === 'hi' ? 'बुक नोट्स' : 'Interactive Note'}
                                 </span>
                               )}

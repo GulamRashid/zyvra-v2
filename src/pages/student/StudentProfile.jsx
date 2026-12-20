@@ -528,7 +528,7 @@ export default function StudentProfile() {
                   {isPro ? (isHindi ? 'ज़ीव्रा पास सक्रिय' : 'Zyvra Pass Active') : (isHindi ? 'ज़ीव्रा पास सदस्यता' : 'Zyvra Pass Membership')}
                 </h2>
                 {isPro && (
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-500 text-white uppercase tracking-wider">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500 text-white uppercase tracking-wider">
                     PRO
                   </span>
                 )}
@@ -558,7 +558,7 @@ export default function StudentProfile() {
               </button>
             ) : isPro ? (
               <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-bold text-amber-500 block">{isHindi ? 'वैधता' : 'Valid Till'}</span>
+                <span className="text-[11px] uppercase font-bold text-amber-500 block">{isHindi ? 'वैधता' : 'Valid Till'}</span>
                 <span className="text-xs font-black dark:text-white text-slate-900 block">{validTill}</span>
                 <Link
                   to="/purchases"
@@ -601,7 +601,7 @@ export default function StudentProfile() {
               aria-label={isHindi ? 'अध्ययन स्ट्रीक विवरण देखें' : 'View daily study streak details'}
             >
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center mb-1.5">
-                <Flame size={16} className={streakDays > 0 ? 'fill-orange-500' : 'text-slate-400'} />
+                <Flame size={16} className={streakDays > 0 ? 'fill-orange-500' : 'text-slate-600 dark:text-slate-400'} />
               </div>
               <div className="text-base sm:text-xl font-black tabular-nums dark:text-orange-400 text-orange-600 tracking-tight">
                 {statsLoading ? (
@@ -610,7 +610,7 @@ export default function StudentProfile() {
                   <span>{formatDays(streakDays, language)}</span>
                 )}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 flex items-center gap-1">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 flex items-center gap-1">
                 <span>{isHindi ? 'स्ट्रीक' : 'Streak'}</span>
                 {streakData?.isActiveToday ? (
                   <Check size={10} className="text-emerald-500 shrink-0" />
@@ -635,9 +635,9 @@ export default function StudentProfile() {
               </div>
               <div className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
                 {dailyTarget}{' '}
-                <span className="text-[10px] font-bold">{isHindi ? 'प्रश्न/दिन' : 'Qs/day'}</span>
+                <span className="text-[11px] font-bold">{isHindi ? 'प्रश्न/दिन' : 'Qs/day'}</span>
               </div>
-              <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 flex items-center gap-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5 flex items-center gap-0.5">
                 <span>{isHindi ? 'दैनिक लक्ष्य' : 'Daily Goal'}</span>
                 <Edit3 size={9} className="text-amber-500" />
               </div>
@@ -658,7 +658,7 @@ export default function StudentProfile() {
                   testsAttemptedCount
                 )}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
                 {isHindi ? 'दिए गए टेस्ट' : pluralizeLabel(testsAttemptedCount, 'Test Given', 'Tests Given')}
               </div>
             </Link>
@@ -678,7 +678,7 @@ export default function StudentProfile() {
                   `${accuracyPercent}%`
                 )}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
                 {isHindi ? 'सटीकता' : 'Accuracy'}
               </div>
             </Link>
@@ -700,7 +700,7 @@ export default function StudentProfile() {
                   <h4 className="text-xs sm:text-sm font-bold dark:text-white text-slate-900">
                     {isHindi ? 'ज़ीव्रा रिवार्ड कॉइन्स' : 'Zyvra Reward Coins'}
                   </h4>
-                  <span className="px-2 py-0.2 rounded-full text-[9px] font-black bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <span className="px-2 py-0.2 rounded-full text-[11px] font-black bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                     {isHindi ? 'रिवार्ड्स' : 'Rewards'}
                   </span>
                 </div>
@@ -730,7 +730,7 @@ export default function StudentProfile() {
             <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
               <span>{isHindi ? 'अध्ययन व अभ्यास' : 'Study & Practice'}</span>
             </h3>
-            <span className="text-[10px] text-slate-400 font-semibold">{isHindi ? 'आपकी अध्ययन सामग्री' : 'Your Study Content'}</span>
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">{isHindi ? 'आपकी अध्ययन सामग्री' : 'Your Study Content'}</span>
           </div>
 
           <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
@@ -826,7 +826,7 @@ export default function StudentProfile() {
             <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
               <span>{isHindi ? 'पास, ऑर्डर और इनाम' : 'Pass, Orders & Rewards'}</span>
             </h3>
-            <span className="text-[10px] text-slate-400 font-semibold">{isHindi ? 'खरीदारी व रिवार्ड्स' : 'Purchases & Rewards'}</span>
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">{isHindi ? 'खरीदारी व रिवार्ड्स' : 'Purchases & Rewards'}</span>
           </div>
 
           <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
@@ -866,7 +866,7 @@ export default function StudentProfile() {
                     <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">
                       {isHindi ? 'दोस्तों को जोड़ें और कॉइन्स कमाएँ' : 'Invite Friends & Earn Coins'}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0 whitespace-nowrap">
+                    <span className="px-1.5 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 shrink-0 whitespace-nowrap">
                       {isHindi ? 'मुफ़्त कॉइन्स' : 'Free Coins'}
                     </span>
                   </div>
@@ -987,7 +987,7 @@ export default function StudentProfile() {
                     {avatarUrl ? (
                       <img src={avatarUrl} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
-                      <Users size={24} className="text-slate-400" />
+                      <Users size={24} className="text-slate-600 dark:text-slate-400" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1">
@@ -995,6 +995,8 @@ export default function StudentProfile() {
                       <Upload size={14} />
                       <span>{uploadingAvatar ? (isHindi ? 'अपलोड हो रहा है...' : 'Uploading...') : (isHindi ? 'फोटो चुनें' : 'Choose Photo')}</span>
                       <input
+                        id="profile-avatar-upload"
+                        name="avatarUpload"
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         className="hidden"
@@ -1038,12 +1040,12 @@ export default function StudentProfile() {
                   <label htmlFor="profile-mobile" className="text-xs font-bold dark:text-slate-300 text-slate-700">
                     {isHindi ? 'व्हाट्सऐप / मोबाइल नंबर' : 'WhatsApp / Mobile Number'}
                   </label>
-                  <span className="text-[10px] text-emerald-500 font-bold">
+                  <span className="text-[11px] text-emerald-500 font-bold">
                     {isHindi ? 'टेस्ट अलर्ट्स के लिए' : 'Important for Test Alerts'}
                   </span>
                 </div>
                 <div className="relative flex items-center">
-                  <span className="absolute left-3.5 text-xs font-bold text-slate-400 select-none">
+                  <span className="absolute left-3.5 text-xs font-bold text-slate-600 dark:text-slate-400 select-none">
                     +91
                   </span>
                   <input
@@ -1069,7 +1071,7 @@ export default function StudentProfile() {
                   <span className="text-xs font-bold dark:text-slate-300 text-slate-700">
                     {isHindi ? 'लक्ष्य परीक्षाएं' : 'Target Exams'}
                   </span>
-                  <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-semibold">
+                  <span className="text-[11px] text-indigo-500 dark:text-indigo-400 font-semibold">
                     {isHindi ? '1 या अधिक चुनें' : 'Select 1 or more'}
                   </span>
                 </div>
@@ -1171,6 +1173,8 @@ export default function StudentProfile() {
                   </span>
                 </div>
                 <input
+                  id="profile-daily-target-range"
+                  name="dailyTarget"
                   type="range"
                   min="20"
                   max="200"
@@ -1179,7 +1183,7 @@ export default function StudentProfile() {
                   onChange={(e) => setDailyTarget(Number(e.target.value))}
                   className="w-full accent-amber-400 cursor-pointer"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400 font-bold">
+                <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 font-bold">
                   <span>20 (Beginner)</span>
                   <span>50 (Recommended)</span>
                   <span>100+ (Intensive)</span>
@@ -1433,7 +1437,7 @@ export default function StudentProfile() {
                   <span>Email: zyvra.education@gmail.com</span>
                 </a>
 
-                <div className="flex items-center gap-2.5 text-slate-400 text-[11px] pt-1 border-t dark:border-slate-800 border-slate-200">
+                <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-400 text-[11px] pt-1 border-t dark:border-slate-800 border-slate-200">
                   <Clock size={15} className="shrink-0" />
                   <span>Support Timing: 9:00 AM – 9:00 PM (All 7 Days)</span>
                 </div>

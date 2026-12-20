@@ -121,7 +121,7 @@ export default function NegativeMarkingSimulator() {
       {/* Header */}
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-black uppercase text-amber-500 tracking-wider">
+          <div className="text-[11px] font-black uppercase text-amber-500 tracking-wider">
             {isHindi ? 'परीक्षा रणनीति और संभावना विश्लेषक' : 'EXAM STRATEGY & RISK SIMULATOR'}
           </div>
           <h3 className="text-sm sm:text-lg font-black dark:text-white text-slate-900 flex items-center gap-2 truncate">
@@ -173,7 +173,7 @@ export default function NegativeMarkingSimulator() {
       {/* Custom Editable Scheme Inputs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 sm:p-3 rounded-2xl dark:bg-slate-800/80 bg-slate-100 border dark:border-slate-700/60 border-slate-200">
         <label className="min-w-0 space-y-1 text-center">
-          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
             {isHindi ? 'कुल प्रश्न' : 'Total Qs'}
           </span>
           <input
@@ -189,7 +189,7 @@ export default function NegativeMarkingSimulator() {
           />
         </label>
         <label className="min-w-0 space-y-1 text-center">
-          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
             {isHindi ? 'सही अंक (+)' : 'Marks / Right (+)'}
           </span>
           <input
@@ -205,7 +205,7 @@ export default function NegativeMarkingSimulator() {
           />
         </label>
         <label className="min-w-0 space-y-1 text-center">
-          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
             {isHindi ? 'कटौती (-)' : 'Penalty / Wrong (-)'}
           </span>
           <input
@@ -221,7 +221,7 @@ export default function NegativeMarkingSimulator() {
           />
         </label>
         <label className="min-w-0 space-y-1 text-center">
-          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block uppercase truncate">
             {isHindi ? 'लक्ष्य कटऑफ' : 'Target Cutoff'}
           </span>
           <input
@@ -277,7 +277,7 @@ export default function NegativeMarkingSimulator() {
             onChange={(e) => setSureCount(Number(e.target.value))}
             className="w-full accent-emerald-500 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+          <div className="flex justify-between text-[11px] text-slate-500 font-medium">
             <span>{isHindi ? 'सटीकता: ~100%' : 'Accuracy: ~100%'}</span>
             <span>{isHindi ? 'प्राप्त' : 'Yield'}: +{(sureCount * marksPerQ).toFixed(1)} marks</span>
           </div>
@@ -302,7 +302,7 @@ export default function NegativeMarkingSimulator() {
             onChange={(e) => setFiftyFiftyCount(Number(e.target.value))}
             className="w-full accent-indigo-500 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+          <div className="flex justify-between text-[11px] text-slate-500 font-medium">
             <span>{isHindi ? 'संभावना: 50%' : 'Prob: 50%'}</span>
             <span className={results.evFifty >= 0 ? 'text-emerald-500 font-bold' : 'text-rose-500'}>
               {isHindi ? 'लाभ' : 'Gain'}: {results.evFifty >= 0 ? `+${results.evFifty.toFixed(2)}` : results.evFifty.toFixed(2)} marks
@@ -329,7 +329,7 @@ export default function NegativeMarkingSimulator() {
             onChange={(e) => setOneEliminatedCount(Number(e.target.value))}
             className="w-full accent-amber-500 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+          <div className="flex justify-between text-[11px] text-slate-500 font-medium">
             <span>{isHindi ? 'संभावना: 33.3%' : 'Prob: 33.3%'}</span>
             <span className={results.evOne >= 0 ? 'text-emerald-500 font-bold' : 'text-rose-500'}>
               {isHindi ? 'लाभ' : 'Gain'}: {results.evOne >= 0 ? `+${results.evOne.toFixed(2)}` : results.evOne.toFixed(2)} marks
@@ -356,7 +356,7 @@ export default function NegativeMarkingSimulator() {
             onChange={(e) => setBlindGuessCount(Number(e.target.value))}
             className="w-full accent-rose-500 cursor-pointer"
           />
-          <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+          <div className="flex justify-between text-[11px] text-slate-500 font-medium">
             <span>{isHindi ? 'संभावना: 25%' : 'Prob: 25%'}</span>
             <span className={results.evBlind >= 0 ? 'text-slate-500 font-bold' : 'text-rose-500 font-black'}>
               {isHindi ? 'अपेक्षित' : 'Expected'}: {results.evBlind.toFixed(2)} marks
@@ -369,7 +369,7 @@ export default function NegativeMarkingSimulator() {
       <div className="p-4 sm:p-5 rounded-3xl dark:bg-gradient-to-br dark:from-slate-900 dark:via-[#1E293B] dark:to-slate-900 bg-gradient-to-br from-indigo-50/90 via-white to-slate-50 border dark:border-indigo-500/30 border-indigo-200 shadow-md space-y-4">
         <div className="flex items-center justify-between border-b dark:border-slate-700/60 border-slate-200 pb-3">
           <div>
-            <span className="text-[10px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-wider block">
+            <span className="text-[11px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-wider block">
               {isHindi ? 'सिम्युलेटेड स्कोर परिणाम' : 'SIMULATED SCORE OUTCOME'}
             </span>
             <h3 className="text-base sm:text-lg font-black dark:text-white text-slate-900">
@@ -380,7 +380,7 @@ export default function NegativeMarkingSimulator() {
             <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">
               {results.expectedScore}
             </div>
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
               {isHindi ? 'हल:' : 'Attempted:'} {totalAttempted}/{totalQuestions} · {isHindi ? 'छोड़े:' : 'Unattempted:'} {unattemptedCount}
             </span>
           </div>
@@ -389,7 +389,7 @@ export default function NegativeMarkingSimulator() {
         {/* Unattempted & Accuracy Required Row */}
         <div className="grid grid-cols-2 gap-2 text-center">
           <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
               {isHindi ? 'छोड़े गए प्रश्न (Unattempted)' : 'Unattempted Questions'}
             </span>
             <strong className="text-sm font-black text-slate-800 dark:text-slate-200 tabular-nums">
@@ -397,7 +397,7 @@ export default function NegativeMarkingSimulator() {
             </strong>
           </div>
           <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
               {isHindi ? 'कटऑफ हेतु आवश्यक सटीकता' : 'Accuracy Required for Cutoff'}
             </span>
             <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
@@ -409,21 +409,21 @@ export default function NegativeMarkingSimulator() {
         {/* Score Range & Cut-off Comparison */}
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 block flex items-center justify-center gap-1">
+            <span className="text-[11px] font-bold text-slate-400 block flex items-center justify-center gap-1">
               <TrendingDown size={11} className="text-rose-500" />
               <span>{isHindi ? 'न्यूनतम (Worst)' : 'Worst Case'}</span>
             </span>
             <strong className="text-sm font-black text-rose-500">{results.worstCase}</strong>
           </div>
           <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 block flex items-center justify-center gap-1">
+            <span className="text-[11px] font-bold text-slate-400 block flex items-center justify-center gap-1">
               <Percent size={11} className="text-indigo-500" />
               <span>{isHindi ? 'लक्ष्य कटऑफ' : 'Target Cutoff'}</span>
             </span>
             <strong className="text-sm font-black dark:text-white text-slate-900">{targetCutoff}</strong>
           </div>
           <div className="p-2.5 rounded-xl dark:bg-slate-800/80 bg-white border dark:border-slate-700/40 border-slate-200">
-            <span className="text-[10px] font-bold text-slate-400 block flex items-center justify-center gap-1">
+            <span className="text-[11px] font-bold text-slate-400 block flex items-center justify-center gap-1">
               <TrendingUp size={11} className="text-emerald-500" />
               <span>{isHindi ? 'अधिकतम (Best)' : 'Best Case'}</span>
             </span>

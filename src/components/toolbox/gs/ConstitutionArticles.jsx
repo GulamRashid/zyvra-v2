@@ -111,7 +111,7 @@ export default function ConstitutionArticles() {
             >
               <Icon size={14} className="shrink-0" />
               <span>{tab.label}</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
                 isSelected ? 'bg-indigo-700 text-white' : 'dark:bg-slate-700 bg-slate-200 text-slate-600 dark:text-slate-300'
               }`}>
                 {tab.count}
@@ -184,7 +184,7 @@ export default function ConstitutionArticles() {
                 <summary className="p-3.5 flex items-start justify-between gap-3 cursor-pointer select-none list-none hover:bg-slate-50 dark:hover:bg-slate-700/30">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <span className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex flex-col items-center justify-center shrink-0 font-black text-xs leading-none">
-                      <small className="text-[9px] font-bold text-slate-400">ART</small>
+                      <small className="text-[11px] font-bold text-slate-400">ART</small>
                       {article.number}
                     </span>
                     <div className="min-w-0">
@@ -192,11 +192,11 @@ export default function ConstitutionArticles() {
                         {isHindi ? (article.title_hi || article.title_en) : article.title_en}
                       </strong>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400">
+                        <span className="text-[11px] font-bold text-indigo-500 dark:text-indigo-400">
                           {article.part}
                         </span>
-                        <span className="text-[10px] text-slate-400">•</span>
-                        <span className="text-[10px] font-semibold text-slate-500">
+                        <span className="text-[11px] text-slate-400">•</span>
+                        <span className="text-[11px] font-semibold text-slate-500">
                           {article.category}
                         </span>
                       </div>
@@ -275,7 +275,7 @@ export default function ConstitutionArticles() {
               <p className="text-xs leading-relaxed dark:text-slate-300 text-slate-700">
                 {isHindi ? (item.detail_hi || item.detail) : item.detail}
               </p>
-              <small className="block text-[10px] text-slate-400">
+              <small className="block text-[11px] text-slate-400">
                 {isHindi ? `पीठ: ${item.bench}` : `Bench: ${item.bench}`}
               </small>
             </article>

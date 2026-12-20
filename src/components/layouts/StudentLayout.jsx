@@ -36,6 +36,11 @@ const sections = [
 export default function StudentLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 760px)').matches
+      : false
+  ));
   const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [recoveredAttemptToast, setRecoveredAttemptToast] = useState(false);
@@ -151,7 +156,9 @@ export default function StudentLayout() {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
     const mq = window.matchMedia('(max-width: 760px)');
+    setIsMobileViewport(mq.matches);
     const handleViewportChange = (e) => {
+      setIsMobileViewport(e.matches);
       if (!e.matches) setDrawerOpen(false);
     };
     mq.addEventListener?.('change', handleViewportChange);
@@ -174,6 +181,10 @@ export default function StudentLayout() {
   const [exitToastVisible, setExitToastVisible] = useState(false);
   const lastBackPressTimeRef = useRef(0);
   const exitToastTimerRef = useRef(null);
+  const drawerOpenRef = useRef(drawerOpen);
+  useEffect(() => {
+    drawerOpenRef.current = drawerOpen;
+  }, [drawerOpen]);
 
   // Wire hardware back & Escape key for sidebar drawer
   useModalBack(drawerOpen, closeDrawer, 'sidebar-drawer');
@@ -202,7 +213,7 @@ export default function StudentLayout() {
         window.__zyvra_suppress_modal_pop ||
         document.querySelector('[role="dialog"]') ||
         document.querySelector('.drawer-open') ||
-        drawerOpen
+        drawerOpenRef.current
       ) {
         return;
       }
@@ -242,7 +253,7 @@ export default function StudentLayout() {
         clearTimeout(exitToastTimerRef.current);
       }
     };
-  }, [location.pathname, drawerOpen]);
+  }, [location.pathname]);
 
   const { swipeHandlers: sidebarSwipeHandlers } = useSwipeGesture({
     dragVisual: false,
@@ -341,7 +352,7 @@ export default function StudentLayout() {
               className="icon-button mobile-menu shrink-0 -ml-1 min-w-[44px] min-h-[44px] flex items-center justify-center"
               onClick={openSidebar}
               aria-controls="student-sidebar"
-              aria-expanded={drawerOpen || !sidebarCollapsed}
+              aria-expanded={isMobileViewport ? drawerOpen : !sidebarCollapsed}
               aria-label={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
               title={language === 'hi' ? 'साइडबार खोलें' : 'Open sidebar'}
             >
@@ -353,7 +364,7 @@ export default function StudentLayout() {
           </div>
 
           <div className="topbar-actions flex items-center gap-1 sm:gap-2 shrink-0">
-            <span className="student-header-preference"><LanguageToggle /></span>
+            <span className="student-header-preference hidden sm:inline-flex items-center shrink-0"><LanguageToggle /></span>
 
             {/* Study Streak Badge - "<streak> day" without stray dots */}
             <button

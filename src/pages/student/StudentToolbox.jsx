@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { normalizeAccessResult } from '../../lib/commerce';
 import {
   TOOL_COIN_MODES,
+  fetchServerToolUnlocks,
   getActiveToolUnlock,
   normalizeToolCoinConfig,
   spendCoinsForTool
@@ -21,6 +22,7 @@ import {
 import { getFriendlyErrorMessage } from '../../lib/errors';
 import useStudentToolboxData from '../../hooks/useStudentToolboxData';
 import { recordStudyActivity } from '../../lib/streak';
+import { scoreSearchItem } from '../../lib/smartSearch';
 
 const CheckoutModal = lazyWithRetry(() => import('../../components/common/CheckoutModal'));
 const SmartCalculator = lazyWithRetry(() => import('../../components/toolbox/math/SmartCalculator'));
@@ -146,6 +148,7 @@ export default function StudentToolbox() {
   const [comboPricing, setComboPricing] = useState({ price: 0, validity_days: 30 });
   const [fullPassPricing, setFullPassPricing] = useState({ price: 0, validity_days: 365, included_exam_ids: [], included_tool_ids: [], included_exam_titles: [] });
   const [toolAccess, setToolAccess] = useState({});
+  const [serverToolUnlocks, setServerToolUnlocks] = useState(null);
   const [toolboxLoaded, setToolboxLoaded] = useState(false);
   const [accessError, setAccessError] = useState('');
   const [settingsUnavailable, setSettingsUnavailable] = useState(false);
@@ -167,8 +170,12 @@ export default function StudentToolbox() {
   const searchText = toolSearch.trim().toLocaleLowerCase(language === 'hi' ? 'hi-IN' : 'en-IN');
   const allTools = Object.values(CATEGORY_TOOLS).flat();
   const matchesToolSearch = useCallback(
-    (tool) => !searchText || `${t(tool.titleKey)} ${t(tool.subtitleKey)} ${tool.id}`.toLocaleLowerCase(language === 'hi' ? 'hi-IN' : 'en-IN').includes(searchText),
-    [searchText, t, language]
+    (tool) => !searchText || scoreSearchItem(toolSearch, {
+      title: t(tool.titleKey),
+      subtitle: t(tool.subtitleKey),
+      keywords: tool.id
+    }).matched,
+    [searchText, toolSearch, t]
   );
   const toggleFavorite = (id) => setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [id, ...current]);
   const categoryForTool = (toolId) => Object.entries(CATEGORY_TOOLS).find(([, items]) => items.some((item) => item.id === toolId))?.[0] || null;
@@ -228,16 +235,22 @@ export default function StudentToolbox() {
         p_item_id: 'all-tools'
       })]] : [])
     ];
-    const results = await Promise.all(requests.map(async ([id, request]) => {
-      try {
-        const { data, error: accessError } = await request;
-        if (accessError) throw accessError;
-        return { id, allowed: normalizeAccessResult(data) };
-      } catch (accessError) {
-        return { id, allowed: false, error: accessError };
-      }
-    }));
+    const [results, unlocksMap] = await Promise.all([
+      Promise.all(requests.map(async ([id, request]) => {
+        try {
+          const { data, error: accessError } = await request;
+          if (accessError) throw accessError;
+          return { id, allowed: normalizeAccessResult(data) };
+        } catch (accessError) {
+          return { id, allowed: false, error: accessError };
+        }
+      })),
+      fetchServerToolUnlocks(supabase, user.id)
+    ]);
     setToolAccess(Object.fromEntries(results.map(({ id, allowed }) => [id, allowed])));
+    if (unlocksMap !== null) {
+      setServerToolUnlocks(unlocksMap);
+    }
     setToolboxLoaded(true);
     const failed = results.find((result) => result.error);
     if (failed) setAccessError(getFriendlyErrorMessage(failed.error, tRef.current('tbAccessError')));
@@ -362,7 +375,10 @@ export default function StudentToolbox() {
     const accessKey = specificConfig ? tool.id : tool.accessKey;
     const isPaid = getToolConfig(tool).access_type === 'premium';
     const hasAccess = Boolean(toolAccess[accessKey] || toolAccess[tool.id] || toolAccess[tool.accessKey] || toolAccess.__combo || toolAccess.__full_pass);
-    const hasCoin24hUnlock = Boolean(getActiveToolUnlock(user?.id, tool.id));
+    const serverExpiry = serverToolUnlocks ? Number(serverToolUnlocks[tool.id] || 0) : 0;
+    const hasCoin24hUnlock = serverToolUnlocks !== null
+      ? serverExpiry > Date.now()
+      : Boolean(getActiveToolUnlock(user?.id, tool.id));
     const hasPerUseUnlock = perUseUnlockedIds.includes(tool.id);
     return isPaid && !hasAccess && !hasCoin24hUnlock && !hasPerUseUnlock;
   };
@@ -455,7 +471,7 @@ export default function StudentToolbox() {
   const renderReasoningHub = () => (
     <section className="space-y-4">
       <div>
-        <div className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">{t('tbReasoningEyebrow')}</div>
+        <div className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">{t('tbReasoningEyebrow')}</div>
         <h2 className="text-base font-black dark:text-white text-slate-900">{t('tbReasoningTitle')}</h2>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -484,7 +500,7 @@ export default function StudentToolbox() {
     <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
+          <div className="text-[11px] uppercase font-bold text-amber-500 tracking-wider">
             {t('savedForLater').toLocaleUpperCase(language === 'hi' ? 'hi-IN' : 'en-US')}
           </div>
           <h2 className="text-base font-black dark:text-white text-slate-900">{t('savedBookmarks')}</h2>
@@ -518,7 +534,7 @@ export default function StudentToolbox() {
                   <Bookmark size={16} className="text-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <strong className="block text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate">{title}</strong>
-                    <small className="text-[10px] dark:text-emerald-300/70 text-slate-500">
+                    <small className="text-[11px] dark:text-emerald-300/70 text-slate-500">
                       {bookmark.question_id ? t('question') : bookmark.resource_id ? t('studyResource') : t('chapter')}
                     </small>
                   </div>
@@ -640,6 +656,8 @@ export default function StudentToolbox() {
             <label className="flex min-h-[44px] sm:min-h-[46px] items-center gap-2.5 rounded-2xl border dark:border-slate-800 border-slate-200 dark:bg-slate-900 bg-white px-3.5 sm:px-4 shadow-xs transition-colors focus-within:border-indigo-500">
               <Search size={17} className="shrink-0 text-slate-400 dark:text-slate-500" />
               <input
+                id="toolbox-search"
+                name="toolSearch"
                 type="search"
                 value={toolSearch}
                 onChange={(event) => setToolSearch(event.target.value)}
@@ -838,16 +856,16 @@ export default function StudentToolbox() {
                       {(!toolboxLoaded && !tool.isFree && tool.accessKey) ? (
                         <span className="inline-block h-5 w-12 rounded-md bg-slate-200 dark:bg-slate-800 animate-pulse" aria-hidden="true" />
                       ) : locked ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-bold tabular-nums whitespace-nowrap shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0">
                           <LockKeyhole size={10} className="shrink-0" />
                           <span>₹{getToolConfig(tool).price ?? 49}</span>
                         </span>
                       ) : (fullPassPricing?.included_tool_ids?.includes(tool.accessKey || tool.id) || getToolConfig(tool)?.access_type === 'premium') ? (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-bold whitespace-nowrap shrink-0">
                           Pro
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap shrink-0">
                           {language === 'hi' ? 'मुफ़्त' : 'Free'}
                         </span>
                       )}
@@ -921,6 +939,8 @@ export default function StudentToolbox() {
                     }
                     if (mode === TOOL_COIN_MODES.PER_USE) {
                       setPerUseUnlockedIds((prev) => [...new Set([...prev, currentTool.id])]);
+                    } else if (res.expiresAt) {
+                      setServerToolUnlocks((prev) => (prev ? { ...prev, [currentTool.id]: res.expiresAt } : { [currentTool.id]: res.expiresAt }));
                     }
                     if (refreshAccount) void refreshAccount();
                   }}
@@ -998,6 +1018,8 @@ export default function StudentToolbox() {
                 }
                 if (mode === TOOL_COIN_MODES.PER_USE) {
                   setPerUseUnlockedIds((prev) => [...new Set([...prev, unlockTool.id])]);
+                } else if (res.expiresAt) {
+                  setServerToolUnlocks((prev) => (prev ? { ...prev, [unlockTool.id]: res.expiresAt } : { [unlockTool.id]: res.expiresAt }));
                 }
                 if (refreshAccount) void refreshAccount();
                 const unlocked = unlockTool;

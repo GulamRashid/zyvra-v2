@@ -65,7 +65,7 @@ export default function SvgIconUploader({
           {value ? (
             <ContentIcon icon={value} className="w-10 h-10 object-contain" />
           ) : (
-            <span className="text-[10px] text-slate-400 font-bold uppercase text-center leading-none">
+            <span className="text-[11px] text-slate-400 font-bold uppercase text-center leading-none">
               No Icon
             </span>
           )}
@@ -93,7 +93,7 @@ export default function SvgIconUploader({
                 onChange={(e) => onChange(e.target.value)}
                 className="w-full px-3 py-1.5 rounded-xl dark:bg-slate-900 bg-slate-50 border dark:border-slate-700 border-slate-300 text-xs font-medium dark:text-white text-slate-900 focus:outline-none focus:border-indigo-500"
               />
-              <span className="text-[10px] dark:text-slate-400 text-slate-500 block">
+              <span className="text-[11px] dark:text-slate-400 text-slate-500 block">
                 Paste SVG image URL or Lucide icon name (e.g. GraduationCap, BookOpen).
               </span>
             </div>

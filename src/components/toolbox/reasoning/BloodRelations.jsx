@@ -322,7 +322,7 @@ export default function BloodRelations() {
                       <ArrowRight size={13} className="text-neutral-400" />
                       {isHi ? preset.resultHi : preset.resultEn}
                     </span>
-                    <span className="text-[10px] font-bold text-neutral-400 bg-neutral-100 dark:bg-neutral-700 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-bold text-neutral-400 bg-neutral-100 dark:bg-neutral-700 px-1.5 py-0.5 rounded">
                       Gen {preset.gen}
                     </span>
                   </div>
@@ -366,7 +366,7 @@ export default function BloodRelations() {
                       <div className="font-bold text-neutral-800 dark:text-neutral-200">
                         {isHi ? rel.hi : rel.en}
                       </div>
-                      <div className="text-[10px] text-neutral-400">
+                      <div className="text-[11px] text-neutral-400">
                         {isHi ? rel.en : rel.hi}
                       </div>
                     </div>

@@ -156,7 +156,7 @@ export default function ShareAndEarnCard({ className = '' }) {
           <Gift size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase font-bold text-amber-500 dark:text-amber-400 flex items-center gap-1.5 tracking-wider">
+          <div className="text-[11px] uppercase font-bold text-amber-500 dark:text-amber-400 flex items-center gap-1.5 tracking-wider">
             <Sparkles size={12} /> {isHindi ? 'शेयर करें और कॉइन्स कमाएँ' : 'Share & Earn Coins'}
           </div>
           <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -194,7 +194,7 @@ export default function ShareAndEarnCard({ className = '' }) {
       <div className="p-3.5 rounded-2xl dark:bg-slate-900/60 bg-slate-50 border dark:border-slate-700/50 border-slate-200 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-400 block">
+            <span className="text-[11px] uppercase font-bold text-slate-400 dark:text-slate-400 block">
               {isHindi ? 'आपका इनवाइट कोड' : 'Your Invite Code'}
             </span>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">

@@ -115,7 +115,7 @@ export default function ExamDetail() {
               <Icon size={20} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 {language === 'hi' ? 'परीक्षा पाठ्यक्रम' : 'Exam Syllabus'}
               </div>
               <h1 className="text-base sm:text-lg font-extrabold dark:text-white text-slate-900 tracking-tight truncate">
@@ -263,12 +263,12 @@ export default function ExamDetail() {
 
                 <div className="flex items-center gap-2 shrink-0">
                   {price.amount > 0 && accessLoading ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
                       {language === 'hi' ? 'जाँच…' : 'Checking…'}
                     </span>
                   ) : price.amount > 0 ? (
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                         isRootUnlocked
                           ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35'
                           : 'bg-amber-400/20 text-amber-900 dark:text-amber-300 border-amber-500/40'
@@ -277,7 +277,7 @@ export default function ExamDetail() {
                       {isRootUnlocked ? (language === 'hi' ? 'अनलॉक' : 'Unlocked') : `₹${price.amount.toLocaleString('en-IN')}`}
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/35">
                       {language === 'hi' ? 'मुफ़्त' : 'Free'}
                     </span>
                   )}

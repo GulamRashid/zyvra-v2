@@ -265,7 +265,7 @@ export default function StudentPurchases() {
               <div className="w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 text-sm">
                 <GraduationCap size={16} />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 {language === 'hi' ? 'मेरा अध्ययन कक्ष' : 'Student Learning Dashboard'}
               </span>
             </div>
@@ -310,7 +310,7 @@ export default function StudentPurchases() {
           >
             <BookOpen size={14} />
             <span>{language === 'hi' ? 'मेरी परीक्षाएं व फोल्डर्स' : 'My Exams & Folders'}</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === 'courses' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
+            <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${activeTab === 'courses' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
               {enrolledCount}
             </span>
           </button>
@@ -326,7 +326,7 @@ export default function StudentPurchases() {
           >
             <ShoppingBag size={14} />
             <span>{language === 'hi' ? 'पेमेंट रसीदें (Orders)' : 'Payment Orders'}</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === 'orders' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
+            <span className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${activeTab === 'orders' ? 'bg-white/20 text-white' : 'dark:bg-slate-800 bg-slate-100 text-slate-500'}`}>
               {orders.length}
             </span>
           </button>
@@ -347,7 +347,7 @@ export default function StudentPurchases() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-400/30 uppercase tracking-wider">
                         VIP UNLIMITED PASS
                       </span>
                       <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -367,7 +367,7 @@ export default function StudentPurchases() {
                 </div>
 
                 <div className="sm:text-right shrink-0">
-                  <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block">
+                  <span className="text-[11px] uppercase font-bold text-amber-600 dark:text-amber-400 block">
                     {language === 'hi' ? 'वैधता (Validity)' : 'Validity'}
                   </span>
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block">
@@ -406,7 +406,7 @@ export default function StudentPurchases() {
                 {/* Exam Crumb */}
                 {selectedExam && (
                   <>
-                    <ChevronRight size={13} className="text-slate-400 shrink-0" />
+                    <ChevronRight size={13} className="text-slate-600 dark:text-slate-400 shrink-0" />
                     <button
                       type="button"
                       onClick={() => handleJumpToFolderLevel(-1)}
@@ -425,7 +425,7 @@ export default function StudentPurchases() {
                   const isLast = index === folderStack.length - 1;
                   return (
                     <div key={folder.id} className="flex items-center gap-2 whitespace-nowrap">
-                      <ChevronRight size={13} className="text-slate-400 shrink-0" />
+                      <ChevronRight size={13} className="text-slate-600 dark:text-slate-400 shrink-0" />
                       <button
                         type="button"
                         onClick={() => handleJumpToFolderLevel(index)}
@@ -444,8 +444,10 @@ export default function StudentPurchases() {
 
             {/* 3. Search Bar for Fast Lookups */}
             <div className="relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
               <input
+                id="purchases-search"
+                name="purchasesSearch"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -496,7 +498,7 @@ export default function StudentPurchases() {
                               <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 truncate">
                                 {exam.title}
                               </h4>
-                              <p className="text-[10px] text-slate-500 truncate">{exam.description || 'Full Exam Pack'}</p>
+                              <p className="text-[11px] text-slate-500 truncate">{exam.description || 'Full Exam Pack'}</p>
                             </div>
                           </div>
                           <ArrowRight size={14} className="text-indigo-500 group-hover:translate-x-1 transition-transform shrink-0" />
@@ -531,7 +533,7 @@ export default function StudentPurchases() {
                                 <Folder size={20} />
                               </div>
                               <div className="min-w-0">
-                                <span className="text-[9px] font-bold uppercase text-indigo-500 block truncate">
+                                <span className="text-[11px] font-bold uppercase text-indigo-500 block truncate">
                                   {parentExam?.title || 'Subject'}
                                 </span>
                                 <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 truncate">
@@ -567,7 +569,7 @@ export default function StudentPurchases() {
                                 <FileText size={16} />
                               </div>
                               <div className="min-w-0">
-                                <span className="text-[9px] font-bold uppercase text-slate-400 block truncate">
+                                <span className="text-[11px] font-bold uppercase text-slate-600 dark:text-slate-400 block truncate">
                                   {parentFolder?.title || 'Chapter'}
                                 </span>
                                 <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 truncate">
@@ -654,7 +656,7 @@ export default function StudentPurchases() {
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                                 {getExamCategory(exam)}
                               </span>
                               <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-500">
@@ -692,7 +694,7 @@ export default function StudentPurchases() {
                           </div>
 
                           <div className="pt-3 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-slate-400">
+                            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                               {language === 'hi' ? 'क्रमबद्ध फोल्डर्स' : 'Hierarchical Folders'}
                             </span>
 
@@ -721,7 +723,7 @@ export default function StudentPurchases() {
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate max-w-[170px]">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-600 dark:text-amber-400 uppercase tracking-wider truncate max-w-[170px]">
                                 {parentExam?.title || 'Subject Pack'}
                               </span>
                               <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-500">
@@ -753,7 +755,7 @@ export default function StudentPurchases() {
                           </div>
 
                           <div className="pt-3 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-slate-400">
+                            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                               {language === 'hi' ? 'विषय फोल्डर' : 'Subject Folder'}
                             </span>
 
@@ -778,7 +780,7 @@ export default function StudentPurchases() {
                       <div className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:border-cyan-500/50 transition-colors group">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 uppercase tracking-wider">
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 uppercase tracking-wider">
                               Smart Suite
                             </span>
                             <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-500">
@@ -805,7 +807,7 @@ export default function StudentPurchases() {
                         </div>
 
                         <div className="pt-3 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-slate-400">
+                          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                             6 Tools Included
                           </span>
 
@@ -834,7 +836,7 @@ export default function StudentPurchases() {
                       <GraduationCap size={24} />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-black tracking-wider text-indigo-500 block">
+                      <span className="text-[11px] uppercase font-black tracking-wider text-indigo-500 block">
                         {language === 'hi' ? 'चयनित परीक्षा' : 'Selected Exam'}
                       </span>
                       <h2 className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -859,14 +861,14 @@ export default function StudentPurchases() {
                     <Folder size={14} className="text-indigo-500" />
                     <span>{language === 'hi' ? 'मुख्य विषय फोल्डर्स (Main Subjects)' : 'Main Subject Folders'}</span>
                   </h3>
-                  <span className="text-[11px] text-slate-400 font-semibold">
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">
                     {language === 'hi' ? 'अंदर के सब-फोल्डर्स देखने के लिए क्लिक करें' : 'Click any subject to view sub-folders'}
                   </span>
                 </div>
 
                 {currentExamRootFolders.length === 0 ? (
                   <div className="p-8 text-center rounded-3xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 space-y-2">
-                    <Folder size={24} className="mx-auto text-slate-400" />
+                    <Folder size={24} className="mx-auto text-slate-600 dark:text-slate-400" />
                     <p className="text-xs font-bold dark:text-white text-slate-900">
                       {language === 'hi' ? 'इस परीक्षा में अभी कोई फोल्डर प्रकाशित नहीं है।' : 'No published folders found in this exam yet.'}
                     </p>
@@ -886,7 +888,7 @@ export default function StudentPurchases() {
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-indigo-500/10 text-indigo-500 uppercase tracking-wider">
+                              <span className="px-2 py-0.5 rounded-lg text-[11px] font-black bg-indigo-500/10 text-indigo-500 uppercase tracking-wider">
                                 {subCount > 0 ? `${subCount} Sub-Subjects` : 'Main Folder'}
                               </span>
                               <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-500">
@@ -926,7 +928,7 @@ export default function StudentPurchases() {
                           </div>
 
                           <div className="pt-3 border-t dark:border-slate-800 border-slate-100 flex items-center justify-between">
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-slate-600 dark:text-slate-400">
                               {language === 'hi' ? 'अंदर देखें' : 'View Inside'}
                             </span>
 
@@ -957,7 +959,7 @@ export default function StudentPurchases() {
                       <FolderOpen size={24} />
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-black tracking-wider text-amber-500 block">
+                      <span className="text-[11px] uppercase font-black tracking-wider text-amber-500 block">
                         {language === 'hi' ? 'वर्तमान विषय' : 'Current Subject'}
                       </span>
                       <h2 className="text-base sm:text-xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -989,7 +991,7 @@ export default function StudentPurchases() {
                         <FolderOpen size={14} className="text-amber-500" />
                         <span>{language === 'hi' ? 'सब-फोल्डर्स (Sub-Folders / Topics)' : 'Sub-Folders & Topics'}</span>
                       </h3>
-                      <span className="text-[11px] text-slate-400 font-semibold">
+                      <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">
                         {currentSubFolders.length} {language === 'hi' ? 'विषय' : 'topics'}
                       </span>
                     </div>
@@ -1014,7 +1016,7 @@ export default function StudentPurchases() {
                                 <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 truncate">
                                   {subFolder.title}
                                 </h4>
-                                <div className="flex items-center gap-2 text-[10px] text-slate-400 font-semibold mt-0.5">
+                                <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 font-semibold mt-0.5">
                                   {deeperSubCount > 0 && (
                                     <span className="flex items-center gap-1">
                                       <FolderOpen size={11} className="text-amber-400 shrink-0" />
@@ -1053,14 +1055,14 @@ export default function StudentPurchases() {
                       <BookOpen size={14} className="text-emerald-500" />
                       <span>{language === 'hi' ? 'स्टडी चैप्टर व टेस्ट सीरीज' : 'Study Chapters & Mock Tests'}</span>
                     </h3>
-                    <span className="text-[11px] text-slate-400 font-semibold">
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">
                       {currentFolderChapters.length} {language === 'hi' ? 'अध्याय' : 'items'}
                     </span>
                   </div>
 
                   {currentFolderChapters.length === 0 && currentSubFolders.length === 0 ? (
                     <div className="p-8 text-center rounded-3xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 space-y-2">
-                      <BookOpen size={24} className="mx-auto text-slate-400 opacity-60" />
+                      <BookOpen size={24} className="mx-auto text-slate-600 dark:text-slate-400 opacity-60" />
                       <p className="text-xs font-bold dark:text-white text-slate-900">
                         {language === 'hi'
                           ? 'इस फोल्डर में अभी अध्ययन सामग्री जोड़ी जा रही है।'
@@ -1086,7 +1088,7 @@ export default function StudentPurchases() {
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.2 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                <span className="px-2 py-0.2 rounded-md text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                                   {chapter.content_type || 'Study Material'}
                                 </span>
                               </div>
@@ -1150,7 +1152,7 @@ export default function StudentPurchases() {
                           : (language === 'hi' ? `अपूर्ण / समाप्त दिखाएं (${inactiveOrders.length})` : `Show unpaid / expired (${inactiveOrders.length})`)}
                       </button>
                     )}
-                    <span className="text-[11px] text-slate-400 font-semibold">{displayedOrders.length} orders</span>
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">{displayedOrders.length} orders</span>
                   </div>
                 </div>
 
@@ -1173,7 +1175,7 @@ export default function StudentPurchases() {
                               {order.item_title || order.item_id || 'Exam Package'}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                                 order.status === 'paid'
                                   ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                                   : order.status === 'created'
@@ -1196,7 +1198,7 @@ export default function StudentPurchases() {
                             {formatRupees(order.final_amount ?? order.amount ?? 0)}
                           </div>
                           {order.coins_redeemed > 0 && (
-                            <div className="text-[10px] text-amber-500 font-bold flex items-center gap-1 justify-end">
+                            <div className="text-[11px] text-amber-500 font-bold flex items-center gap-1 justify-end">
                               <Coins size={12} className="text-amber-500" />
                               <span>{order.coins_redeemed} coins redeemed</span>
                             </div>

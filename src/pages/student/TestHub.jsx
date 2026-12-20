@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, BookOpen, GraduationCap, Layers, Play, Search,
+  ArrowRight, BookOpen, ChevronDown, GraduationCap, Layers, Play, Search,
   SlidersHorizontal, Target
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -16,6 +16,7 @@ import useSmoothSwipe from '../../hooks/useSmoothSwipe';
 import { getAnsweredQuestionCount } from '../../lib/tests';
 import { getPracticeSetChunkCount, normalizeCurriculumTitle } from '../../lib/content';
 import { isPyqFolderOrTitle } from '../../lib/syllabusProgress';
+import { scoreSearchItem } from '../../lib/smartSearch';
 
 function stripParentheticalSegments(input) {
   let result = '';
@@ -311,6 +312,18 @@ export default function TestHub() {
     return map;
   }, [userAttempts]);
 
+  // Unique max answered questions per completed test (prevents reattempts/drafts from over-counting progress)
+  const maxAnsweredByTestId = useMemo(() => {
+    const map = new Map();
+    for (const attempt of userAttempts) {
+      if (!isComplete(attempt)) continue;
+      const answered = getAnsweredQuestionCount(attempt);
+      const prev = map.get(attempt.test_id) || 0;
+      if (answered > prev) map.set(attempt.test_id, answered);
+    }
+    return map;
+  }, [userAttempts]);
+
   // Real Subjects mapped from actual database folders (filtered by exam & class if selected)
   const displaySubjects = useMemo(() => {
     if (folders.length === 0) return [];
@@ -380,10 +393,8 @@ export default function TestHub() {
       const qCount = (testQCount + practiceQCount)
         || subjectChapters.reduce((sum, c) => sum + (Number(c.question_count) || 0), 0);
 
-      // Solved questions by user in this subject (unique questions per completed/best attempt capped by qCount)
-      const solvedInSubject = userAttempts
-        .filter((att) => subjectTests.some((t) => t.id === att.test_id))
-        .reduce((sum, att) => sum + getAnsweredQuestionCount(att), 0);
+      // Solved questions by user in this subject (unique best completed attempt per test, capped by qCount)
+      const solvedInSubject = subjectTests.reduce((sum, t) => sum + (maxAnsweredByTestId.get(t.id) || 0), 0);
 
       const rawProgress = qCount > 0 ? Math.min(100, (solvedInSubject / qCount) * 100) : 0;
       const progress = rawProgress > 0 && rawProgress < 1 ? 1 : Math.round(rawProgress);
@@ -407,7 +418,7 @@ export default function TestHub() {
         firstChapterId: subjectChapters[0]?.id || null
       };
     });
-  }, [folders, chapters, tests, questionCounts, chapterPracticeCounts, userAttempts, selectedExamId, selectedClassId, folderById, examById]);
+  }, [folders, chapters, tests, questionCounts, chapterPracticeCounts, maxAnsweredByTestId, selectedExamId, selectedClassId, folderById, examById]);
 
   // Total Solved vs Total Questions Real Ratio
   const totalQuestionsSum = useMemo(() => {
@@ -417,10 +428,10 @@ export default function TestHub() {
   }, [tests, questionCounts, chapterPracticeCounts, chapters]);
 
   const totalQuestionsSolved = useMemo(() => {
-    return userAttempts
-      .filter(isComplete)
-      .reduce((sum, a) => sum + getAnsweredQuestionCount(a), 0);
-  }, [userAttempts]);
+    let sum = 0;
+    for (const count of maxAnsweredByTestId.values()) sum += count;
+    return sum;
+  }, [maxAnsweredByTestId]);
 
   const rawAggregatePct = totalQuestionsSum > 0
     ? Math.min(100, (totalQuestionsSolved / totalQuestionsSum) * 100)
@@ -461,12 +472,13 @@ export default function TestHub() {
         return false;
       }
       if (chapterSearchQuery.trim()) {
-        const q = chapterSearchQuery.toLowerCase();
-        const matchesTitle = String(chapter.title || '').toLowerCase().includes(q);
-        const matchesSubject = String(h.subjectTitle || '').toLowerCase().includes(q);
-        const matchesClass = String(h.classTitle || '').toLowerCase().includes(q);
-        const matchesExam = String(h.examTitle || '').toLowerCase().includes(q);
-        if (!matchesTitle && !matchesSubject && !matchesClass && !matchesExam) return false;
+        const res = scoreSearchItem(chapterSearchQuery, {
+          title: chapter.title || '',
+          subtitle: [h.examTitle, h.classTitle, h.subjectTitle].filter(Boolean).join(' '),
+          keywords: `${chapter.subject || ''} ${h.folderPath || ''}`,
+          description: chapter.description || ''
+        });
+        if (!res.matched) return false;
       }
       return true;
     });
@@ -490,12 +502,13 @@ export default function TestHub() {
         return false;
       }
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = String(test.title || '').toLowerCase().includes(q);
-        const matchesDesc = String(test.description || '').toLowerCase().includes(q);
-        const matchesBadge = String(h.badge || '').toLowerCase().includes(q);
-        const matchesSubject = String(h.subjectTitle || '').toLowerCase().includes(q);
-        if (!matchesTitle && !matchesDesc && !matchesBadge && !matchesSubject) return false;
+        const res = scoreSearchItem(searchQuery, {
+          title: test.title || '',
+          subtitle: [h.badge, h.subjectTitle, h.classTitle].filter(Boolean).join(' '),
+          keywords: `${test.test_type || ''} ${h.folderPath || ''}`,
+          description: test.description || ''
+        });
+        if (!res.matched) return false;
       }
       return true;
     });
@@ -519,7 +532,7 @@ export default function TestHub() {
       return test.test_type === 'full_mock' || (!test.test_type && qCnt >= 50);
     }
     if (categoryKey === 'sectional') return test.test_type === 'sectional_test';
-    if (categoryKey === 'free') return Boolean(test.is_free || !test.price);
+    if (categoryKey === 'free') return Boolean(test.is_free);
     if (categoryKey === 'chapter') return test.test_type === 'chapter_test' || Boolean(test.chapter_id);
     if (categoryKey === 'pyq') {
       return test.test_type === 'pyq' || isPyqFolderOrTitle(test.title) || isPyqFolderOrTitle(h.badge) || isPyqFolderOrTitle(h.folderPath);
@@ -529,7 +542,7 @@ export default function TestHub() {
 
   const availableTestFilters = useMemo(() => {
     const allCount = baseFilteredTests.length;
-    const paidCount = baseFilteredTests.filter((t) => !(t.is_free || !t.price)).length;
+    const paidCount = baseFilteredTests.filter((t) => !t.is_free).length;
     const mocksCount = baseFilteredTests.filter((t) => matchesTestCategory(t, 'mocks')).length;
     const defs = [
       { key: 'mocks', en: 'Full & Book Mocks', hi: 'फुल और बुक मॉक', count: mocksCount, alwaysShow: true },
@@ -602,8 +615,11 @@ export default function TestHub() {
 
         {!loading && tests.length > 0 && (
           <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl dark:bg-slate-900/90 bg-white border dark:border-slate-800 border-slate-200 shadow-2xs shrink-0 mt-0.5">
-            <div className="w-10 sm:w-14 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div className="h-full rounded-full bg-indigo-500 transition-all duration-300" style={{ width: `${completionPct}%` }} />
+            <div className="w-12 sm:w-16 h-2 rounded-full bg-slate-300/80 dark:bg-slate-700/80 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300"
+                style={{ width: `${completedTestsCount > 0 ? Math.max(8, completionPct) : 0}%` }}
+              />
             </div>
             <span className="text-[11px] sm:text-[11.5px] font-extrabold dark:text-slate-200 text-slate-700 tabular-nums whitespace-nowrap">
               {completedTestsCount}/{tests.length} {language === 'hi' ? 'पूर्ण' : 'done'}
@@ -685,7 +701,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'tests'}
             onClick={() => navigate('/tests?tab=tests', { replace: true })}
-            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
+            className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] whitespace-nowrap min-w-0 ${
               activeTab === 'tests'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -700,7 +716,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'chapters'}
             onClick={() => navigate('/tests?tab=chapters', { replace: true })}
-            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
+            className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] whitespace-nowrap min-w-0 ${
               activeTab === 'chapters'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -715,7 +731,7 @@ export default function TestHub() {
             role="tab"
             aria-selected={activeTab === 'subjects'}
             onClick={() => navigate('/tests?tab=subjects', { replace: true })}
-            className={`py-2 px-2 sm:px-3 rounded-xl text-[12.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap ${
+            className={`py-2 px-1.5 sm:px-3 rounded-xl text-[11.5px] sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] whitespace-nowrap min-w-0 ${
               activeTab === 'subjects'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
@@ -748,7 +764,7 @@ export default function TestHub() {
                     <div>
                       <h3 className="text-xs sm:text-base font-black dark:text-white text-slate-900 tracking-tight flex items-center gap-1.5 sm:gap-2">
                         <span>{exams[0]?.title} {language === 'hi' ? 'सिलेबस ट्रैक' : 'Syllabus Track'}</span>
-                        <span className="text-[9px] sm:text-[10px] uppercase font-bold px-1.5 sm:px-2 py-0.5 rounded-full dark:bg-indigo-500/20 bg-indigo-100 dark:text-indigo-300 text-indigo-800 border dark:border-indigo-400/30 border-indigo-200">
+                        <span className="text-[11px] uppercase font-bold px-1.5 sm:px-2 py-0.5 rounded-full dark:bg-indigo-500/20 bg-indigo-100 dark:text-indigo-300 text-indigo-800 border dark:border-indigo-400/30 border-indigo-200">
                           {language === 'hi' ? 'सक्रिय' : 'Active'}
                         </span>
                       </h3>
@@ -823,7 +839,7 @@ export default function TestHub() {
                         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                           <span className="text-lg sm:text-xl leading-none shrink-0">{subject.icon}</span>
                           {subject.badge && (
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
                               {subject.badge}
                             </span>
                           )}
@@ -849,7 +865,7 @@ export default function TestHub() {
                           <Play size={15} fill="currentColor" className="ml-0.5 text-white" />
                         </Link>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 shrink-0">
                           {language === 'hi' ? 'जल्द उपलब्ध' : 'Coming Soon'}
                         </span>
                       )}
@@ -891,9 +907,11 @@ export default function TestHub() {
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Search size={14} className="absolute left-3 top-3 dark:text-slate-400 text-slate-400" />
-                <input
-                  type="text"
-                  aria-label="Search chapters"
+                    <input
+                      id="testhub-chapter-search"
+                      name="chapterSearch"
+                      type="text"
+                      aria-label="Search chapters"
                   placeholder={language === 'hi' ? 'अध्याय, विषय या कक्षा खोजें (उदा. Science, Class 6)...' : 'Search chapters, subjects or classes...'}
                   value={chapterSearchQuery}
                   onChange={(e) => setChapterSearchQuery(e.target.value)}
@@ -901,17 +919,22 @@ export default function TestHub() {
                 />
               </div>
               {availableSubjects.length > 0 && (
-                <select
-                  aria-label="Filter chapters by subject"
-                  value={selectedSubjectFilter}
-                  onChange={(e) => setSelectedSubjectFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-xs font-bold min-h-[44px]"
-                >
-                  <option value="all">{language === 'hi' ? 'सभी विषय' : 'All Subjects'}</option>
-                  {availableSubjects.map((subj) => (
-                    <option key={subj} value={subj}>{subj}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="testhub-subject-filter"
+                    name="subjectFilter"
+                    aria-label="Filter chapters by subject"
+                    value={selectedSubjectFilter}
+                    onChange={(e) => setSelectedSubjectFilter(e.target.value)}
+                    className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-xs font-bold min-h-[44px] focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="all">{language === 'hi' ? 'सभी विषय' : 'All Subjects'}</option>
+                    {availableSubjects.map((subj) => (
+                      <option key={subj} value={subj}>{subj}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                </div>
               )}
             </div>
 
@@ -931,9 +954,7 @@ export default function TestHub() {
                   const chPracticeSets = getPracticeSetChunkCount(chPracticeQCount, 10);
                   const chQCount = (chTestQCount + chPracticeQCount) || (Number(chapter.question_count) || 0);
                   const chDuration = chTests[0]?.duration_minutes || chapter.estimated_study_time_minutes || 30;
-                  const chSolved = userAttempts
-                    .filter((att) => chTests.some((t) => t.id === att.test_id))
-                    .reduce((sum, att) => sum + (Number(att.attempted_count) || 0), 0);
+                  const chSolved = chTests.reduce((sum, t) => sum + (maxAnsweredByTestId.get(t.id) || 0), 0);
                   const chPct = chQCount > 0 ? Math.min(100, Math.round((chSolved / chQCount) * 100)) : 0;
 
                   return (
@@ -949,7 +970,7 @@ export default function TestHub() {
                           {/* Clear Hierarchy Badge (Exam • Class) */}
                           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                             {hInfo.badge && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 max-w-full break-words leading-tight">
                                 {hInfo.badge}
                               </span>
                             )}
@@ -983,7 +1004,7 @@ export default function TestHub() {
                               <div className="w-full max-w-[180px] h-1.5 dark:bg-slate-700/60 bg-slate-200 rounded-full overflow-hidden">
                                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${chPct}%` }} />
                               </div>
-                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">{chPct}%</span>
+                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{chPct}%</span>
                             </div>
                           )}
                         </div>
@@ -992,12 +1013,12 @@ export default function TestHub() {
                       {chQCount > 0 || chTests.length > 0 ? (
                         <Link
                           to={`/chapter/${chapter.id}`}
-                          className="px-3.5 py-1.5 rounded-xl dark:bg-indigo-500/20 bg-indigo-100 hover:bg-indigo-200 dark:hover:bg-indigo-500/30 border dark:border-indigo-400/40 border-indigo-300 dark:text-indigo-300 text-indigo-800 font-bold text-xs shrink-0 transition-colors min-h-[44px] flex items-center"
+                          className="px-3.5 py-1.5 rounded-xl dark:bg-indigo-500/20 bg-indigo-100 hover:bg-indigo-200 dark:hover:bg-indigo-500/30 border dark:border-indigo-400/40 border-indigo-300 dark:text-indigo-300 text-indigo-800 font-bold text-xs shrink-0 transition-colors min-h-[44px] flex items-center justify-center text-center"
                         >
                           {language === 'hi' ? 'अध्याय खोलें' : 'Open Chapter'}
                         </Link>
                       ) : (
-                        <span className="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+                        <span className="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
                           {language === 'hi' ? 'जल्द उपलब्ध' : 'Coming Soon'}
                         </span>
                       )}
@@ -1042,9 +1063,11 @@ export default function TestHub() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <div className="relative flex-1">
                 <Search size={15} className="absolute left-3.5 top-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  aria-label={language === 'hi' ? 'टेस्ट या अध्याय खोजें' : 'Search tests or chapters'}
+                    <input
+                      id="testhub-test-search"
+                      name="testSearch"
+                      type="text"
+                      aria-label={language === 'hi' ? 'टेस्ट या अध्याय खोजें' : 'Search tests or chapters'}
                   placeholder={language === 'hi' ? 'टेस्ट, विषय या अध्याय खोजें...' : 'Search tests, subjects or chapters...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -1053,40 +1076,51 @@ export default function TestHub() {
               </div>
 
               {availableClassesForExam.length > 0 && (
-                <select
-                  aria-label={language === 'hi' ? 'कक्षा या स्तर चुनें' : 'Filter by class or level'}
-                  value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-[13px] font-bold min-h-[44px] sm:w-44"
-                >
-                  <option value="all">{language === 'hi' ? 'सभी कक्षा / स्तर' : 'All Classes / Levels'}</option>
-                  {availableClassesForExam.map((cls) => (
-                    <option key={cls.id} value={cls.id}>{cls.title}</option>
-                  ))}
-                </select>
+                <div className="relative sm:w-48">
+                  <select
+                    id="testhub-class-filter"
+                    name="classFilter"
+                    aria-label={language === 'hi' ? 'कक्षा या स्तर चुनें' : 'Filter by class or level'}
+                    value={selectedClassId}
+                    onChange={(e) => setSelectedClassId(e.target.value)}
+                    className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl dark:bg-slate-900 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-white text-slate-900 text-[13px] font-bold min-h-[44px] focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="all">{language === 'hi' ? 'सभी कक्षा / स्तर' : 'All Classes / Levels'}</option>
+                    {availableClassesForExam.map((cls) => (
+                      <option key={cls.id} value={cls.id}>{cls.title}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                </div>
               )}
             </div>
 
             {/* Smart Dynamic Filter Chips (only non-empty categories shown) */}
             {availableTestFilters.length > 1 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-                {availableTestFilters.map(({ key, en, hi, count }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setTestFilter(key)}
-                    className={`min-w-[48px] px-3.5 py-1.5 rounded-xl text-[12px] font-bold whitespace-nowrap transition-colors min-h-[44px] inline-flex items-center gap-1.5 ${
-                      testFilter === key
-                        ? 'bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white shadow-xs'
-                        : 'dark:bg-slate-800 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>{language === 'hi' ? hi : en}</span>
-                    <span className={`text-[10.5px] font-extrabold tabular-nums ${testFilter === key ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'}`}>
-                      {count}
-                    </span>
-                  </button>
-                ))}
+              <div className="relative">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8 no-scrollbar scroll-smooth">
+                  {availableTestFilters.map(({ key, en, hi, count }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setTestFilter(key)}
+                      className={`shrink-0 min-w-[48px] px-3.5 py-1.5 rounded-xl text-[12px] font-bold whitespace-nowrap transition-colors min-h-[44px] inline-flex items-center gap-1.5 ${
+                        testFilter === key
+                          ? 'bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/30 text-white shadow-xs'
+                          : 'dark:bg-slate-800 bg-white border dark:border-slate-700/60 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <span>{language === 'hi' ? hi : en}</span>
+                      <span className={`text-[11px] font-extrabold tabular-nums ${testFilter === key ? 'text-indigo-100' : 'text-slate-600 dark:text-slate-300'}`}>
+                        {count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#F8FAFC] dark:from-[#0B1120] to-transparent"
+                />
               </div>
             )}
 
@@ -1110,7 +1144,7 @@ export default function TestHub() {
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => setActiveTab('chapters')}
+                      onClick={() => navigate('/tests?tab=chapters', { replace: true })}
                       className="px-4 py-2 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
                     >
                       {language === 'hi' ? 'Chapters खोलें' : 'Open Chapters'}
@@ -1173,24 +1207,30 @@ export default function TestHub() {
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {(contextMeta || hInfo.badge) && (
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 max-w-full truncate">
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 max-w-full truncate">
                               {contextMeta || hInfo.badge}
                             </span>
                           )}
-                          <span className="inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
+                          <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black uppercase tracking-wider border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
                             {typeLabel}
                           </span>
                           {test.is_free ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-black dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-700 border dark:border-emerald-500/30 border-emerald-300">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-black dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-700 border dark:border-emerald-500/30 border-emerald-300">
                               {language === 'hi' ? 'मुफ़्त' : 'FREE'}
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-                              ₹{test.price || 49}
+                            <span className="px-2 py-0.5 rounded text-[11px] font-black bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                              {(() => {
+                                const chPrice = test.chapter_id ? Number(chapterById.get(test.chapter_id)?.price) : 0;
+                                const folderPrice = test.folder_id ? Number(folderById.get(test.folder_id)?.price) : 0;
+                                const examPrice = hInfo.examId ? Number(examById.get(hInfo.examId)?.price) : 0;
+                                const resolvedPrice = chPrice > 0 ? chPrice : folderPrice > 0 ? folderPrice : examPrice > 0 ? examPrice : 0;
+                                return resolvedPrice > 0 ? `₹${resolvedPrice}` : (language === 'hi' ? 'प्रीमियम' : 'PRO');
+                              })()}
                             </span>
                           )}
                           {completedAttemptsList.length > 1 && (
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                               {completedAttemptsList.length} {language === 'hi' ? 'प्रयास' : 'Attempts'}
                             </span>
                           )}
@@ -1267,9 +1307,9 @@ export default function TestHub() {
                       </div>
 
                       {completedAttempt && (
-                        <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-200/70 dark:bg-slate-800/80">
+                        <div className="absolute bottom-0 left-4 right-4 h-1 rounded-t-full bg-slate-200/80 dark:bg-slate-800/80 overflow-hidden">
                           <div
-                            className={`h-full transition-all duration-300 ${aboveCutoff ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                            className={`h-full rounded-t-full transition-all duration-300 ${aboveCutoff ? 'bg-emerald-500' : 'bg-rose-500'}`}
                             style={{ width: `${scoreFillPct}%` }}
                           />
                         </div>

@@ -13,7 +13,7 @@ export default function AdminSubNav({ items = [] }) {
           to={to}
           end={end}
           className={({ isActive }) =>
-            `min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center ${
+            `shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center ${
               isActive
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'

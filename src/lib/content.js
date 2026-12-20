@@ -176,6 +176,7 @@ export function normalizeCurriculumTitle(rawTitle, context = {}) {
   // Fix common typos and Roman numeral casing (e.g. "Indla", "Part Iii" -> "Part III")
   title = title
     .replace(/\bIndla\b/g, 'India')
+    .replace(/\bIndia\s*[-–—]\s*People\s+And\s+Economy\b/gi, 'India — People and Economy')
     .replace(/\bIndia Constitution at Work\b/gi, 'Indian Constitution at Work')
     .replace(/\bThemes In Indian History\b/g, 'Themes in Indian History')
     .replace(/\b(Part\s+|[-–—]\s*)(I{1,3}|IV|V|VI)\b/gi, (_, prefix, roman) => `${prefix}${roman.toUpperCase()}`);

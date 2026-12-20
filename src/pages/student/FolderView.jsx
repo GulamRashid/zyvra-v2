@@ -29,7 +29,7 @@ function AccessBadge({ label }) {
   }
 
   return (
-    <span className={`px-2.5 py-0.5 rounded-full text-[10px] tracking-wide inline-block font-semibold ${badgeClasses}`}>
+    <span className={`px-2.5 py-0.5 rounded-full text-[11px] tracking-wide inline-block font-semibold ${badgeClasses}`}>
       {label}
     </span>
   );
@@ -199,7 +199,7 @@ export default function FolderView() {
                   <ContentIcon icon={folder.icon_url || folder.icon} title={folder.title} className="w-4 h-4 text-indigo-600 dark:text-indigo-400" fallback={FolderOpen} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] uppercase font-extrabold text-indigo-600 dark:text-indigo-400 tracking-wider truncate">
+                  <div className="text-[11px] uppercase font-extrabold text-indigo-600 dark:text-indigo-400 tracking-wider truncate">
                     {exam.title} · {language === 'hi' ? 'परीक्षा पाठ्यक्रम' : 'Exam Syllabus'}
                   </div>
                   <h1 className="text-base sm:text-lg font-extrabold dark:text-white text-slate-900 tracking-tight truncate">
@@ -281,7 +281,7 @@ export default function FolderView() {
             {/* Section Heading */}
             <div className="flex items-center justify-between px-1">
               <div>
-                <div className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
+                <div className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
                   {language === 'hi' ? 'इस अनुभाग में' : 'Inside This Section'}
                 </div>
                 <h2 className="text-sm sm:text-base font-black dark:text-white text-slate-900">
@@ -417,7 +417,7 @@ export default function FolderView() {
                                 {test.title}
                               </strong>
                               {test.is_free && !isCurrentFolderUnlocked && (
-                                <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                                <span className="shrink-0 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
                                   FREE
                                 </span>
                               )}

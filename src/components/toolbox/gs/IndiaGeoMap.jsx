@@ -366,7 +366,7 @@ export default function IndiaGeoMap() {
                       {isHi ? (hoveredState || selectedState).nameHi : (hoveredState || selectedState).nameEn}
                     </span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
+                      className={`text-[11px] px-1.5 py-0.2 rounded font-bold ${
                         isLight
                           ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                           : 'bg-neutral-800 text-neutral-300'
@@ -375,7 +375,7 @@ export default function IndiaGeoMap() {
                       {(hoveredState || selectedState).isUt ? (isHi ? 'केंद्रशासित' : 'UT') : (isHi ? 'राज्य' : 'State')}
                     </span>
                   </div>
-                  <div className={`text-[10px] mt-0.5 ${isLight ? 'text-neutral-600' : 'text-neutral-400'}`}>
+                  <div className={`text-[11px] mt-0.5 ${isLight ? 'text-neutral-600' : 'text-neutral-400'}`}>
                     {isHi ? 'राजधानी:' : 'Capital:'}{' '}
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                       {isHi ? (hoveredState || selectedState).capHi : (hoveredState || selectedState).capEn}
@@ -482,7 +482,7 @@ export default function IndiaGeoMap() {
                     }`}
                   >
                     <div
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border-b ${
+                      className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 border-b ${
                         isLight ? 'text-slate-500 border-slate-100' : 'text-neutral-400 border-neutral-800'
                       }`}
                     >
@@ -551,7 +551,7 @@ export default function IndiaGeoMap() {
 
             {/* Map Legend (Bottom Left) */}
             <div
-              className={`absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 backdrop-blur-md px-2.5 py-1.5 rounded-lg border text-[10px] shadow-sm ${
+              className={`absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 backdrop-blur-md px-2.5 py-1.5 rounded-lg border text-[11px] shadow-sm ${
                 isLight
                   ? 'bg-white/90 border-slate-200 text-slate-700'
                   : 'bg-neutral-900/80 border-neutral-800 text-neutral-400'
@@ -971,8 +971,8 @@ export default function IndiaGeoMap() {
                                 ? 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-600 text-white border-2 border-white shadow-xl'
                                 : 'z-40 px-2 py-0.5 rounded-lg text-xs font-black bg-emerald-500 text-neutral-950 border-2 border-white shadow-xl'
                               : isLight
-                              ? 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/95 text-slate-800 border border-slate-300 shadow-xs'
-                              : 'z-10 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-900/90 text-slate-200 border border-slate-700 shadow-xs'
+                              ? 'z-10 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-white/95 text-slate-800 border border-slate-300 shadow-xs'
+                              : 'z-10 px-1.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-slate-200 border border-slate-700 shadow-xs'
                           }`}
                         >
                           {isHi ? item.nameHi.split(' ')[0] : item.nameEn.split(' ')[0]}
@@ -1008,17 +1008,17 @@ export default function IndiaGeoMap() {
                     {isHi ? item.nameHi : item.nameEn}
                   </span>
                   {item.lengthKm && (
-                    <span className="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded">
                       {item.lengthKm} km
                     </span>
                   )}
                   {item.elevationM && (
-                    <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
                       {item.elevationM} m
                     </span>
                   )}
                   {item.typeHi && (
-                    <span className="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/60 px-1.5 py-0.5 rounded">
                       {isHi ? item.typeHi.split(' ')[0] : item.typeEn.split(' ')[0]}
                     </span>
                   )}
@@ -1114,7 +1114,7 @@ export default function IndiaGeoMap() {
         <div className="p-4 rounded-2xl bg-white dark:bg-neutral-800/95 border-2 border-emerald-500/30 dark:border-emerald-500/40 shadow-lg space-y-3">
           <div className="flex items-start justify-between gap-2 border-b dark:border-neutral-700/60 pb-3">
             <div>
-              <div className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mb-0.5">
+              <div className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mb-0.5">
                 <Sparkles size={13} />
                 {isHi ? 'विस्तृत परीक्षा तथ्य' : 'Detailed Exam Overview'}
               </div>
@@ -1140,19 +1140,19 @@ export default function IndiaGeoMap() {
               {selectedItem.lengthKm && (
                 <div className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-xs font-mono font-black text-center">
                   {selectedItem.lengthKm} KM
-                  <span className="block text-[9px] font-bold opacity-80">{isHi ? 'कुल लम्बाई' : 'Length'}</span>
+                  <span className="block text-[11px] font-bold opacity-80">{isHi ? 'कुल लम्बाई' : 'Length'}</span>
                 </div>
               )}
               {selectedItem.elevationM && (
                 <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 text-xs font-mono font-black text-center">
                   {selectedItem.elevationM} M
-                  <span className="block text-[9px] font-bold opacity-80">{isHi ? 'ऊंचाई' : 'Elevation'}</span>
+                  <span className="block text-[11px] font-bold opacity-80">{isHi ? 'ऊंचाई' : 'Elevation'}</span>
                 </div>
               )}
               {selectedItem.established && (
                 <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-black text-center">
                   {selectedItem.established}
-                  <span className="block text-[9px] font-bold opacity-80">{isHi ? 'स्थापना' : 'Established'}</span>
+                  <span className="block text-[11px] font-bold opacity-80">{isHi ? 'स्थापना' : 'Established'}</span>
                 </div>
               )}
             </div>

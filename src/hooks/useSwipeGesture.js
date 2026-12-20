@@ -51,9 +51,12 @@ export default function useSwipeGesture({
   const applyTransform = useCallback((x, immediate = false) => {
     const el = targetRef?.current;
     if (!el || !dragVisual) return;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    rafRef.current = requestAnimationFrame(() => {
+    const write = () => {
       if (!targetRef?.current) return;
       if (immediate && activeAnimRef.current) {
         activeAnimRef.current.cancel();
@@ -61,13 +64,22 @@ export default function useSwipeGesture({
       }
       targetRef.current.style.transition = (immediate || reduced)
         ? 'none'
-        : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)';
       targetRef.current.style.transform = x === 0 ? '' : `translate3d(${x}px, 0, 0)`;
       if (x === 0) {
         targetRef.current.style.opacity = '';
       } else {
-        targetRef.current.style.opacity = String(Math.max(0.7, 1 - Math.abs(x) / 420));
+        targetRef.current.style.opacity = String(Math.max(0.76, 1 - Math.abs(x) / 520));
       }
+    };
+    if (immediate) {
+      // Apply synchronously on touchmove for 1:1 finger tracking with zero frame lag
+      write();
+      return;
+    }
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      write();
     });
   }, [targetRef, dragVisual]);
 
@@ -132,11 +144,11 @@ export default function useSwipeGesture({
     const dx = x - g.x;
     const dy = y - g.y;
     if (!g.swiping) {
-      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.2) {
         g.lockedVertical = true;
         return;
       }
-      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
         g.swiping = true;
         window.getSelection?.()?.removeAllRanges?.();
       } else {
@@ -145,7 +157,7 @@ export default function useSwipeGesture({
     }
     const atEdge = (dx < 0 && !canSwipeLeft) || (dx > 0 && !canSwipeRight);
     const clamped = atEdge
-      ? dx * 0.25
+      ? Math.sign(dx) * Math.min(48, Math.abs(dx) * 0.22)
       : Math.max(-maxDrag, Math.min(maxDrag, dx));
     g.lastDx = clamped;
     applyTransform(clamped, true);
@@ -164,7 +176,7 @@ export default function useSwipeGesture({
       (Math.abs(dx) >= 24 && dt < 220 && velocity >= 0.35 && Math.abs(dx) > Math.abs(dy) * 1.25);
 
     if (g.swiping || isClearHorizontal) {
-      suppressClickUntilRef.current = Date.now() + 320;
+      suppressClickUntilRef.current = Date.now() + 360;
       window.getSelection?.()?.removeAllRanges?.();
     }
 

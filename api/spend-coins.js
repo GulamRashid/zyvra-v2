@@ -104,7 +104,23 @@ export async function handleSpendCoins(req, res) {
     }
 
     const nextBalance = Math.max(0, Number(result.next_balance) || 0);
-    return respond(200, { success: true, nextBalance });
+    let expiresAt = null;
+    if (source === 'tool_unlock' && mode === '24h' && toolId) {
+      expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+      const nowIso = new Date().toISOString();
+      const { error: unlockErr } = await adminClient
+        .from('tool_unlocks')
+        .upsert({
+          user_id: userId,
+          tool_id: toolId,
+          expires_at: new Date(expiresAt).toISOString(),
+          updated_at: nowIso
+        }, { onConflict: 'user_id,tool_id' });
+      if (unlockErr) {
+        console.warn('tool_unlocks persistence warning:', unlockErr.message || unlockErr);
+      }
+    }
+    return respond(200, { success: true, nextBalance, ...(expiresAt ? { expiresAt } : {}) });
   } catch (err) {
     if (!err?.statusCode || err.statusCode >= 500) {
       console.error('spend-coins error:', err);

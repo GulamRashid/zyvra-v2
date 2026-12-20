@@ -197,8 +197,12 @@ export function AuthProvider({ children }) {
       }).catch(() => {});
     }
     if (profileResult?.data?.theme) {
-      localStorage.setItem('zyvra-theme', profileResult.data.theme);
-      await setTheme(profileResult.data.theme);
+      let localTheme = null;
+      try { localTheme = localStorage.getItem('zyvra-theme'); } catch { /* ignore storage errors */ }
+      if (!localTheme) {
+        try { localStorage.setItem('zyvra-theme', profileResult.data.theme); } catch { /* ignore */ }
+        await setTheme(profileResult.data.theme);
+      }
     }
     if (['en', 'hi'].includes(profileResult?.data?.preferred_language)) {
       setLanguage(profileResult.data.preferred_language, { syncProfile: false });

@@ -73,6 +73,47 @@ export function sanitizeSvgMarkup(rawSvg) {
   const rebuiltOpenTag = `<svg ${updatedAttrs.trim()} style="max-width:100%;height:auto;display:block">`;
   clean = clean.replace(/<svg\b[^>]*>/i, rebuiltOpenTag);
 
+  // Defense-in-depth: in browser environments, re-serialize strictly through DOMParser allowlist
+  if (typeof DOMParser !== 'undefined' && typeof XMLSerializer !== 'undefined') {
+    const ALLOWED_TAGS = new Set([
+      'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+      'text', 'tspan', 'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath',
+      'mask', 'pattern', 'marker', 'title', 'desc', 'use', 'symbol'
+    ]);
+    const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return '';
+    const root = doc.documentElement;
+    if (!root || root.tagName.toLowerCase() !== 'svg') return '';
+
+    const sanitizeNode = (el) => {
+      const children = Array.from(el.children || []);
+      for (const child of children) {
+        const tag = child.tagName.toLowerCase();
+        if (!ALLOWED_TAGS.has(tag)) {
+          child.remove();
+          continue;
+        }
+        for (const attr of Array.from(child.attributes || [])) {
+          const name = attr.name.toLowerCase();
+          const val = String(attr.value || '').trim();
+          const compactVal = val.replace(/\s+/g, '').toLowerCase();
+          if (name.startsWith('on')) {
+            child.removeAttribute(attr.name);
+          } else if ((name === 'href' || name === 'xlink:href') && !val.startsWith('#')) {
+            child.removeAttribute(attr.name);
+          } else if (name === 'style' && /(expression|url\s*\(|@import|javascript:|vbscript:)/i.test(val)) {
+            child.removeAttribute(attr.name);
+          } else if (/(javascript:|vbscript:|data:text\/html)/i.test(compactVal)) {
+            child.removeAttribute(attr.name);
+          }
+        }
+        sanitizeNode(child);
+      }
+    };
+    sanitizeNode(root);
+    return new XMLSerializer().serializeToString(root);
+  }
+
   return clean;
 }
 

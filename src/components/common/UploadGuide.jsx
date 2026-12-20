@@ -26,7 +26,7 @@ export default function UploadGuide({
         <span>Upload Guidelines</span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-0.5 text-[10px] sm:text-[11px]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
         <div>
           <span className="font-semibold text-slate-700 dark:text-slate-300 block">Allowed Formats:</span>
           <span className="font-mono text-slate-600 dark:text-slate-400">{formats}</span>
@@ -46,7 +46,7 @@ export default function UploadGuide({
       </div>
 
       {notes && (
-        <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t dark:border-slate-800 border-slate-200">
+        <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t dark:border-slate-800 border-slate-200">
           💡 {notes}
         </div>
       )}

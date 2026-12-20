@@ -128,7 +128,7 @@ export default function StudentBookmarks() {
               >
                 <ArrowLeft size={16} />
               </button>
-              <div className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
+              <div className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
                 YOUR PERSONAL REVISION VAULT
               </div>
             </div>
@@ -191,14 +191,14 @@ export default function StudentBookmarks() {
                         <Bookmark size={20} className="fill-amber-500" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-amber-500 tracking-wider">
+                        <span className="text-[11px] font-bold uppercase text-amber-500 tracking-wider">
                           Test Analysis Report
                         </span>
                         <h3 className="text-sm font-extrabold dark:text-white text-slate-900">
                           {item.title || 'Completed Mock Test'}
                         </h3>
                         {item.savedAt && (
-                          <span className="text-[10px] dark:text-slate-400 text-slate-500 block">
+                          <span className="text-[11px] dark:text-slate-400 text-slate-500 block">
                             Saved on {new Date(item.savedAt).toLocaleDateString()}
                           </span>
                         )}
@@ -233,7 +233,7 @@ export default function StudentBookmarks() {
                   className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 shadow-sm space-y-2.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase dark:bg-amber-500/15 bg-amber-50 dark:text-amber-400 text-amber-700 border border-amber-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase dark:bg-amber-500/15 bg-amber-50 dark:text-amber-400 text-amber-700 border border-amber-500/30">
                       Saved Question {idx + 1}
                     </span>
                     <button
@@ -314,7 +314,7 @@ export default function StudentBookmarks() {
                     <BookOpen size={20} />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-indigo-500 tracking-wider">
+                    <span className="text-[11px] font-bold uppercase text-indigo-500 tracking-wider">
                       Study Chapter
                     </span>
                     <h3 className="text-sm font-extrabold dark:text-white text-slate-900">

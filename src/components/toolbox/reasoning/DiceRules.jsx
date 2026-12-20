@@ -117,25 +117,25 @@ export default function DiceRules() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 sm:p-4 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200 shadow-xs w-full min-w-0">
             {/* Dice Position 1 */}
             <div className="text-center space-y-2 min-w-0">
-              <span className="text-[10px] font-black uppercase text-indigo-500 tracking-wider">
+              <span className="text-[11px] font-black uppercase text-indigo-500 tracking-wider">
                 {isHindi ? 'स्थिति 1 (Dice 1)' : 'Position 1'}
               </span>
               <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
                 <div className="flex justify-between items-center text-xs font-bold text-slate-500">
-                  <span className="text-[10px]">Top</span>
+                  <span className="text-[11px]">Top</span>
                   <strong className="text-base font-black text-amber-500 px-1 rounded bg-amber-500/15">
                     {preset.dice1.top}
                   </strong>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="text-left">
-                    <span className="text-[9px] block text-slate-400">Front</span>
+                    <span className="text-[11px] block text-slate-400">Front</span>
                     <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
                       {preset.dice1.front}
                     </strong>
                   </div>
                   <div className="text-right">
-                    <span className="text-[9px] block text-slate-400">Right</span>
+                    <span className="text-[11px] block text-slate-400">Right</span>
                     <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
                       {preset.dice1.right}
                     </strong>
@@ -146,25 +146,25 @@ export default function DiceRules() {
 
             {/* Dice Position 2 */}
             <div className="text-center space-y-2 min-w-0">
-              <span className="text-[10px] font-black uppercase text-indigo-500 tracking-wider">
+              <span className="text-[11px] font-black uppercase text-indigo-500 tracking-wider">
                 {isHindi ? 'स्थिति 2 (Dice 2)' : 'Position 2'}
               </span>
               <div className="w-20 h-20 sm:w-24 sm:h-24 mx-auto relative rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border-2 border-indigo-500/40 p-2 flex flex-col justify-between shadow-sm">
                 <div className="flex justify-between items-center text-xs font-bold text-slate-500">
-                  <span className="text-[10px]">Top</span>
+                  <span className="text-[11px]">Top</span>
                   <strong className="text-base font-black text-amber-500 px-1 rounded bg-amber-500/15">
                     {preset.dice2.top}
                   </strong>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="text-left">
-                    <span className="text-[9px] block text-slate-400">Front</span>
+                    <span className="text-[11px] block text-slate-400">Front</span>
                     <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
                       {preset.dice2.front}
                     </strong>
                   </div>
                   <div className="text-right">
-                    <span className="text-[9px] block text-slate-400">Right</span>
+                    <span className="text-[11px] block text-slate-400">Right</span>
                     <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
                       {preset.dice2.right}
                     </strong>
@@ -214,7 +214,7 @@ export default function DiceRules() {
                   <div className="text-lg font-black text-emerald-600 dark:text-emerald-400">
                     {pair.a} <span className="text-slate-400 text-sm">↔</span> {pair.b}
                   </div>
-                  <span className="text-[10px] text-slate-400 block leading-tight">
+                  <span className="text-[11px] text-slate-400 block leading-tight">
                     {isHindi
                       ? idx === 2 ? 'शेष फलक' : `घड़ी की दिशा का ${idx + 1}वां चरण`
                       : pair.reason}
@@ -272,15 +272,15 @@ export default function DiceRules() {
           {/* Opposite Pairs Breakdown */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-center">
-              <span className="text-[10px] uppercase font-bold text-indigo-500 block">1-Skip Column</span>
+              <span className="text-[11px] uppercase font-bold text-indigo-500 block">1-Skip Column</span>
               <strong className="text-base font-black text-indigo-600 dark:text-indigo-400">1 ↔ 3</strong>
             </div>
             <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-center">
-              <span className="text-[10px] uppercase font-bold text-purple-500 block">1-Skip Column</span>
+              <span className="text-[11px] uppercase font-bold text-purple-500 block">1-Skip Column</span>
               <strong className="text-base font-black text-purple-600 dark:text-purple-400">2 ↔ 4</strong>
             </div>
             <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center">
-              <span className="text-[10px] uppercase font-bold text-amber-500 block">Side Wings</span>
+              <span className="text-[11px] uppercase font-bold text-amber-500 block">Side Wings</span>
               <strong className="text-base font-black text-amber-600 dark:text-amber-400">5 ↔ 6</strong>
             </div>
           </div>
@@ -326,7 +326,7 @@ export default function DiceRules() {
             <div className="grid grid-cols-3 gap-2">
               {[0, 1, 2].map((pos) => (
                 <div key={pos} className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-500">
+                  <label className="text-[11px] font-bold text-slate-500">
                     {isHindi ? `फलक ${pos + 1}` : `Face ${pos + 1}`}
                   </label>
                   <select

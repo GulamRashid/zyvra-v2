@@ -57,16 +57,16 @@ export default function ProfileIdentityCard({
                   {displayName}
                 </h1>
                 {accessStatus === 'loading' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold dark:bg-slate-800 bg-slate-200 text-slate-500">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold dark:bg-slate-800 bg-slate-200 text-slate-500">
                     {isHindi ? 'जाँच हो रही है...' : 'Verifying...'}
                   </span>
                 ) : isPro ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950 shadow-xs">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-400 text-slate-950 shadow-xs">
                     <Crown size={11} className="fill-current" />
                     <span>PRO SCHOLAR</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700">
                     <span>{isHindi ? 'निःशुल्क सदस्य' : 'Free Aspirant'}</span>
                   </span>
                 )}
@@ -74,7 +74,7 @@ export default function ProfileIdentityCard({
 
               {/* Student ID Code & Masked Email */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2 py-0.5 rounded-md dark:bg-slate-800/80 bg-slate-200/80 text-[10px] font-mono font-bold dark:text-slate-300 text-slate-700">
+                <span className="px-2 py-0.5 rounded-md dark:bg-slate-800/80 bg-slate-200/80 text-[11px] font-mono font-bold dark:text-slate-300 text-slate-700">
                   ID: {studentRollId}
                 </span>
                 {displayEmail && (
@@ -139,7 +139,7 @@ export default function ProfileIdentityCard({
                   </span>
                 ))}
                 {targetExamsList.length > 3 && (
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">
                     +{targetExamsList.length - 3} {isHindi ? 'अन्य' : 'more'}
                   </span>
                 )}

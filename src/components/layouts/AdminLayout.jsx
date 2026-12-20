@@ -179,7 +179,7 @@ export default function AdminLayout() {
                   >
                     <span>{section.title}</span>
                     <span className="inline-flex items-center gap-1">
-                      {isCollapsed && <span className="text-[10px] opacity-60">({section.items.length})</span>}
+                      {isCollapsed && <span className="text-[11px] opacity-60">({section.items.length})</span>}
                       {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                     </span>
                   </button>

@@ -28,155 +28,24 @@ export async function handleClaimReferral(req, res) {
       return respond(400, { success: false, error: 'A valid alphanumeric referral code is required.' });
     }
 
-    // 1. Try claim_referral_code RPC via authenticated client first
+    // 1. Authoritative atomic claim_referral_code RPC (never fall back to non-atomic wallet read-modify-write)
     const rpcRes = await client.rpc('claim_referral_code', { p_ref_code: cleanCode });
     if (!rpcRes.error && rpcRes.data) {
       return respond(rpcRes.data.success ? 200 : 400, rpcRes.data);
     }
 
-    // 2. Server-side strict exact-match fallback using admin client
-    const { data: referrer } = await adminClient
-      .from('profiles')
-      .select('id, referral_code')
-      .eq('referral_code', cleanCode)
-      .maybeSingle();
-
-    if (!referrer) {
-      return respond(404, { success: false, error: 'Referral code not found.' });
+    if (rpcRes.error) {
+      console.error('claim_referral_code RPC failed:', rpcRes.error.message || rpcRes.error);
+      return respond(503, {
+        success: false,
+        retryable: true,
+        error: 'Referral service is temporarily unavailable. Please try again shortly.'
+      });
     }
 
-    if (referrer.id === user.id) {
-      return respond(400, { success: false, error: 'You cannot refer yourself.' });
-    }
-
-    // Check if already claimed
-    const { data: existingClaim } = await adminClient
-      .from('referrals')
-      .select('id')
-      .eq('referred_id', user.id)
-      .maybeSingle();
-
-    if (existingClaim) {
-      return respond(400, { success: false, already_referred: true, error: 'Referral already claimed.' });
-    }
-
-    let referrerCoins = 50;
-    let referredCoins = 20;
-
-    try {
-      const { data: settingData } = await adminClient
-        .from('platform_settings')
-        .select('value, setting_value')
-        .or('key.eq.referral_program_config,setting_key.eq.referral_program_config')
-        .limit(1)
-        .maybeSingle();
-
-      const config = settingData?.setting_value || settingData?.value;
-      if (config && typeof config === 'object') {
-        if (config.referral_enabled === false) {
-          return respond(400, { success: false, error: 'Referral program is currently paused.' });
-        }
-        if (typeof config.referrer_reward_coins === 'number' && config.referrer_reward_coins > 0) {
-          referrerCoins = Number(config.referrer_reward_coins);
-        }
-        if (typeof config.referred_reward_coins === 'number' && config.referred_reward_coins > 0) {
-          referredCoins = Number(config.referred_reward_coins);
-        }
-      }
-    } catch (confErr) {
-      console.warn('Could not read referral settings, using defaults (50/20):', confErr);
-    }
-
-    // Insert referral record
-    const { error: insertErr } = await adminClient
-      .from('referrals')
-      .insert({
-        referrer_id: referrer.id,
-        referred_id: user.id,
-        referrer_coins_awarded: referrerCoins,
-        referred_coins_awarded: referredCoins
-      });
-
-    if (insertErr) {
-      if (insertErr.code === '23505') {
-        return respond(400, { success: false, already_referred: true, error: 'Referral already claimed.' });
-      }
-      throw insertErr;
-    }
-
-    // Credit referrer
-    const { data: refWallet } = await adminClient
-      .from('coin_wallets')
-      .select('balance')
-      .eq('user_id', referrer.id)
-      .maybeSingle();
-
-    const newRefBal = (Number(refWallet?.balance) || 0) + referrerCoins;
-    await adminClient
-      .from('coin_wallets')
-      .upsert({ user_id: referrer.id, balance: newRefBal, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-
-    try {
-      await adminClient.from('coin_ledger').insert({
-        user_id: referrer.id,
-        amount: referrerCoins,
-        tx_type: 'credit',
-        source: 'referral_bonus',
-        reason: 'Referral reward: invited a student',
-        reference_id: String(user.id),
-        balance_after: newRefBal
-      });
-    } catch {}
-
-    try {
-      await adminClient.from('coin_transactions').insert({
-        user_id: referrer.id,
-        amount: referrerCoins,
-        transaction_type: 'credit',
-        reason: 'Referral reward: invited a student',
-        description: 'Referral bonus for inviting a student'
-      });
-    } catch {}
-
-    // Credit referred student
-    const { data: myWallet } = await adminClient
-      .from('coin_wallets')
-      .select('balance')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    const newMyBal = (Number(myWallet?.balance) || 0) + referredCoins;
-    await adminClient
-      .from('coin_wallets')
-      .upsert({ user_id: user.id, balance: newMyBal, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-
-    try {
-      await adminClient.from('coin_ledger').insert({
-        user_id: user.id,
-        amount: referredCoins,
-        tx_type: 'credit',
-        source: 'referral_bonus',
-        reason: 'Referral bonus: joined with invite code',
-        reference_id: String(referrer.id),
-        balance_after: newMyBal
-      });
-    } catch {}
-
-    try {
-      await adminClient.from('coin_transactions').insert({
-        user_id: user.id,
-        amount: referredCoins,
-        transaction_type: 'credit',
-        reason: 'Referral bonus: joined with invite code',
-        description: `Welcome bonus for using referral code ${cleanCode}`
-      });
-    } catch {}
-
-    return respond(200, {
-      success: true,
-      referrer_coins: referrerCoins,
-      referred_coins: referredCoins,
-      message: 'Referral bonus credited successfully.'
+    return respond(400, {
+      success: false,
+      error: 'Unable to apply referral code.'
     });
   } catch (error) {
     if (!error?.statusCode || error.statusCode >= 500) {

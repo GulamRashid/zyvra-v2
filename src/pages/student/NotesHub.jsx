@@ -16,6 +16,7 @@ import CheckoutModal from '../../components/common/CheckoutModal';
 import ContentIcon from '../../components/common/ContentIcon';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 import PdfReaderModal from '../../components/common/PdfReaderModal';
+import { scoreSearchItem } from '../../lib/smartSearch';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import useContentAccess from '../../hooks/useContentAccess';
@@ -30,20 +31,20 @@ import { supabase } from '../../lib/supabase';
 function AccessBadge({ isPaid, isUnlocked, price, language }) {
   if (!isPaid) {
     return (
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
         {language === 'hi' ? 'मुफ़्त' : 'Free'}
       </span>
     );
   }
   if (isUnlocked) {
     return (
-      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
+      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shrink-0">
         {language === 'hi' ? 'अनलॉक' : 'Unlocked'}
       </span>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 tabular-nums">
+    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 tabular-nums">
       {price > 0 ? `₹${price}` : (language === 'hi' ? 'पेड' : 'Paid')}
     </span>
   );
@@ -162,14 +163,14 @@ export default function NotesHub() {
       folders.filter((f) => isPublished(f) && f.allow_notes !== false).map((f) => f.id)
     );
     const matchedFolders = sortContentItems(
-      folders.filter((f) => noteFolderIds.has(f.id) && (f.title || '').toLowerCase().includes(q))
+      folders.filter((f) => noteFolderIds.has(f.id) && scoreSearchItem(q, { title: f.title || '', keywords: f.slug || '', description: f.description || '' }).matched)
     );
     const matchedChapters = sortContentItems(
       chapters.filter(
         (c) =>
           isPublished(c) &&
           noteFolderIds.has(c.folder_id) &&
-          ((c.title || '').toLowerCase().includes(q) || (c.subject || '').toLowerCase().includes(q))
+          scoreSearchItem(q, { title: c.title || '', subtitle: c.subject || '', description: c.description || '' }).matched
       )
     );
     return { folders: matchedFolders, chapters: matchedChapters };
@@ -384,7 +385,7 @@ export default function NotesHub() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+          <span className="text-[11px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
             {language === 'hi' ? 'फोल्डर-वार अध्ययन सामग्री' : 'Folder-Wise Study Material'}
           </span>
           <h1 className="text-xl sm:text-2xl font-black dark:text-white text-slate-900 mt-0.5">
@@ -408,6 +409,8 @@ export default function NotesHub() {
       <div className="relative">
         <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         <input
+          id="notes-hub-search"
+          name="notesSearch"
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -658,12 +661,12 @@ export default function NotesHub() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-sm font-bold dark:text-white text-slate-900 truncate">{resource.title}</h3>
                           {isBookNote && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
                               {language === 'hi' ? 'बुक नोट्स' : 'Interactive Note'}
                             </span>
                           )}
                           {resource.is_free_preview && !isSelectedChapterUnlocked && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                               {language === 'hi' ? 'मुफ़्त प्रीव्यू' : 'Free Preview'}
                             </span>
                           )}

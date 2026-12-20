@@ -19,6 +19,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import useSyllabusProgress from '../../hooks/useSyllabusProgress';
 import { useThemeLanguage } from '../../context/ThemeLanguageContext';
 import { SYLLABUS_STATUS } from '../../lib/syllabusProgress';
+import { scoreSearchItem } from '../../lib/smartSearch';
 import LoadingSkeleton from '../../components/common/LoadingSkeleton';
 
 const FILTERS = [
@@ -140,7 +141,7 @@ export default function SyllabusTracker() {
     if (!activeExam) return [];
     return activeExam.subjects
       .map((subj) => {
-        const subjectMatches = normalizedSearch && String(subj.title || '').toLowerCase().includes(normalizedSearch);
+        const subjectMatches = normalizedSearch && scoreSearchItem(normalizedSearch, { title: subj.title || '' }).matched;
 
         let filtered = subj.chapters.filter((ch) => {
           if (statusFilter !== 'all') {
@@ -148,7 +149,7 @@ export default function SyllabusTracker() {
             if (ch.status !== statusFilter) return false;
           }
           if (normalizedSearch && !subjectMatches) {
-            return String(ch.title || '').toLowerCase().includes(normalizedSearch);
+            return scoreSearchItem(normalizedSearch, { title: ch.title || '', subtitle: subj.title || '' }).matched;
           }
           return true;
         });
@@ -289,7 +290,7 @@ export default function SyllabusTracker() {
                       {activeExam.title}
                     </h2>
                     {activeExam.comingSoonCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700">
                         {activeExam.comingSoonCount} {hi ? 'जल्द आ रहे हैं' : 'Coming Soon'}
                       </span>
                     )}
@@ -338,6 +339,8 @@ export default function SyllabusTracker() {
             <div className="relative">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
+                id="syllabus-search"
+                name="syllabusSearch"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -418,7 +421,7 @@ export default function SyllabusTracker() {
                             {subj.title}
                           </h3>
                           {subj.isPyq && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                               PYQ
                             </span>
                           )}
@@ -476,13 +479,13 @@ export default function SyllabusTracker() {
                                     {ch.title}
                                   </span>
                                   {!ch.isComingSoon && (
-                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${meta.classes}`}>
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 ${meta.classes}`}>
                                       <StatusIcon size={11} />
                                       {meta.label}
                                     </span>
                                   )}
                                   {ch.isPyq && (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">
                                       PYQ
                                     </span>
                                   )}

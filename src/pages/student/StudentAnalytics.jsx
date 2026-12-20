@@ -175,7 +175,7 @@ export default function StudentAnalytics() {
             >
               <ArrowLeft size={14} />
             </button>
-            <span className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
+            <span className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
               {language === 'hi' ? 'आपकी अध्ययन यात्रा' : 'Your Learning Journey'}
             </span>
           </div>
@@ -214,7 +214,7 @@ export default function StudentAnalytics() {
               <div className="w-8 h-8 rounded-xl dark:bg-indigo-500/20 bg-indigo-100 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-1">
                 <CheckCircle2 size={16} />
               </div>
-              <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">
+              <small className="text-[11px] uppercase font-bold dark:text-slate-400 text-slate-500">
                 {language === 'hi' ? 'कुल टेस्ट' : 'Tests taken'}
               </small>
               <strong className="text-lg sm:text-2xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -229,7 +229,7 @@ export default function StudentAnalytics() {
               <div className="w-8 h-8 rounded-xl dark:bg-emerald-500/20 bg-emerald-100 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1">
                 <Target size={16} />
               </div>
-              <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">
+              <small className="text-[11px] uppercase font-bold dark:text-slate-400 text-slate-500">
                 {language === 'hi' ? 'कुल सटीकता' : 'Overall accuracy'}
               </small>
               <strong className="text-lg sm:text-2xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -246,7 +246,7 @@ export default function StudentAnalytics() {
               <div className="w-8 h-8 rounded-xl dark:bg-cyan-500/20 bg-cyan-100 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-1">
                 <BarChart3 size={16} />
               </div>
-              <small className="text-[10px] uppercase font-bold dark:text-slate-400 text-slate-500">
+              <small className="text-[11px] uppercase font-bold dark:text-slate-400 text-slate-500">
                 {language === 'hi' ? 'औसत स्कोर' : 'Average score'}
               </small>
               <strong className="text-lg sm:text-2xl font-black dark:text-white text-slate-900 tracking-tight">
@@ -263,7 +263,7 @@ export default function StudentAnalytics() {
               <div className="w-8 h-8 rounded-xl dark:bg-orange-500/20 bg-orange-100 text-orange-500 flex items-center justify-center mb-1 shadow-xs">
                 <Trophy size={16} />
               </div>
-              <small className="text-[10px] uppercase font-bold text-orange-500 dark:text-orange-400">
+              <small className="text-[11px] uppercase font-bold text-orange-500 dark:text-orange-400">
                 {language === 'hi' ? 'वर्तमान स्ट्रीक' : 'Current streak'}
               </small>
               <strong className="text-lg sm:text-2xl font-black text-orange-500 dark:text-orange-400 tracking-tight">
@@ -298,7 +298,7 @@ export default function StudentAnalytics() {
               <section className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                    <div className="text-[11px] uppercase font-bold text-indigo-400 tracking-wider">
                       {language === 'hi' ? 'साप्ताहिक रुझान' : 'Weekly Trend'}
                     </div>
                     <h2 className="text-sm sm:text-base font-black dark:text-white text-slate-900">
@@ -309,7 +309,7 @@ export default function StudentAnalytics() {
                     <span className="text-xs font-bold text-indigo-500 block">
                       {formatTests(total7Days, language)}
                     </span>
-                    <span className="text-[10px] text-slate-400 block">
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400 block">
                       {language === 'hi' ? `अधिकतम स्केल: ${maxC}/दिन` : `Scale: 0–${maxC}/day`}
                     </span>
                   </div>
@@ -317,7 +317,7 @@ export default function StudentAnalytics() {
                 <div className="flex items-end gap-2 h-24 pt-2 border-b dark:border-slate-800 border-slate-200 pb-1">
                   {days.map((d) => (
                     <div key={d.key} className="flex-1 flex flex-col items-center justify-end h-full">
-                      <span className={`text-[10px] font-bold mb-1 tabular-nums ${d.count > 0 ? 'text-indigo-500 dark:text-indigo-300' : 'text-slate-400 dark:text-slate-500'}`}>
+                      <span className={`text-[11px] font-bold mb-1 tabular-nums ${d.count > 0 ? 'text-indigo-500 dark:text-indigo-300' : 'text-slate-400 dark:text-slate-500'}`}>
                         {d.count}
                       </span>
                       <div
@@ -325,7 +325,7 @@ export default function StudentAnalytics() {
                         style={{ height: `${Math.max(d.count > 0 ? 18 : 6, Math.round((d.count / maxC) * 72))}%` }}
                         title={`${d.label}: ${formatTests(d.count, language)}`}
                       />
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-medium">{d.label}</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">{d.label}</span>
                     </div>
                   ))}
                 </div>
@@ -339,7 +339,7 @@ export default function StudentAnalytics() {
             <section className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  <div className="text-[11px] uppercase font-bold text-indigo-400 tracking-wider">
                     {language === 'hi' ? 'अपनी बढ़त पहचानें' : 'Find Your Edge'}
                   </div>
                   <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -390,7 +390,7 @@ export default function StudentAnalytics() {
             <section className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  <div className="text-[11px] uppercase font-bold text-indigo-400 tracking-wider">
                     {language === 'hi' ? 'निरंतर सुधार करें' : 'Keep Getting Better'}
                   </div>
                   <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -438,7 +438,7 @@ export default function StudentAnalytics() {
                             <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                               {tests[attempt.test_id]?.title || attempt.test_title || (language === 'hi' ? 'अभ्यास टेस्ट' : 'Practice test')}
                             </strong>
-                            <small className="text-[10px] text-slate-400 dark:text-slate-400 block truncate">
+                            <small className="text-[11px] text-slate-400 dark:text-slate-400 block truncate">
                               {date ? new Date(date).toLocaleDateString(language === 'hi' ? 'hi-IN' : undefined, { dateStyle: 'medium' }) : (language === 'hi' ? 'तिथि उपलब्ध नहीं' : 'Date unavailable')} • {formatQuestions(attemptResponses.length, language)}
                             </small>
                           </div>
@@ -452,7 +452,7 @@ export default function StudentAnalytics() {
                                 : (attempt.score !== null && attempt.score !== undefined ? score.toLocaleString() : '—')}
                             </strong>
                             {blankCount > 0 && (
-                              <small className="text-[9px] text-red-500 block">
+                              <small className="text-[11px] text-red-500 block">
                                 {blankCount} Opt E
                               </small>
                             )}

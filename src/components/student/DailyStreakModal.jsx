@@ -163,7 +163,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
                     : 'dark:bg-slate-800/60 bg-white border dark:border-slate-700/50 border-slate-200'
                 }`}
               >
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                   {isHi ? day.dayNameHi : day.dayNameEn}
                 </span>
                 <span className="text-xs font-black my-1 dark:text-slate-200 text-slate-800">
@@ -241,7 +241,7 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
             {milestones.map((m) => (
               <div
                 key={m.days}
-                className={`p-2 rounded-xl border flex flex-col items-center justify-center text-[10px] font-bold transition-colors ${
+                className={`p-2 rounded-xl border flex flex-col items-center justify-center text-[11px] font-bold transition-colors ${
                   m.unlocked
                     ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
                     : 'dark:bg-slate-800/40 bg-white border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 opacity-75'
@@ -250,9 +250,9 @@ export default function DailyStreakModal({ isOpen, onClose, streakData }) {
                 <span className="text-base mb-0.5">{m.icon}</span>
                 <span className="tabular-nums">{m.days} {isHi ? 'दिन' : 'days'}</span>
                 {m.unlocked ? (
-                  <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{isHi ? 'अनलॉक' : 'Done'}</span>
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{isHi ? 'अनलॉक' : 'Done'}</span>
                 ) : (
-                  <span className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">+{m.bonusCoins}c</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">+{m.bonusCoins}c</span>
                 )}
               </div>
             ))}

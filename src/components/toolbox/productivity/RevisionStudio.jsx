@@ -119,7 +119,7 @@ export default function RevisionStudio() {
       {/* Header */}
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <div className="text-[10px] font-black uppercase text-violet-600 dark:text-violet-400 tracking-wider">
+          <div className="text-[11px] font-black uppercase text-violet-600 dark:text-violet-400 tracking-wider">
             {isHindi ? 'एक्टिव रिकॉल रिवीजन स्टूडियो' : 'ACTIVE-RECALL REVISION STUDIO'}
           </div>
           <h3 className="text-base sm:text-lg font-black dark:text-white text-slate-900 flex items-center gap-2">
@@ -256,16 +256,16 @@ export default function RevisionStudio() {
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 tabular-nums">
                     {safeIdx + 1} / {filteredItems.length}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                     {activeItem.subject}
                   </span>
                   {activeItem.is_mistake && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
                       {isHindi ? 'टेस्ट गलती' : 'Test Mistake'}
                     </span>
                   )}
                   {activeItem.is_bookmark && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                       <Bookmark size={10} /> {isHindi ? 'बुकमार्क' : 'Bookmarked'}
                     </span>
                   )}

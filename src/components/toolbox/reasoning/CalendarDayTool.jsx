@@ -177,7 +177,7 @@ export default function CalendarDayTool() {
 
             <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
+                <label className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
                   {isHi ? 'दिन (1-31)' : 'Day (1-31)'}
                 </label>
                 <input
@@ -191,7 +191,7 @@ export default function CalendarDayTool() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
+                <label className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
                   {isHi ? 'महीना (Month)' : 'Month'}
                 </label>
                 <select
@@ -208,7 +208,7 @@ export default function CalendarDayTool() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
+                <label className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
                   {isHi ? 'वर्ष (Year e.g. 1947)' : 'Year (e.g. 1947)'}
                 </label>
                 <input
@@ -222,7 +222,7 @@ export default function CalendarDayTool() {
 
             {/* Quick Historical Presets */}
             <div>
-              <span className="text-[10px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
+              <span className="text-[11px] font-bold uppercase text-neutral-500 dark:text-neutral-400 block mb-1">
                 {isHi ? 'प्रसिद्ध परीक्षा तिथियां (Click to load):' : 'Famous Exam Dates (Click to load):'}
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -255,9 +255,9 @@ export default function CalendarDayTool() {
             </div>
 
             <div className="sm:border-l border-indigo-400 sm:pl-4 text-xs font-mono">
-              <span className="text-indigo-200 block text-[10px] uppercase font-bold">{isHi ? 'शेषफल (Remainder):' : 'Odd Day Index:'}</span>
+              <span className="text-indigo-200 block text-[11px] uppercase font-bold">{isHi ? 'शेषफल (Remainder):' : 'Odd Day Index:'}</span>
               <span className="text-xl font-bold">{dayResult.breakdown.remainder}</span>
-              <span className="text-indigo-200 text-[10px] block">(0=Sun, 1=Mon... 6=Sat)</span>
+              <span className="text-indigo-200 text-[11px] block">(0=Sun, 1=Mon... 6=Sat)</span>
             </div>
           </div>
 
@@ -270,23 +270,23 @@ export default function CalendarDayTool() {
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono">
               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'दिनांक (Date)' : 'Date'}</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{isHi ? 'दिनांक (Date)' : 'Date'}</span>
                 <span className="text-slate-900 dark:text-white font-bold">{dayResult.breakdown.date}</span>
               </div>
               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'माह कोड (Month)' : 'Month Code'}</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{isHi ? 'माह कोड (Month)' : 'Month Code'}</span>
                 <span className="text-indigo-600 dark:text-indigo-400 font-bold">{dayResult.breakdown.monthCode}</span>
               </div>
               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'शताब्दी कोड (Cent.)' : 'Century Code'}</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{isHi ? 'शताब्दी कोड (Cent.)' : 'Century Code'}</span>
                 <span className="text-indigo-600 dark:text-indigo-400 font-bold">{dayResult.breakdown.centuryCode}</span>
               </div>
               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'वर्ष के 2 अंक' : 'Last 2 Digits'}</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{isHi ? 'वर्ष के 2 अंक' : 'Last 2 Digits'}</span>
                 <span className="text-slate-900 dark:text-white font-bold">{dayResult.breakdown.yearLastTwo}</span>
               </div>
               <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">{isHi ? 'भागफल (Y ÷ 4)' : 'Leap in Y'}</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px] block">{isHi ? 'भागफल (Y ÷ 4)' : 'Leap in Y'}</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold">{dayResult.breakdown.leapYearsInTwo}</span>
               </div>
             </div>
@@ -404,19 +404,19 @@ export default function CalendarDayTool() {
             </h5>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono">
               <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-900">
-                <span className="text-neutral-400 block text-[10px]">100 Years</span>
+                <span className="text-neutral-400 block text-[11px]">100 Years</span>
                 <strong className="text-base text-indigo-600 dark:text-indigo-400">5 Odd Days</strong>
               </div>
               <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-900">
-                <span className="text-neutral-400 block text-[10px]">200 Years</span>
+                <span className="text-neutral-400 block text-[11px]">200 Years</span>
                 <strong className="text-base text-indigo-600 dark:text-indigo-400">3 Odd Days</strong>
               </div>
               <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-900">
-                <span className="text-neutral-400 block text-[10px]">300 Years</span>
+                <span className="text-neutral-400 block text-[11px]">300 Years</span>
                 <strong className="text-base text-indigo-600 dark:text-indigo-400">1 Odd Day</strong>
               </div>
               <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-900">
-                <span className="text-neutral-400 block text-[10px]">400 Years</span>
+                <span className="text-neutral-400 block text-[11px]">400 Years</span>
                 <strong className="text-base text-emerald-600 dark:text-emerald-400">0 Odd Days</strong>
               </div>
             </div>

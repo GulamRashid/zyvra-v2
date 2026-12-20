@@ -122,7 +122,7 @@ export default function FractionConverter() {
                 }`}
               >
                 <span>{item.num}/{item.den}</span>
-                <span className={`text-[10px] ${isCurrent ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'}`}>
+                <span className={`text-[11px] ${isCurrent ? 'text-amber-200' : 'text-amber-600 dark:text-amber-400'}`}>
                   = {item.pct}
                 </span>
               </button>
@@ -136,7 +136,7 @@ export default function FractionConverter() {
         {/* Box 1: Percentage to Fraction */}
         <section className="toolbox-section mini-tool p-4 rounded-2xl bg-white dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-800 space-y-3">
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
               {t('tbPercentToFraction') || (isHi ? 'प्रतिशत से भिन्न' : 'Percent to Fraction')}
             </div>
             <h4 className="text-sm font-black text-neutral-900 dark:text-white">
@@ -175,7 +175,7 @@ export default function FractionConverter() {
         {/* Box 2: Fraction to Percentage */}
         <section className="toolbox-section mini-tool p-4 rounded-2xl bg-white dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-800 space-y-3">
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
               {t('tbFractionToPercent') || (isHi ? 'भिन्न से प्रतिशत' : 'Fraction to Percent')}
             </div>
             <h4 className="text-sm font-black text-neutral-900 dark:text-white">

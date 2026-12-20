@@ -110,7 +110,7 @@ export default function GeneralStudiesVault() {
       {/* Header */}
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <div className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
+          <div className="text-[11px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">
             {isHindi ? 'NCERT एवं BPSC उच्च-उपयोगी सारांश' : 'NCERT & BPSC HIGH-YIELD VAULT'}
           </div>
           <h3 className="text-base sm:text-lg font-black dark:text-white text-slate-900 flex items-center gap-2">
@@ -230,7 +230,7 @@ export default function GeneralStudiesVault() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
                           {item.tag && (
-                            <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                            <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-black bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                               {item.tag}
                             </span>
                           )}

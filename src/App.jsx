@@ -145,12 +145,24 @@ function RouteStatePreserver() {
     if (hasRestoredRef.current) return;
     hasRestoredRef.current = true;
 
-    // Only restore previous route for authenticated students on root
+    // Only restore previous route on an explicit page reload of root, never hijacking fresh visits
     if (user && location.pathname === '/') {
       try {
-        const savedRoute = sessionStorage.getItem('zyvra_active_route');
-        if (savedRoute && savedRoute !== '/' && !savedRoute.startsWith('/auth') && !savedRoute.startsWith('/landing')) {
-          navigate(savedRoute, { replace: true });
+        const navEntry = typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+          ? performance.getEntriesByType('navigation')[0]
+          : null;
+        if (navEntry?.type === 'reload') {
+          const savedRoute = sessionStorage.getItem('zyvra_active_route');
+          if (
+            savedRoute &&
+            savedRoute !== '/' &&
+            !savedRoute.startsWith('/auth') &&
+            !savedRoute.startsWith('/landing') &&
+            !savedRoute.startsWith('/quiz/') &&
+            !savedRoute.startsWith('/admin')
+          ) {
+            navigate(savedRoute, { replace: true });
+          }
         }
       } catch {
         // ignore

@@ -1200,16 +1200,16 @@ export default function AuthPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="device-limit-title"
-            className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl text-center space-y-4 overscroll-contain animate-in zoom-in-95"
+            className="w-full max-w-md dark:bg-slate-900 bg-white border dark:border-amber-500/40 border-amber-300 rounded-3xl p-6 shadow-2xl text-center space-y-4 overscroll-contain animate-in zoom-in-95"
           >
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30">
               <Smartphone size={22} />
             </div>
             <div className="space-y-1">
-              <h3 id="device-limit-title" className="text-white font-bold text-base" style={{ color: '#ffffff' }}>
+              <h3 id="device-limit-title" className="text-slate-900 dark:text-white font-bold text-base">
                 {language === 'hi' ? '2-डिवाइस सीमा पूर्ण हुई' : '2-Device Limit Reached'}
               </h3>
-              <p className="text-slate-300 text-xs leading-relaxed" style={{ color: '#cbd5e1' }}>
+              <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
                 {language === 'hi'
                   ? 'आपका Zyvra खाता पहले से 2 डिवाइस पर सक्रिय है। आप अपने डिवाइस मैनेज कर सकते हैं (सभी अन्य डिवाइस से लॉगआउट) या केवल सबसे पुराने डिवाइस को बदल सकते हैं।'
                   : 'Your Zyvra account is already active on 2 devices. Choose whether to manage devices (sign out all other devices) or replace only your oldest session.'}
@@ -1217,7 +1217,7 @@ export default function AuthPage() {
             </div>
 
             {takeoverError && (
-              <div className="p-2.5 rounded-xl bg-rose-950/50 border border-rose-500/30 text-rose-300 text-xs font-bold text-left">
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold text-left">
                 {takeoverError}
               </div>
             )}
@@ -1263,7 +1263,7 @@ export default function AuthPage() {
                   setTakeoverError('');
                 }}
                 disabled={takeoverBusy}
-                className="w-full py-2.5 rounded-2xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-colors min-h-[44px] cursor-pointer"
+                className="w-full py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors min-h-[44px] cursor-pointer"
               >
                 {language === 'hi' ? 'रद्द करें (Cancel)' : 'Cancel'}
               </button>

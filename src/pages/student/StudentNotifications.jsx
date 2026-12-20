@@ -92,7 +92,7 @@ export default function StudentNotifications() {
       {/* Page Heading Banner */}
         <div className="page-heading relative overflow-hidden rounded-3xl dark:bg-gradient-to-br dark:from-[#1E293B] dark:to-[#0B1120] bg-gradient-to-br from-indigo-50 via-slate-50 to-white border dark:border-indigo-500/25 border-slate-200 p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
+            <div className="text-[11px] uppercase font-bold text-indigo-500 dark:text-indigo-400 tracking-wider">
               PLATFORM & STUDY UPDATES
             </div>
             <h1 className="text-xl sm:text-2xl font-black dark:text-white text-slate-900 tracking-tight flex items-center gap-2">
@@ -187,7 +187,7 @@ export default function StudentNotifications() {
                             {item.title}
                           </h3>
                           {isHigh && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500/15 text-rose-500 border border-rose-500/30">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-rose-500/15 text-rose-500 border border-rose-500/30">
                               {item.priority}
                             </span>
                           )}
@@ -200,7 +200,7 @@ export default function StudentNotifications() {
                           {item.content}
                         </p>
 
-                        <div className="pt-1 flex items-center gap-2 text-[10px] dark:text-slate-400 text-slate-500 font-medium">
+                        <div className="pt-1 flex items-center gap-2 text-[11px] dark:text-slate-400 text-slate-500 font-medium">
                           <Clock size={11} />
                           <span>
                             {item.created_at

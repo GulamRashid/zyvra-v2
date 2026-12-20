@@ -216,7 +216,7 @@ export default function StudentWallet() {
           >
             <ArrowLeft size={16} />
           </button>
-          <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
+          <div className="text-[11px] uppercase font-bold text-amber-500 tracking-wider">
             {isHindi ? 'आपके रिवार्ड्स और कॉइन्स' : 'Your Rewards & Currency'}
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function StudentWallet() {
             />
           </div>
           <div>
-            <div className="text-[10px] uppercase font-bold text-amber-300 tracking-wider">
+            <div className="text-[11px] uppercase font-bold text-amber-300 tracking-wider">
               {isHindi ? 'उपलब्ध बैलेंस' : 'Available Balance'}
             </div>
             <h2 className="text-2xl sm:text-4xl font-black !text-white tracking-tight tabular-nums">
@@ -270,7 +270,7 @@ export default function StudentWallet() {
 
         <div className="flex items-center gap-3 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-700/60">
           <div className="p-2.5 rounded-xl bg-slate-900/70 shadow-xs border border-slate-700/70 text-left flex-1 sm:flex-initial">
-            <span className="text-[10px] uppercase font-bold text-slate-300 block">
+            <span className="text-[11px] uppercase font-bold text-slate-300 block">
               {isHindi ? 'कुल अर्जित व समायोजित' : 'Total Earned'}
             </span>
             <strong className="text-sm font-extrabold text-emerald-400 flex items-center gap-1 tabular-nums">
@@ -283,7 +283,7 @@ export default function StudentWallet() {
           </div>
 
           <div className="p-2.5 rounded-xl bg-slate-900/70 shadow-xs border border-slate-700/70 text-left flex-1 sm:flex-initial">
-            <span className="text-[10px] uppercase font-bold text-slate-300 block">
+            <span className="text-[11px] uppercase font-bold text-slate-300 block">
               {isHindi ? 'कुल खर्च' : 'Total Spent'}
             </span>
             <strong className="text-sm font-extrabold text-amber-300 flex items-center gap-1 tabular-nums">
@@ -305,7 +305,7 @@ export default function StudentWallet() {
         <section className="p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-3.5">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
+              <div className="text-[11px] uppercase font-bold text-amber-500 tracking-wider">
                 {isHindi ? 'हर अभ्यास का लाभ लें' : 'Make Every Session Count'}
               </div>
               <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -386,7 +386,7 @@ export default function StudentWallet() {
         <section className="lg:col-span-2 p-4 sm:p-5 rounded-3xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-[10px] uppercase font-bold text-amber-500 tracking-wider">
+              <div className="text-[11px] uppercase font-bold text-amber-500 tracking-wider">
                 {isHindi ? 'आपकी कॉइन गतिविधि' : 'Your Coin Activity'}
               </div>
               <h2 className="text-base font-black dark:text-white text-slate-900">
@@ -431,7 +431,7 @@ export default function StudentWallet() {
                       <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                         {transactionReason(transaction, isHindi)}
                       </strong>
-                      <small className="text-[10px] text-slate-400 dark:text-emerald-400/60 block">
+                      <small className="text-[11px] text-slate-600 dark:text-slate-400 dark:text-emerald-400/60 block">
                         {transactionDate(transaction, isHindi)}
                       </small>
                     </div>
@@ -446,7 +446,7 @@ export default function StudentWallet() {
                       {amount >= 0 ? '+' : '−'}
                       {formatCoins(Math.abs(amount), language)}
                     </strong>
-                    <small className="text-[10px] text-slate-400 dark:text-emerald-400/60 block">
+                    <small className="text-[11px] text-slate-600 dark:text-slate-400 dark:text-emerald-400/60 block">
                       {isHindi ? 'बैलेंस' : 'Balance'}{' '}{balance.toLocaleString()}
                     </small>
                   </div>

@@ -1178,7 +1178,7 @@ export default function QuizResult() {
               <Zap size={17} className="text-amber-500 dark:text-amber-400 shrink-0 hidden xs:block" />
               <div className="min-w-0">
                 <span className="dark:text-white text-slate-900 font-black tracking-wider text-xs sm:text-sm block">Zyvra</span>
-                <span className="dark:text-slate-400 text-slate-600 text-[10px] font-bold block truncate max-w-[125px] sm:max-w-xs">
+                <span className="dark:text-slate-400 text-slate-600 text-[11px] font-bold block truncate max-w-[125px] sm:max-w-xs">
                   {testTitle}
                 </span>
               </div>
@@ -1281,56 +1281,56 @@ export default function QuizResult() {
         )}
 
         {/* Navigation Tabs (Review Questions | Solutions | Topic Analysis | Compare) */}
-        <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto select-none shadow-sm">
+        <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 backdrop-blur-md overflow-x-auto no-scrollbar select-none shadow-sm">
           <button
             type="button"
             onClick={() => setActiveTab('review')}
-            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`shrink-0 sm:flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'review'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
           >
-            <CheckCircle2 size={14} />
+            <CheckCircle2 size={14} className="shrink-0" />
             <span>{appLanguage === 'hi' ? 'समीक्षा' : 'Review'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('solutions')}
-            className={`flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`shrink-0 sm:flex-1 min-w-[75px] sm:min-w-[110px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'solutions'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Lightbulb size={14} />
+            <Lightbulb size={14} className="shrink-0" />
             <span>{appLanguage === 'hi' ? 'समाधान' : 'Solutions'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('analysis')}
-            className={`flex-1 min-w-[85px] sm:min-w-[120px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`shrink-0 sm:flex-1 min-w-[85px] sm:min-w-[120px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'analysis'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
           >
-            <BarChart3 size={14} />
+            <BarChart3 size={14} className="shrink-0" />
             <span>{appLanguage === 'hi' ? 'विश्लेषण' : 'Analysis'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('compare')}
-            className={`flex-1 min-w-[75px] sm:min-w-[100px] py-2 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
+            className={`shrink-0 sm:flex-1 min-w-[75px] sm:min-w-[100px] py-2 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] ${
               activeTab === 'compare'
                 ? 'bg-indigo-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Trophy size={14} />
+            <Trophy size={14} className="shrink-0" />
             <span>{appLanguage === 'hi' ? 'तुलना' : 'Compare'}</span>
           </button>
         </div>
@@ -1392,13 +1392,13 @@ export default function QuizResult() {
 
                 <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <div className="p-3 rounded-2xl dark:bg-slate-900/80 bg-white/90 border dark:border-slate-800 border-slate-200 text-center">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase block truncate">चैलेंजर ({challenger.cName})</span>
+                    <span className="text-[11px] font-bold text-slate-500 uppercase block truncate">चैलेंजर ({challenger.cName})</span>
                     <span className="text-xl sm:text-2xl font-black dark:text-white text-slate-900">{formatScore(challenger.cScore)}</span>
                     <span className="text-[11px] text-slate-400 block font-semibold">/ {challenger.cTotal || totalMarks || totalQuestions}</span>
                   </div>
 
                   <div className={`p-3 rounded-2xl border text-center ${score >= challenger.cScore ? 'dark:bg-emerald-950/40 bg-emerald-50/80 border-emerald-500/40' : 'dark:bg-slate-900/80 bg-white/90 dark:border-slate-800 border-slate-200'}`}>
-                    <span className="text-[10px] font-bold text-slate-500 uppercase block">आप (You)</span>
+                    <span className="text-[11px] font-bold text-slate-500 uppercase block">आप (You)</span>
                     <span className="text-xl sm:text-2xl font-black text-emerald-500 dark:text-emerald-400">{formatScore(score)}</span>
                     <span className="text-[11px] text-slate-400 block font-semibold">/ {totalMarks || totalQuestions}</span>
                   </div>
@@ -1512,7 +1512,7 @@ export default function QuizResult() {
                             <Coins size={16} className="text-amber-500" />
                             <span>+{Number(result.coins_awarded)} ZYVRA {appLanguage === 'hi' ? 'कॉइन्स' : 'Coins'}</span>
                           </div>
-                          <span className="text-[10px] font-bold text-amber-700/80 dark:text-amber-300/80">
+                          <span className="text-[11px] font-bold text-amber-700/80 dark:text-amber-300/80">
                             {appLanguage === 'hi' ? 'वॉलेट में जोड़े गए' : 'Added to Wallet'}
                           </span>
                         </div>
@@ -1578,7 +1578,7 @@ export default function QuizResult() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider border border-emerald-500/30">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider border border-emerald-500/30">
                       {appLanguage === 'hi' ? '1v1 मुकाबला' : '1v1 Challenge'}
                     </span>
                   </div>
@@ -1604,11 +1604,11 @@ export default function QuizResult() {
             {/* Scorecard Grid */}
             <div className="grid grid-cols-4 gap-1.5 sm:gap-3 dark:bg-[#1E293B]/85 bg-white backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm">
               <div className="text-center">
-                <div className="text-[9px] sm:text-[10px] font-bold dark:text-slate-400 text-slate-500 uppercase">{appLanguage === 'hi' ? 'आपका स्कोर' : 'Your Score'}</div>
+                <div className="text-[11px] font-bold dark:text-slate-400 text-slate-500 uppercase">{appLanguage === 'hi' ? 'आपका स्कोर' : 'Your Score'}</div>
                 <div className="text-base sm:text-2xl font-black dark:text-white text-slate-900 mt-0.5">
                   {formatScore(score)} <span className="text-xs font-semibold dark:text-slate-400 text-slate-500">/ {totalMarks || totalQuestions}</span>
                 </div>
-                <span className="inline-block mt-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="inline-block mt-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   {percentage}%
                 </span>
               </div>
@@ -1618,7 +1618,7 @@ export default function QuizResult() {
                   <CheckCircle2 size={13} />
                 </div>
                 <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.correctCount}</div>
-                <div className="text-[9px] sm:text-[10px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'सही' : 'Correct'}</div>
+                <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'सही' : 'Correct'}</div>
               </div>
 
               <div className="text-center border-l dark:border-slate-700/60 border-slate-200">
@@ -1626,7 +1626,7 @@ export default function QuizResult() {
                   <CircleX size={13} />
                 </div>
                 <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.incorrectCount}</div>
-                <div className="text-[9px] sm:text-[10px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'गलत' : 'Incorrect'}</div>
+                <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'गलत' : 'Incorrect'}</div>
               </div>
 
               <div className="text-center border-l dark:border-slate-700/60 border-slate-200">
@@ -1634,28 +1634,28 @@ export default function QuizResult() {
                   <MinusCircle size={13} />
                 </div>
                 <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.unattemptedCount}</div>
-                <div className="text-[9px] sm:text-[10px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'छोड़े गए' : 'Skipped'}</div>
+                <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'छोड़े गए' : 'Skipped'}</div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="p-3 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 text-center">
-                <div className="text-[10px] font-bold dark:text-slate-400 text-slate-500 uppercase">
+                <div className="text-[11px] font-bold dark:text-slate-400 text-slate-500 uppercase">
                   {appLanguage === 'hi' ? 'प्रयास की सटीकता' : 'Attempt Accuracy'}
                 </div>
                 <div className="mt-1 text-lg font-black dark:text-white text-slate-900">{accuracyPercentage}%</div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {stats.correctCount} / {attemptedCount} {appLanguage === 'hi' ? 'प्रयास सही' : 'attempts correct'}
                 </div>
               </div>
               <div className="p-3 rounded-2xl dark:bg-[#1E293B]/85 bg-white border dark:border-slate-700/60 border-slate-200 text-center">
-                <div className="text-[10px] font-bold dark:text-slate-400 text-slate-500 uppercase">
+                <div className="text-[11px] font-bold dark:text-slate-400 text-slate-500 uppercase">
                   {appLanguage === 'hi' ? 'नेगेटिव अंक कटे' : 'Negative Marks Deducted'}
                 </div>
                 <div className="mt-1 text-lg font-black text-rose-600 dark:text-rose-400">
                   {negativeMarksDeducted === null ? '—' : negativeMarksDeducted > 0 ? `-${formatScore(negativeMarksDeducted)}` : '0'}
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {negativeMarksDeducted === null
                     ? (appLanguage === 'hi' ? 'विवरण उपलब्ध नहीं' : 'Details unavailable')
                     : (appLanguage === 'hi' ? 'गलत उत्तर व खाली दंड' : 'Wrong answers and blank penalties')}
@@ -1680,15 +1680,15 @@ export default function QuizResult() {
 
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div className="p-2 rounded-xl dark:bg-slate-900/60 bg-white/80 border dark:border-slate-800 border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-500 block">{appLanguage === 'hi' ? 'कुल तुक्के' : 'Guessed'}</span>
+                    <span className="text-[11px] font-bold text-slate-500 block">{appLanguage === 'hi' ? 'कुल तुक्के' : 'Guessed'}</span>
                     <span className="text-base sm:text-lg font-black dark:text-white text-slate-900">{guessworkReport.totalGuessed}</span>
                   </div>
                   <div className="p-2 rounded-xl dark:bg-emerald-950/30 bg-emerald-50/80 border dark:border-emerald-800/40 border-emerald-200 text-emerald-700 dark:text-emerald-300">
-                    <span className="text-[10px] font-bold block">{appLanguage === 'hi' ? 'सही (+अंक)' : 'Correct (+)'}</span>
+                    <span className="text-[11px] font-bold block">{appLanguage === 'hi' ? 'सही (+अंक)' : 'Correct (+)'}</span>
                     <span className="text-base sm:text-lg font-black">+{guessworkReport.gainedMarks}</span>
                   </div>
                   <div className="p-2 rounded-xl dark:bg-rose-950/30 bg-rose-50/80 border dark:border-rose-800/40 border-rose-200 text-rose-700 dark:text-rose-300">
-                    <span className="text-[10px] font-bold block">{appLanguage === 'hi' ? 'गलत (-पेनल्टी)' : 'Wrong (-)'}</span>
+                    <span className="text-[11px] font-bold block">{appLanguage === 'hi' ? 'गलत (-पेनल्टी)' : 'Wrong (-)'}</span>
                     <span className="text-base sm:text-lg font-black">-{guessworkReport.lostMarks}</span>
                   </div>
                 </div>
@@ -1828,7 +1828,7 @@ export default function QuizResult() {
                           <span className="text-xs sm:text-sm font-semibold dark:text-white text-slate-900 line-clamp-2 leading-relaxed block">
                             {qText}
                           </span>
-                          <span className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold">
+                          <span className="flex items-center gap-1.5 sm:gap-2 text-[11px] font-bold">
                             {hasSelection && (
                               <span className="px-2 py-0.5 rounded-md dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-200 dark:text-slate-300 text-slate-700">
                                 {language === 'hi' ? 'आपका' : 'Your'}: {chosenKey}
@@ -1878,7 +1878,7 @@ export default function QuizResult() {
                               {appLanguage === 'hi' ? '1-क्लिक में डाउट क्लियर करें → AI Guru से समझें' : 'Clear Doubt in 1-Click with AI Guru'}
                             </span>
                           </div>
-                          <span className="text-[10px] font-black text-amber-600 dark:text-amber-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0">
+                          <span className="text-[11px] font-black text-amber-600 dark:text-amber-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0">
                             {appLanguage === 'hi' ? 'पूछें →' : 'Ask →'}
                           </span>
                         </button>
@@ -1886,7 +1886,7 @@ export default function QuizResult() {
                         {/* Silly Mistake X-Ray 1-Tap Reason Tags for Incorrect Questions */}
                         {hasSelection && (
                           <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                            <span className="text-[10px] font-bold text-slate-400">
+                            <span className="text-[11px] font-bold text-slate-400">
                               {appLanguage === 'hi' ? 'गलती का कारण:' : 'Reason:'}
                             </span>
                             <button
@@ -1895,7 +1895,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'concept');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'concept'
                                   ? 'bg-indigo-600 text-white border-indigo-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-indigo-500/40'
@@ -1909,7 +1909,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'not_missed');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'not_missed'
                                   ? 'bg-amber-600 text-white border-amber-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-amber-500/40'
@@ -1923,7 +1923,7 @@ export default function QuizResult() {
                                 e.stopPropagation();
                                 setQuestionMistakeTag(origIndex, 'hurry');
                               }}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                                 mistakeTags[origIndex] === 'hurry'
                                   ? 'bg-rose-600 text-white border-rose-500 shadow-2xs'
                                   : 'dark:bg-slate-800 bg-slate-100 dark:text-slate-400 text-slate-600 border-slate-300 dark:border-slate-700 hover:border-rose-500/40'
@@ -2069,7 +2069,7 @@ export default function QuizResult() {
             {/* Re-attempt Mode (Hide / Show Answer) Toggle Bar */}
             <div className="p-2.5 sm:px-4 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-3 flex-wrap shadow-xs">
               <div className="flex items-center gap-2 text-xs">
-                <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase tracking-wider whitespace-nowrap shrink-0 ${
+                <span className={`px-2.5 py-1 rounded-full font-black text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0 ${
                   reattemptMode
                     ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30'
                     : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
@@ -2259,7 +2259,7 @@ export default function QuizResult() {
 
                             <div className="flex items-center gap-1.5 shrink-0">
                               {isRevealed && isOriginalSelected && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                                   {appLanguage === 'hi' ? 'आपका प्रयास' : 'Your Attempt'}
                                 </span>
                               )}
@@ -2396,7 +2396,7 @@ export default function QuizResult() {
                             <div className="space-y-2">
                               {Object.entries(currentParsed.distractorNotes).map(([optKey, reason]) => (
                                 <div key={optKey} className="flex items-start gap-2 text-xs">
-                                  <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+                                  <span className="w-4 h-4 rounded-full bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
                                     {optKey}
                                   </span>
                                   <span className="dark:text-slate-300 text-slate-700 font-medium">
@@ -2414,7 +2414,7 @@ export default function QuizResult() {
                             <div className="flex items-center gap-2.5">
                               <BookOpen size={16} className="text-amber-500 shrink-0" />
                               <div>
-                                <span className="text-[10px] font-bold dark:text-amber-400 text-amber-700 uppercase tracking-wider block">
+                                <span className="text-[11px] font-bold dark:text-amber-400 text-amber-700 uppercase tracking-wider block">
                                   {language === 'hi' ? 'स्रोत (Reference)' : 'Reference'}
                                 </span>
                                 <span className="text-xs dark:text-white text-slate-900 font-medium">
@@ -2505,7 +2505,7 @@ export default function QuizResult() {
                         </span>
                       )}
                       {item.accuracy < 50 && (
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+                        <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
                           {language === 'hi' ? 'कमज़ोर क्षेत्र' : 'Needs Revision'}
                         </span>
                       )}
@@ -2618,7 +2618,7 @@ export default function QuizResult() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 text-xs font-bold dark:text-slate-200 text-slate-800 truncate">
                               <span className="truncate">{row.topic}</span>
-                              <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                              <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
                                 {row.difficulty}
                               </span>
                             </div>
@@ -2687,7 +2687,7 @@ export default function QuizResult() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                   {/* Card 1: Percentile OR Target Cutoff */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                    <div className="text-[11px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
                       {hasEnoughPeers ? 'Your Percentile' : 'Target Cutoff'}
                     </div>
                     <div className="text-lg sm:text-xl font-black dark:text-amber-400 text-amber-600 my-1">
@@ -2706,7 +2706,7 @@ export default function QuizResult() {
 
                   {/* Card 2: Average Score OR Accuracy Verdict */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                    <div className="text-[11px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
                       {hasEnoughPeers ? 'Average Score' : 'Accuracy'}
                     </div>
                     <div className="text-lg sm:text-xl font-black dark:text-white text-slate-900 my-1">
@@ -2725,7 +2725,7 @@ export default function QuizResult() {
 
                   {/* Card 3: Topper vs You OR Your Best */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
+                    <div className="text-[11px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">
                       {hasEnoughPeers ? 'Topper vs You' : 'Your Score'}
                     </div>
                     <div className="text-lg sm:text-xl font-black text-amber-500 dark:text-amber-400 my-1">
@@ -2744,7 +2744,7 @@ export default function QuizResult() {
 
                   {/* Card 4: Avg Time / Question */}
                   <div className="p-3 sm:p-4 rounded-2xl dark:bg-[#1E293B]/85 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 text-center flex flex-col justify-between min-h-[110px]">
-                    <div className="text-[10px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">Avg Time / Q</div>
+                    <div className="text-[11px] sm:text-xs uppercase font-bold dark:text-slate-400 text-slate-500">Avg Time / Q</div>
                     <div className="text-xl sm:text-2xl font-black dark:text-white text-slate-900 my-1">
                       {avgTimePerQuestion !== null ? `${avgTimePerQuestion}s` : '—'}
                     </div>
@@ -2791,7 +2791,7 @@ export default function QuizResult() {
               <Headphones size={20} className={walkmanPlaying ? 'text-indigo-400' : ''} />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">
                 {appLanguage === 'hi' ? 'ऑडियो वॉकमेन' : 'Mistakes Walkman'} ({walkmanIndex + 1}/{mistakeSolutions.length})
               </span>
               <strong className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 truncate block">

@@ -554,6 +554,7 @@ export default function LiveQuiz() {
   const questionStripRef = useRef(null);
   const activeSlideAnimRef = useRef(null);
   const slideSessionRef = useRef(0);
+  const pendingSlideEnterRef = useRef(null);
   const [expiredAttemptInfo, setExpiredAttemptInfo] = useState(null);
   const lastViolationAt = useRef(0);
   const violationCountRef = useRef(0);
@@ -2576,49 +2577,70 @@ export default function LiveQuiz() {
 
     const dir = direction || (clamped > currentIndex ? 'left' : 'right');
     const startX = typeof dragOffset === 'number' && Number.isFinite(dragOffset) ? dragOffset : 0;
-    const startOpacity = startX === 0 ? 1 : Math.max(0.7, 1 - Math.abs(startX) / 420);
-    const exitX = dir === 'left' ? -56 : 56;
+    const startOpacity = startX === 0 ? 1 : Math.max(0.76, 1 - Math.abs(startX) / 520);
+    const slideDistance = Math.min(180, Math.max(96, Math.round((el.offsetWidth || 320) * 0.36)));
+    const exitX = dir === 'left' ? -slideDistance : slideDistance;
 
+    // Clear inline drag transforms only right as Web Animation takes over from exact startX
     el.style.transition = 'none';
-    el.style.transform = '';
-    el.style.opacity = '';
-
     const exitAnim = el.animate(
       [
         { transform: `translate3d(${startX}px, 0, 0)`, opacity: startOpacity },
         { transform: `translate3d(${exitX}px, 0, 0)`, opacity: 0 }
       ],
-      { duration: 95, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+      { duration: startX !== 0 ? 120 : 140, easing: 'cubic-bezier(0.32, 0, 0.67, 0)', fill: 'forwards' }
     );
+    el.style.transform = '';
+    el.style.opacity = '';
     activeSlideAnimRef.current = exitAnim;
 
     exitAnim.onfinish = () => {
       if (slideSessionRef.current !== session) return;
-      exitAnim.cancel();
+      // Do NOT cancel exitAnim here — keep opacity: 0 until useLayoutEffect paints the NEW question (zero 1-frame flash!)
+      pendingSlideEnterRef.current = { dir, session, distance: slideDistance };
       goTo(clamped);
-      requestAnimationFrame(() => {
-        if (slideSessionRef.current !== session || !slideStageRef.current) return;
-        const enterX = dir === 'left' ? 44 : -44;
-        const enterAnim = slideStageRef.current.animate(
-          [
-            { transform: `translate3d(${enterX}px, 0, 0)`, opacity: 0 },
-            { transform: 'translate3d(0, 0, 0)', opacity: 1 }
-          ],
-          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        activeSlideAnimRef.current = enterAnim;
-        enterAnim.onfinish = () => {
-          if (activeSlideAnimRef.current === enterAnim) activeSlideAnimRef.current = null;
-        };
-      });
     };
   }, [currentIndex, questions?.length, goTo]);
+
+  useLayoutEffect(() => {
+    const pending = pendingSlideEnterRef.current;
+    if (!pending) return;
+    pendingSlideEnterRef.current = null;
+    if (slideSessionRef.current !== pending.session) return;
+    const el = slideStageRef.current;
+    if (activeSlideAnimRef.current) {
+      activeSlideAnimRef.current.cancel();
+      activeSlideAnimRef.current = null;
+    }
+    if (!el || typeof el.animate !== 'function') return;
+    const enterX = pending.dir === 'left' ? pending.distance : -pending.distance;
+    el.style.transition = 'none';
+    el.style.transform = '';
+    el.style.opacity = '';
+    const enterAnim = el.animate(
+      [
+        { transform: `translate3d(${enterX}px, 0, 0)`, opacity: 0.08 },
+        { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    activeSlideAnimRef.current = enterAnim;
+    enterAnim.onfinish = () => {
+      if (activeSlideAnimRef.current === enterAnim) activeSlideAnimRef.current = null;
+    };
+    enterAnim.oncancel = () => {
+      if (activeSlideAnimRef.current === enterAnim) activeSlideAnimRef.current = null;
+    };
+  }, [currentIndex]);
 
   const { swipeHandlers: questionSwipeHandlers } = useSwipeGesture({
     targetRef: slideStageRef,
     enablePointer: false,
     autoAnimateOnSwipe: false,
-    ignoreButtons: true,
+    ignoreButtons: false,
+    ignoreSelector: '.cbt-bottom-bar, .quiz-question-actions button, .review-toggle, .clear-response, [data-no-swipe="true"]',
+    maxDrag: 180,
+    minDistance: 42,
     canSwipeLeft: currentIndex < (questions?.length || 1) - 1,
     canSwipeRight: currentIndex > 0,
     onSwipeLeft: (dx) => animateToQuestion(currentIndex + 1, 'left', dx),
@@ -3222,7 +3244,7 @@ export default function LiveQuiz() {
                 }`}
               >
                 <span>{subj}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${activeSubj ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
+                <span className={`text-[11px] px-1.5 py-0.2 rounded-full ${activeSubj ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
                   {secCounts.answered}/{secCounts.total}
                 </span>
               </button>
@@ -3234,7 +3256,11 @@ export default function LiveQuiz() {
       {/* Note: The inline raw markdown instructions block above Question 1 has been permanently removed */}
 
       {timeExpired && (
-        <div className="feedback error-feedback quiz-feedback">Time is up. Your responses are being submitted.</div>
+        <div className="feedback error-feedback quiz-feedback">
+          {language === 'hi'
+            ? 'समय समाप्त हो गया है। आपके उत्तर सबमिट किए जा रहे हैं।'
+            : 'Time is up. Your responses are being submitted.'}
+        </div>
       )}
       {error && (
         <div className="feedback error-feedback quiz-feedback">
@@ -3376,7 +3402,7 @@ export default function LiveQuiz() {
                   <button
                     key={optionUuid || key}
                     type="button"
-                    className={`quiz-option py-3.5 px-4 min-h-[56px] transition-colors rounded-2xl touch-manipulation select-none ${
+                    className={`quiz-option py-3.5 px-4 min-h-[56px] transition-colors rounded-2xl touch-pan-y select-none ${
                       selected
                         ? 'selected border-2 border-indigo-500 shadow-md'
                         : 'border hover:border-indigo-500/40'

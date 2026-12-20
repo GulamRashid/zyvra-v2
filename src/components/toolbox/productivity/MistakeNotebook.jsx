@@ -331,7 +331,7 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
                         {item.topic || t('tbMistakeTopic')}
                       </strong>
                       {(item.entryType === 'review' || item.isCorrect === true) && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
                           {isHindi ? 'समीक्षा हेतु सहेजा गया' : 'Saved for Review'}
                         </span>
                       )}
@@ -340,7 +340,7 @@ export default function MistakeNotebook({ isPremium = false, onUnlock = null }) 
                       <button
                         type="button"
                         onClick={() => navigate(targetUrl)}
-                        className="text-[10px] text-indigo-600 dark:text-indigo-400 hover:underline font-bold block truncate text-left mt-0.5"
+                        className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-bold block truncate text-left mt-0.5"
                         title={isHindi ? 'संबंधित टेस्ट/अध्याय खोलें' : 'Open source chapter/test'}
                       >
                         📝 {item.testTitle} ↗

@@ -206,19 +206,19 @@ export default function SupportChatWidget() {
       className="fixed inset-0 sm:inset-auto sm:bottom-6 sm:right-6 z-50 w-full sm:w-[420px] h-full sm:h-[620px] sm:max-h-[85vh] sm:rounded-3xl dark:bg-[#0F172A] bg-white border dark:border-slate-800 border-slate-200 shadow-2xl flex flex-col overflow-hidden overscroll-contain animate-in fade-in slide-in-from-bottom-5 duration-200"
     >
       {/* Header */}
-      <div className="p-3.5 sm:p-4 bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between shadow-sm shrink-0">
+      <div className="p-3.5 sm:p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white flex items-center justify-between shadow-sm shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-600/20 border border-indigo-400/30 flex items-center justify-center text-white">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/15 dark:bg-indigo-600/20 border border-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-white">
               <Bot size={20} />
             </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-900" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white dark:border-slate-900" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs sm:text-sm font-bold tracking-tight flex items-center gap-1.5 leading-none truncate">
               <span>{isHindi ? 'ज़ीव्रा AI सहायक व सपोर्ट' : 'Zyvra AI Assistant & Support'}</span>
             </h3>
-            <span className="text-[11px] text-slate-300 font-medium block mt-1 truncate">
+            <span className="text-[11px] text-slate-500 dark:text-slate-300 font-medium block mt-1 truncate">
               {isHindi ? '24×7 तुरंत AI + आधिकारिक एडमिन' : '24×7 Instant AI + Admin Support'}
             </span>
           </div>
@@ -226,14 +226,14 @@ export default function SupportChatWidget() {
 
         <div className="flex items-center gap-1 shrink-0">
           {/* English / Hindi Medium Switcher */}
-          <div className="flex items-center bg-slate-800 p-0.5 rounded-xl border border-slate-700 text-[11px] font-bold">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setChatLang('en')}
               className={`min-h-[44px] min-w-[44px] px-3 rounded-lg transition-colors ${
                 !isHindi
-                  ? 'bg-white text-slate-950 font-bold shadow-xs'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-indigo-600 dark:bg-white text-white dark:text-slate-950 font-bold shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="English Medium"
             >
@@ -245,7 +245,7 @@ export default function SupportChatWidget() {
               className={`min-h-[44px] min-w-[44px] px-3 rounded-lg transition-colors ${
                 isHindi
                   ? 'bg-amber-400 text-slate-950 font-bold shadow-xs'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
               title="हिन्दी माध्यम"
             >
@@ -256,7 +256,7 @@ export default function SupportChatWidget() {
           <button
             type="button"
             onClick={() => loadMessages(false)}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
             title={isHindi ? 'रिफ्रेश करें' : 'Refresh chat'}
             aria-label={isHindi ? 'रिफ्रेश करें' : 'Refresh chat'}
           >
@@ -265,7 +265,7 @@ export default function SupportChatWidget() {
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
             title={isHindi ? 'बंद करें' : 'Close chat'}
             aria-label={isHindi ? 'बंद करें' : 'Close chat'}
           >
@@ -282,7 +282,7 @@ export default function SupportChatWidget() {
         </div>
         <a
           href={`mailto:${SUPPORT_EMAIL}`}
-          className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 font-bold hover:bg-indigo-600/20 transition-colors shrink-0"
+          className="text-[11px] px-2 py-0.5 rounded-md bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 font-bold hover:bg-indigo-600/20 transition-colors shrink-0"
         >
           {isHindi ? 'ईमेल भेजें' : 'Send Mail'}
         </a>
@@ -290,7 +290,7 @@ export default function SupportChatWidget() {
 
       {/* Quick Prompts Bar (Always Available for 1-Tap Answers) */}
       <div className="px-3 py-2 border-b dark:border-slate-800/60 border-slate-200/60 dark:bg-slate-950/40 bg-slate-50/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-        <span className="text-[10px] uppercase font-black tracking-wider text-indigo-500 shrink-0 flex items-center gap-1">
+        <span className="text-[11px] uppercase font-black tracking-wider text-indigo-500 shrink-0 flex items-center gap-1">
           <Sparkles size={11} /> {isHindi ? 'त्वरित विषय:' : 'Quick Topics:'}
         </span>
         {quickPrompts.map((prompt, idx) => (
@@ -299,7 +299,7 @@ export default function SupportChatWidget() {
             type="button"
             onClick={() => handleSendMessage(prompt.text)}
             disabled={sending}
-            className="text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500 hover:text-indigo-500 transition-colors active:scale-95 shadow-xs"
+            className="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:border-indigo-500 hover:text-indigo-500 transition-colors active:scale-95 shadow-xs"
           >
             {prompt.label}
           </button>
@@ -310,7 +310,7 @@ export default function SupportChatWidget() {
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 dark:bg-[#0B1120] bg-slate-50/70">
         {/* Welcome Greeting from Zyvra */}
         <div className="p-3.5 rounded-2xl dark:bg-slate-900 bg-white border dark:border-slate-800 border-slate-200/80 shadow-xs space-y-1.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-indigo-500">
+          <div className="flex items-center gap-1.5 text-[11px] font-black uppercase text-indigo-500">
             <Bot size={13} />
             <span>{isHindi ? 'ज़ीव्रा 24×7 AI हेल्प डेस्क' : 'Zyvra 24×7 AI Support Desk'}</span>
           </div>
@@ -346,12 +346,12 @@ export default function SupportChatWidget() {
                 {!isUser && (
                   <div className="flex items-center gap-1.5 mb-1">
                     {isBot ? (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-1">
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-1">
                         <Bot size={10} />
                         {isHindi ? 'ज़ीव्रा AI सहायक' : 'Zyvra AI Assistant'}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                         <UserCheck size={10} />
                         {isHindi ? 'ज़ीव्रा आधिकारिक एडमिन' : 'Zyvra Official Admin'}
                       </span>
@@ -360,7 +360,7 @@ export default function SupportChatWidget() {
                 )}
                 <p className="whitespace-pre-wrap break-words">{msg.message}</p>
               </div>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 px-1 tabular-nums">{timeStr}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 px-1 tabular-nums">{timeStr}</span>
             </div>
           );
         })}

@@ -171,7 +171,7 @@ export default function SquaresCubes() {
                             setInput(String(num));
                             setActiveTab('calc');
                           }}
-                          className="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-amber-500 hover:text-white transition-colors"
+                          className="px-2 py-0.5 rounded text-[11px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-amber-500 hover:text-white transition-colors"
                         >
                           Check
                         </button>
@@ -230,7 +230,7 @@ export default function SquaresCubes() {
                 </div>
               </div>
               <div className="text-right sm:border-l border-slate-200 dark:border-slate-700 sm:pl-4">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">{vedic5Num}² Result</span>
+                <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 block">{vedic5Num}² Result</span>
                 <span className="text-xl font-mono font-black text-amber-600 dark:text-amber-400">{vedicResult}</span>
               </div>
             </div>
