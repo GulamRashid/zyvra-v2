@@ -73,8 +73,12 @@ export function getRecommendedPractice({ attempts = [], tests = [], chapters = [
     .sort((left, right) => (left[1].accuracy / left[1].total) - (right[1].accuracy / right[1].total))
     .map(([chapterId]) => chapterId);
 
+  const firstPlayable = availableTests.find((test) => test.is_free) || availableTests[0];
+
   for (const chapterId of weakestChapterIds) {
-    const nextTest = availableTests.find((test) => test.chapter_id === chapterId && !attemptedTestIds.has(test.id));
+    const nextTest =
+      availableTests.find((test) => test.chapter_id === chapterId && !attemptedTestIds.has(test.id) && test.is_free)
+      || availableTests.find((test) => test.chapter_id === chapterId && !attemptedTestIds.has(test.id));
     if (nextTest) return recommendationFor(nextTest, chapterById.get(chapterId), 'practice');
   }
 
@@ -84,9 +88,11 @@ export function getRecommendedPractice({ attempts = [], tests = [], chapters = [
   });
   const recentTest = recentAttempt ? testById.get(recentAttempt.test_id) : null;
   if (recentTest) {
-    const nextTest = availableTests.find((test) => test.chapter_id === recentTest.chapter_id && !attemptedTestIds.has(test.id));
+    const nextTest =
+      availableTests.find((test) => test.chapter_id === recentTest.chapter_id && !attemptedTestIds.has(test.id) && test.is_free)
+      || availableTests.find((test) => test.chapter_id === recentTest.chapter_id && !attemptedTestIds.has(test.id));
     if (nextTest) return recommendationFor(nextTest, chapterById.get(recentTest.chapter_id), 'recent');
   }
 
-  return recommendationFor(availableTests[0], chapterById.get(availableTests[0].chapter_id), 'first');
+  return recommendationFor(firstPlayable, chapterById.get(firstPlayable.chapter_id), 'first');
 }

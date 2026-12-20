@@ -187,9 +187,9 @@ export default function HeroCarousel() {
           />
         </div>
       ) : (
-        /* Fallback Clean Geometric Tech Gradient */
-        <div className="absolute inset-0 dark:bg-gradient-to-br dark:from-[#1E293B] dark:via-[#0F172A] dark:to-[#0B1120] bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 pointer-events-none">
-          <div className="absolute inset-0 opacity-10">
+        /* Fallback Clean Geometric Tech Gradient (Light-mode friendly, Dark obsidian in dark mode) */
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-white to-sky-50 dark:from-[#1E293B] dark:via-[#0F172A] dark:to-[#0B1120] pointer-events-none">
+          <div className="absolute inset-0 opacity-[0.06] dark:opacity-10 text-indigo-900 dark:text-white">
             <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <pattern id="banner-tech-grid" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -199,32 +199,42 @@ export default function HeroCarousel() {
               <rect width="100%" height="100%" fill="url(#banner-tech-grid)" />
             </svg>
           </div>
-          <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-indigo-500/15 dark:bg-indigo-500/20 blur-3xl" />
         </div>
       )}
 
       {/* 2. MODE A: BACKGROUND + TEXT + BUTTON OVERLAY */}
       {showTextOverlay ? (
         <>
-          {/* Dark gradient scrim over the background image/card for high contrast readability */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: `linear-gradient(90deg, rgba(2,6,23,${Math.max(0.2, Math.min(0.95, Number(activeBanner.overlay_opacity ?? 75) / 100))}) 0%, rgba(2,6,23,${Math.max(0.1, Math.min(0.85, (Number(activeBanner.overlay_opacity ?? 75) / 100) * 0.7))}) 55%, rgba(2,6,23,0.18) 100%)`
-            }}
-          />
+          {/* Dark gradient scrim only when overlaid on top of a custom photo */}
+          {hasCustomImage && (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: `linear-gradient(90deg, rgba(2,6,23,${Math.max(0.2, Math.min(0.95, Number(activeBanner.overlay_opacity ?? 75) / 100))}) 0%, rgba(2,6,23,${Math.max(0.1, Math.min(0.85, (Number(activeBanner.overlay_opacity ?? 75) / 100) * 0.7))}) 55%, rgba(2,6,23,0.18) 100%)`
+              }}
+            />
+          )}
 
           {/* Text and Action Content (No right icon box!) */}
-          <div className="relative z-10 w-full h-full p-4 pb-8 sm:p-6 sm:pb-9 md:p-8 flex flex-col justify-between max-w-xl md:max-w-2xl">
+          <div className="relative z-10 w-full h-full p-4 pb-6 sm:p-6 md:p-8 flex flex-col justify-between max-w-xl md:max-w-2xl">
             <div className="space-y-1 sm:space-y-2">
               {activeBanner.badge_text && (
-                <span className="inline-flex items-center text-[11px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-xs">
+                <span className={`inline-flex items-center text-[11px] sm:text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-xs ${
+                  hasCustomImage
+                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/40'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30 dark:border-amber-400/40'
+                }`}>
                   {activeBanner.badge_text}
                 </span>
               )}
 
               <h2
-                className="text-base sm:text-xl md:text-2xl font-black !text-white tracking-tight leading-snug line-clamp-2 drop-shadow-md"
+                className={`text-base sm:text-xl md:text-2xl font-black tracking-tight leading-snug line-clamp-2 ${
+                  hasCustomImage
+                    ? '!text-white drop-shadow-md'
+                    : 'text-slate-900 dark:text-white'
+                }`}
                 style={activeBanner.text_color ? { color: activeBanner.text_color } : undefined}
               >
                 {activeBanner.title}
@@ -232,7 +242,11 @@ export default function HeroCarousel() {
 
               {activeBanner.subtitle && (
                 <p
-                  className="text-xs sm:text-sm !text-slate-100 line-clamp-2 font-medium max-w-lg drop-shadow-sm"
+                  className={`text-xs sm:text-sm line-clamp-2 font-medium max-w-lg ${
+                    hasCustomImage
+                      ? '!text-slate-100 drop-shadow-sm'
+                      : 'text-slate-600 dark:text-slate-200'
+                  }`}
                   style={activeBanner.text_color ? { color: activeBanner.text_color, opacity: 0.92 } : undefined}
                 >
                   {activeBanner.subtitle}

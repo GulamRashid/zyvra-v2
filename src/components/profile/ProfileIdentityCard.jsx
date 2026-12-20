@@ -86,7 +86,7 @@ export default function ProfileIdentityCard({
               </div>
 
               {/* Masked Mobile or Add Mobile Trigger */}
-              <div className="pt-0.5">
+              <div>
                 {profile?.mobile ? (
                   <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                     <Phone size={12} className="shrink-0" />
@@ -96,9 +96,9 @@ export default function ProfileIdentityCard({
                   <button
                     type="button"
                     onClick={onOpenEditProfile}
-                    className="inline-flex items-center gap-1 min-h-[44px] px-1 -ml-1 text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold"
+                    className="inline-flex items-center justify-start gap-1.5 min-h-[44px] pr-2 text-left text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-bold"
                   >
-                    <Phone size={11} />
+                    <Phone size={11} className="shrink-0" />
                     <span>{isHindi ? '+ व्हाट्सऐप / मोबाइल जोड़ें' : '+ Add WhatsApp / Mobile'}</span>
                   </button>
                 )}
@@ -119,46 +119,49 @@ export default function ProfileIdentityCard({
           </div>
         </div>
 
-        {/* Target Exam Banner (Zero dead whitespace) */}
-        <div className="mt-4 pt-3 border-t dark:border-slate-800 border-slate-200/80 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-            <span className="w-5 h-5 rounded-md bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-xs shrink-0">
-              🎯
-            </span>
-            <span className="text-xs font-bold dark:text-slate-300 text-slate-600 shrink-0">
-              {isHindi ? 'लक्ष्य परीक्षा:' : 'Target Exam:'}
-            </span>
-            {targetExamsList.length > 0 ? (
-              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                {targetExamsList.slice(0, 3).map((exam) => (
-                  <span
-                    key={exam}
-                    className="px-2 py-0.5 rounded-lg text-[11px] font-bold dark:bg-indigo-950/60 bg-indigo-50 border dark:border-indigo-800/60 border-indigo-200 text-indigo-700 dark:text-indigo-300 truncate max-w-[140px]"
-                  >
-                    {exam}
-                  </span>
-                ))}
-                {targetExamsList.length > 3 && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">
-                    +{targetExamsList.length - 3} {isHindi ? 'अन्य' : 'more'}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold italic">
-                {isHindi ? 'अभी कोई परीक्षा नहीं चुनी गई' : 'No target exam selected yet'}
+        {/* Target Exam Banner (Clean 2-row layout, zero dead whitespace) */}
+        <div className="mt-4 pt-3 border-t dark:border-slate-800 border-slate-200/80 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-5 h-5 rounded-md bg-indigo-500/10 text-indigo-500 flex items-center justify-center text-xs shrink-0">
+                🎯
               </span>
-            )}
+              <span className="text-xs font-bold dark:text-slate-300 text-slate-600 shrink-0">
+                {isHindi ? 'लक्ष्य परीक्षा:' : 'Target Exam:'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenGoalsModal}
+              className="min-h-[44px] px-2.5 -mr-1 rounded-xl text-xs text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 font-bold flex items-center gap-0.5 shrink-0 active:scale-[0.98] transition-all"
+            >
+              <span>{isHindi ? 'परीक्षा बदलें' : 'Change Exam'}</span>
+              <ChevronRight size={14} />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenGoalsModal}
-            className="min-h-[44px] px-2.5 rounded-xl text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-black flex items-center gap-1 shrink-0 active:scale-[0.98] transition-all"
-          >
-            <span>{isHindi ? 'परीक्षा बदलें' : 'Change Exam'}</span>
-            <ChevronRight size={14} />
-          </button>
+          {targetExamsList.length > 0 ? (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {targetExamsList.slice(0, 3).map((exam) => (
+                <span
+                  key={exam}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold dark:bg-indigo-950/60 bg-indigo-50 border dark:border-indigo-800/60 border-indigo-200 text-indigo-700 dark:text-indigo-300"
+                >
+                  {exam}
+                </span>
+              ))}
+              {targetExamsList.length > 3 && (
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold px-1">
+                  +{targetExamsList.length - 3} {isHindi ? 'अन्य' : 'more'}
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold italic block">
+              {isHindi ? 'अभी कोई परीक्षा नहीं चुनी गई' : 'No target exam selected yet'}
+            </span>
+          )}
         </div>
       </div>
     </div>

@@ -356,6 +356,7 @@ export default function StudentHome() {
     if (freeTest) {
       const chap = chapters.find((c) => c.id === freeTest.chapter_id);
       return {
+        testId: freeTest.id,
         path: `/quiz/${freeTest.id}`,
         title: chap?.title || getCleanTestTitle(freeTest.title, ''),
         subtitle: `${getCleanTestTitle(freeTest.title, chap?.title || '')} · ${Number(freeTest.duration_minutes) || 10} min`,
@@ -400,7 +401,7 @@ export default function StudentHome() {
   }, [publishedExams, chapters]);
 
   const boosterTarget = useMemo(() => {
-    const excludedId = showContinueSection ? recommendation?.test?.id : null;
+    const excludedId = showContinueSection ? recommendation?.test?.id : (starterTarget?.testId || null);
     const attemptedSet = new Set((allAttempts || []).map((a) => a.test_id).filter(Boolean));
     const candidates = scopedTests.filter((t) => t.id && t.id !== excludedId);
     const unattemptedFree = candidates.find((t) => !attemptedSet.has(t.id) && t.is_free);
@@ -421,7 +422,7 @@ export default function StudentHome() {
       title: null,
       meta: null
     };
-  }, [scopedTests, showContinueSection, recommendation?.test?.id, allAttempts, chapters]);
+  }, [scopedTests, showContinueSection, recommendation?.test?.id, starterTarget?.testId, allAttempts, chapters]);
 
   // Unified Smart Search Index (Exams + Folders + Chapters + Tests + Study Tools)
   const searchIndex = useMemo(() => {
@@ -585,8 +586,8 @@ export default function StudentHome() {
         id: 'mock_tests',
         titleEn: 'Mock Tests',
         titleHi: 'मॉक टेस्ट',
-        subtitleEn: scopedTests.length > 0 ? `${scopedTests.length} live & chapter sets` : 'Full mocks & PYQs',
-        subtitleHi: scopedTests.length > 0 ? `${scopedTests.length} लाइव व प्रैक्टिस सेट` : 'फुल मॉक्स व PYQs',
+        subtitleEn: 'Full syllabus & PYQs',
+        subtitleHi: 'फुल सिलेबस व PYQs',
         path: '/tests',
         icon: Trophy,
         accent: 'bg-amber-500/12 border-amber-500/25 text-amber-600 dark:text-amber-400'
@@ -595,8 +596,8 @@ export default function StudentHome() {
         id: 'chapter_tests',
         titleEn: 'Chapter Tests',
         titleHi: 'अध्याय टेस्ट',
-        subtitleEn: shortExam ? `${shortExam} syllabus` : '10-Q chapter mini-tests',
-        subtitleHi: shortExam ? `${shortExam} सिलेबस` : '10-सवालों के मिनी-टेस्ट',
+        subtitleEn: '10-Q topic mini-tests',
+        subtitleHi: '10-सवालों के मिनी-टेस्ट',
         path: examPath,
         icon: Compass,
         accent: 'bg-indigo-500/12 border-indigo-500/25 text-indigo-600 dark:text-indigo-400'
@@ -959,8 +960,8 @@ export default function StudentHome() {
                     <span>
                       {recommendation.kind === 'resume'
                         ? (language === 'hi' ? 'जारी रखें' : 'Resume')
-                        : recommendation.kind === 'weak_topic'
-                          ? (language === 'hi' ? 'सुधारें' : 'Retake')
+                        : (recommendation.kind === 'weak_topic' || recommendation.kind === 'practice')
+                          ? (language === 'hi' ? 'सुधारें' : 'Revise')
                           : (language === 'hi' ? 'शुरू करें' : 'Start')}
                     </span>
                     <ArrowRight size={14} />
@@ -1097,7 +1098,7 @@ export default function StudentHome() {
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">
-                {language === 'hi' ? 'दैनिक त्वरित अभ्यास' : 'Daily Quick Sprint'}
+                {language === 'hi' ? 'रोज़ाना छोटा टेस्ट' : 'Quick Daily Practice'}
               </span>
               <h3 className="text-xs sm:text-sm font-extrabold dark:text-white text-slate-900 truncate">
                 {testsLoading && !boosterTarget.title
@@ -1119,7 +1120,7 @@ export default function StudentHome() {
           <Link
             to={boosterTarget.path}
             state={{ returnTo: '/', isBooster: true }}
-            className="px-3.5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shrink-0 shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1 min-h-[44px]"
+            className="px-3.5 py-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-900 dark:text-amber-200 font-black text-xs shrink-0 transition-colors active:scale-95 flex items-center justify-center gap-1 min-h-[44px]"
           >
             <span>{language === 'hi' ? 'शुरू करें' : 'Practice'}</span>
             <ArrowRight size={13} strokeWidth={2.5} />

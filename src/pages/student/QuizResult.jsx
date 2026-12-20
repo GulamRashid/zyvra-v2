@@ -1163,7 +1163,7 @@ export default function QuizResult() {
   return (
     <div className="min-h-screen dark:bg-[#0B1120] bg-[#F8FAFC] dark:text-slate-100 text-slate-900 transition-colors duration-200 overflow-x-hidden">
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 dark:bg-[#0B1120]/95 bg-white/95 backdrop-blur-md border-b dark:border-slate-800 border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 shadow-xs">
+      <header className="sticky top-0 z-30 dark:bg-[#0B1120]/95 bg-white/95 backdrop-blur-md border-b dark:border-slate-800 border-slate-200 px-3 sm:px-6 pt-[max(0.625rem,env(safe-area-inset-top,0px))] pb-2.5 sm:py-3 shadow-xs">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
@@ -1236,7 +1236,7 @@ export default function QuizResult() {
 
       <div
         ref={resultTabSwipeRef}
-        className="w-full max-w-4xl min-w-0 mx-auto space-y-4 sm:space-y-6 pb-6 overflow-x-hidden"
+        className="w-full max-w-4xl min-w-0 mx-auto px-3 sm:px-6 pt-3 sm:pt-4 space-y-4 sm:space-y-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] overflow-x-hidden"
         {...resultTabSwipeHandlers}
       >
         {/* Multi-Attempt Switcher (Attempt 1 | Attempt 2 | ...) */}
@@ -1435,13 +1435,22 @@ export default function QuizResult() {
                 const circumference = 2 * Math.PI * radius;
                 const strokeDashoffset = circumference - (clampedPct / 100) * circumference;
                 const ringColor = clampedPct >= 75 ? '#10b981' : clampedPct >= 45 ? '#f59e0b' : '#f43f5e';
-                const weakestCount = topicAnalysis.filter((t) => t.accuracy < 60).length;
-                const totalSeconds = Number(result?.time_spent_seconds || 0) || solutions.reduce((sum, s) => sum + getQuestionTimeSpent(s), 0);
-                const timeLabel = totalSeconds >= 60
+                const attemptedCountLocal = stats.correctCount + stats.incorrectCount;
+                const weakestCount = topicAnalysis.filter((t) => ((t.correct || 0) + (t.incorrect || 0) > 0) && t.accuracy < 60).length;
+                const rawSeconds = Number(result?.time_spent_seconds || 0) || solutions.reduce((sum, s) => sum + getQuestionTimeSpent(s), 0);
+                const maxTestSeconds = Math.max(0, Number(result?.duration_minutes || result?.test?.duration_minutes || 0) * 60);
+                const totalSeconds = maxTestSeconds > 0 ? Math.min(rawSeconds, maxTestSeconds) : rawSeconds;
+                const timeLabel = totalSeconds >= 3600
+                  ? `${Math.floor(totalSeconds / 3600)}h ${Math.floor((totalSeconds % 3600) / 60)}m`
+                  : totalSeconds >= 60
                   ? `${Math.floor(totalSeconds / 60)}m ${totalSeconds % 60}s`
                   : totalSeconds > 0 ? `${totalSeconds}s` : null;
 
-                const headline = percentage >= 80
+                const headline = attemptedCountLocal === 0
+                  ? (appLanguage === 'hi'
+                      ? `${totalQuestions || solutions.length} में से 0 प्रयास`
+                      : `0 of ${totalQuestions || solutions.length} Attempted`)
+                  : percentage >= 80
                   ? (appLanguage === 'hi' ? 'शानदार प्रदर्शन!' : 'Excellent Mastery!')
                   : percentage >= 50
                   ? (appLanguage === 'hi' ? 'अच्छा प्रयास — अब 80%+ का लक्ष्य' : 'Solid Effort — Let’s Push Past 80%')
@@ -1479,7 +1488,9 @@ export default function QuizResult() {
                             {headline}
                           </h2>
                           <p className="text-xs sm:text-sm font-semibold dark:text-slate-300 text-slate-700">
-                            {percentage >= 80
+                            {attemptedCountLocal === 0
+                              ? (appLanguage === 'hi' ? 'सभी प्रश्न छोड़ दिए गए। तैयार होने पर दोबारा प्रयास करें।' : 'All questions were skipped. Review solutions or start a fresh attempt.')
+                              : percentage >= 80
                               ? (appLanguage === 'hi' ? 'आपकी तैयारी बहुत मजबूत है। अगली श्रेणी की ओर बढ़ें।' : 'Strong accuracy across sections. Keep the momentum going.')
                               : percentage >= 50
                               ? (appLanguage === 'hi' ? 'गलत प्रश्नों को दोहराकर स्कोर 80%+ तक ले जाएं।' : 'Review your incorrect answers below to lock in these concepts.')
@@ -1570,70 +1581,39 @@ export default function QuizResult() {
               })()}
             </div>
 
-            {/* WhatsApp 1v1 Challenge Action Card */}
-            <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-emerald-950/20 bg-emerald-50/60 border border-emerald-500/25 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors hover:border-emerald-500/40">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
-                  <Swords size={20} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider border border-emerald-500/30">
-                      {appLanguage === 'hi' ? '1v1 मुकाबला' : '1v1 Challenge'}
-                    </span>
-                  </div>
-                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 mt-0.5">
-                    {appLanguage === 'hi' ? 'किसी दोस्त को WhatsApp पर चुनौती दें' : 'Challenge a Study Partner on WhatsApp'}
-                  </h4>
-                  <p className="text-[11px] dark:text-slate-400 text-slate-500 font-medium leading-snug">
-                    {appLanguage === 'hi' ? 'दोस्त ठीक यही टेस्ट देगा और दोनों का स्कोर सीधे आमने-सामने तुलना होगा।' : 'Your friend solves the exact same test to compare scores head-to-head.'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleWhatsAppChallenge}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shrink-0 shadow-sm transition-colors active:scale-95 flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
-              >
-                <Share2 size={15} />
-                <span>{appLanguage === 'hi' ? 'चुनौती भेजें' : 'Send Challenge'}</span>
-              </button>
-            </div>
-
-            {/* Scorecard Grid */}
-            <div className="grid grid-cols-4 gap-1.5 sm:gap-3 dark:bg-[#1E293B]/85 bg-white backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm">
-              <div className="text-center">
+            {/* Scorecard Grid (Prioritized ABOVE 1v1 Challenge so students see score first) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 dark:bg-[#1E293B]/85 bg-white backdrop-blur-md border dark:border-slate-700/60 border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm">
+              <div className="text-center min-w-0">
                 <div className="text-[11px] font-bold dark:text-slate-400 text-slate-500 uppercase">{appLanguage === 'hi' ? 'आपका स्कोर' : 'Your Score'}</div>
-                <div className="text-base sm:text-2xl font-black dark:text-white text-slate-900 mt-0.5">
+                <div className="text-lg sm:text-2xl font-black dark:text-white text-slate-900 mt-0.5 tabular-nums">
                   {formatScore(score)} <span className="text-xs font-semibold dark:text-slate-400 text-slate-500">/ {totalMarks || totalQuestions}</span>
                 </div>
-                <span className="inline-block mt-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="inline-block mt-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                   {percentage}%
                 </span>
               </div>
 
-              <div className="text-center border-l dark:border-slate-700/60 border-slate-200">
-                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-1">
+              <div className="text-center min-w-0 border-l dark:border-slate-700/60 border-slate-200">
+                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-1">
                   <CheckCircle2 size={13} />
                 </div>
-                <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.correctCount}</div>
+                <div className="text-lg sm:text-xl font-black dark:text-white text-slate-900 tabular-nums">{stats.correctCount}</div>
                 <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'सही' : 'Correct'}</div>
               </div>
 
-              <div className="text-center border-l dark:border-slate-700/60 border-slate-200">
-                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto mb-1">
+              <div className="text-center min-w-0 pt-2.5 border-t sm:pt-0 sm:border-t-0 sm:border-l dark:border-slate-700/60 border-slate-200">
+                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto mb-1">
                   <CircleX size={13} />
                 </div>
-                <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.incorrectCount}</div>
+                <div className="text-lg sm:text-xl font-black dark:text-white text-slate-900 tabular-nums">{stats.incorrectCount}</div>
                 <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'गलत' : 'Incorrect'}</div>
               </div>
 
-              <div className="text-center border-l dark:border-slate-700/60 border-slate-200">
-                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-neutral-500/20 text-neutral-400 flex items-center justify-center mx-auto mb-1">
+              <div className="text-center min-w-0 pt-2.5 border-t border-l sm:pt-0 sm:border-t-0 dark:border-slate-700/60 border-slate-200">
+                <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-neutral-500/20 text-neutral-600 dark:text-neutral-400 flex items-center justify-center mx-auto mb-1">
                   <MinusCircle size={13} />
                 </div>
-                <div className="text-base sm:text-xl font-black dark:text-white text-slate-900">{stats.unattemptedCount}</div>
+                <div className="text-lg sm:text-xl font-black dark:text-white text-slate-900 tabular-nums">{stats.unattemptedCount}</div>
                 <div className="text-[11px] font-semibold dark:text-slate-400 text-slate-500">{appLanguage === 'hi' ? 'छोड़े गए' : 'Skipped'}</div>
               </div>
             </div>
@@ -1661,6 +1641,37 @@ export default function QuizResult() {
                     : (appLanguage === 'hi' ? 'गलत उत्तर व खाली दंड' : 'Wrong answers and blank penalties')}
                 </div>
               </div>
+            </div>
+
+            {/* WhatsApp 1v1 Challenge Action Card */}
+            <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-emerald-950/20 bg-emerald-50/60 border border-emerald-500/25 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-colors hover:border-emerald-500/40">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-inner">
+                  <Swords size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider border border-emerald-500/30">
+                      {appLanguage === 'hi' ? '1v1 मुकाबला' : '1v1 Challenge'}
+                    </span>
+                  </div>
+                  <h4 className="text-xs sm:text-sm font-black dark:text-white text-slate-900 mt-0.5">
+                    {appLanguage === 'hi' ? 'किसी दोस्त को WhatsApp पर चुनौती दें' : 'Challenge a Study Partner on WhatsApp'}
+                  </h4>
+                  <p className="text-[11px] dark:text-slate-400 text-slate-600 font-medium leading-snug">
+                    {appLanguage === 'hi' ? 'दोस्त ठीक यही टेस्ट देगा और दोनों का स्कोर सीधे आमने-सामने तुलना होगा।' : 'Your friend solves the exact same test to compare scores head-to-head.'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleWhatsAppChallenge}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm shrink-0 shadow-sm transition-colors active:scale-95 flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              >
+                <Share2 size={15} />
+                <span>{appLanguage === 'hi' ? 'चुनौती भेजें' : 'Send Challenge'}</span>
+              </button>
             </div>
 
             {/* Guesswork Risk Analyzer Card (Tukke ka Sach) */}
@@ -1703,11 +1714,11 @@ export default function QuizResult() {
 
             {/* Silly Mistake X-Ray Diagnostic Card */}
             {sillyMistakeSummary && sillyMistakeSummary.sillyCount > 0 && (
-              <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-indigo-950/20 bg-indigo-50/60 border border-indigo-500/25 shadow-xs flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Lightbulb size={20} className="text-indigo-500 shrink-0" />
+              <div className="p-3.5 sm:p-4 rounded-3xl dark:bg-indigo-950/20 bg-indigo-50/60 border border-indigo-500/25 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <Lightbulb size={20} className="text-indigo-500 shrink-0 mt-0.5 sm:mt-0" />
                   <div className="min-w-0">
-                    <strong className="block text-xs sm:text-sm font-black dark:text-indigo-300 text-indigo-950 truncate">
+                    <strong className="block text-xs sm:text-sm font-black dark:text-indigo-300 text-indigo-950">
                       {appLanguage === 'hi' ? 'सिल्ली मिस्टेक डायग्नोस्टिक (X-Ray)' : 'Silly Mistake Diagnostic'}
                     </strong>
                     <span className="text-[11px] dark:text-slate-300 text-slate-600 block">
@@ -1717,7 +1728,7 @@ export default function QuizResult() {
                     </span>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-black bg-indigo-600 text-white shrink-0 shadow-xs">
+                <span className="self-start sm:self-center px-2.5 py-1 rounded-full text-xs font-black bg-indigo-600 text-white shrink-0 shadow-xs">
                   +{sillyMistakeSummary.sillyCount * 2} {appLanguage === 'hi' ? 'अंक बच सकते हैं' : 'Marks Saveable'}
                 </span>
               </div>
@@ -1750,8 +1761,8 @@ export default function QuizResult() {
                   </button>
                 </div>
 
-                {/* Audio Walkman Toggle Button */}
-                {mistakeSolutions.length > 0 && (
+                {/* Audio Walkman Toggle Button (only when student actually got questions wrong) */}
+                {stats.incorrectCount > 0 && mistakeSolutions.length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1766,11 +1777,11 @@ export default function QuizResult() {
                   </button>
                 )}
 
-                <Filter size={13} className="dark:text-slate-400 text-slate-500" />
+                <Filter size={13} className="dark:text-slate-400 text-slate-500 shrink-0" />
                 <select
                   value={reviewFilter}
                   onChange={(e) => setReviewFilter(e.target.value)}
-                  className="px-3 h-[44px] py-0 leading-[42px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 text-xs font-bold focus:outline-none min-h-[44px]"
+                  className="flex-1 sm:flex-initial px-3 h-[44px] py-0 leading-[42px] rounded-xl dark:bg-slate-800 bg-white border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-800 text-xs font-bold focus:outline-none min-h-[44px]"
                 >
                   <option value="all">{language === 'hi' ? 'सभी' : 'All'} ({solutions.length})</option>
                   <option value="correct">{language === 'hi' ? 'सही' : 'Correct'} ({stats.correctCount})</option>
@@ -1825,17 +1836,17 @@ export default function QuizResult() {
                         </span>
 
                         <span className="space-y-1.5 flex-1 min-w-0 block">
-                          <span className="text-xs sm:text-sm font-semibold dark:text-white text-slate-900 line-clamp-2 leading-relaxed block">
+                          <span className="text-xs sm:text-sm font-semibold dark:text-white text-slate-900 line-clamp-2 overflow-hidden leading-relaxed block">
                             {qText}
                           </span>
-                          <span className="flex items-center gap-1.5 sm:gap-2 text-[11px] font-bold">
+                          <span className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-[11px] font-bold">
                             {hasSelection && (
                               <span className="px-2 py-0.5 rounded-md dark:bg-slate-900 bg-slate-100 border dark:border-slate-700 border-slate-200 dark:text-slate-300 text-slate-700">
                                 {language === 'hi' ? 'आपका' : 'Your'}: {chosenKey}
                               </span>
                             )}
                             {correctKey && (
-                              <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-600 dark:text-emerald-400">
+                              <span className="px-2 py-0.5 rounded-md dark:bg-emerald-500/15 bg-emerald-50 border dark:border-emerald-500/30 border-emerald-200 text-emerald-700 dark:text-emerald-400">
                                 {language === 'hi' ? 'उत्तर' : 'Ans'}: {correctKey} ✓
                               </span>
                             )}
@@ -1861,33 +1872,13 @@ export default function QuizResult() {
                       </span>
                     </button>
 
-                    {/* Doubt-to-Confidence 1-Click AI Guru Bridge for Incorrect & Skipped questions */}
+                    {/* Compact inline AI Guru action + Reason tags for Incorrect & Skipped questions */}
                     {!isCorrect && (
-                      <div className="pt-2 border-t dark:border-slate-800/80 border-slate-100 space-y-2">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openAiForQuestion(item);
-                          }}
-                          className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 transition-colors active:scale-[0.98] group/btn cursor-pointer shadow-2xs"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <Sparkles size={13} className="text-amber-500 shrink-0" />
-                            <span className="truncate">
-                              {appLanguage === 'hi' ? '1-क्लिक में डाउट क्लियर करें → AI Guru से समझें' : 'Clear Doubt in 1-Click with AI Guru'}
-                            </span>
-                          </div>
-                          <span className="text-[11px] font-black text-amber-600 dark:text-amber-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0">
-                            {appLanguage === 'hi' ? 'पूछें →' : 'Ask →'}
-                          </span>
-                        </button>
-
-                        {/* Silly Mistake X-Ray 1-Tap Reason Tags for Incorrect Questions */}
-                        {hasSelection && (
-                          <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                            <span className="text-[11px] font-bold text-slate-400">
-                              {appLanguage === 'hi' ? 'गलती का कारण:' : 'Reason:'}
+                      <div className="pt-1.5 border-t dark:border-slate-800/70 border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                        {hasSelection ? (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                              {language === 'hi' ? 'कारण:' : 'Reason:'}
                             </span>
                             <button
                               type="button"
@@ -1932,7 +1923,23 @@ export default function QuizResult() {
                               {appLanguage === 'hi' ? 'जल्दबाजी' : 'Rushed'}
                             </button>
                           </div>
+                        ) : (
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            {language === 'hi' ? 'समाधान देखने के लिए टैप करें' : 'Tap card for solution'}
+                          </span>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openAiForQuestion(item);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[36px] rounded-xl text-[11px] font-bold bg-amber-500/12 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/30 transition-colors active:scale-[0.98] shrink-0 cursor-pointer ml-auto"
+                        >
+                          <Sparkles size={12} className="text-amber-500 shrink-0" />
+                          <span>{language === 'hi' ? 'AI से पूछें' : 'Ask AI'}</span>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -2246,20 +2253,27 @@ export default function QuizResult() {
                               setReattemptSelections((prev) => ({ ...prev, [currentSolutionIndex]: key }));
                               setRevealedSolutions((prev) => new Set([...prev, currentSolutionIndex]));
                             } : undefined}
-                            className={`w-full text-left p-3 sm:p-3.5 rounded-2xl flex items-center justify-between gap-3 transition-colors min-h-[52px] ${optionClasses}`}
+                            className={`w-full text-left p-3 sm:p-3.5 rounded-2xl flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 transition-colors min-h-[52px] ${optionClasses}`}
                           >
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
                               <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${badgeClasses}`}>
                                 {key}
                               </span>
-                              <div className={`text-xs sm:text-sm font-semibold ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'} flex-1`} lang={language}>
-                                <QuestionFormatter text={displayedOpt} language={language} />
+                              <div className="flex-1 min-w-0 space-y-1">
+                                <div className={`text-xs sm:text-sm font-semibold ${language === 'hi' ? 'leading-[1.75]' : 'leading-relaxed'} break-words`} lang={language}>
+                                  <QuestionFormatter text={displayedOpt} language={language} />
+                                </div>
+                                {isRevealed && isOriginalSelected && (
+                                  <span className="inline-flex sm:hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                    {appLanguage === 'hi' ? 'आपका प्रयास' : 'Your Attempt'}
+                                  </span>
+                                )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0 pt-1 sm:pt-0">
                               {isRevealed && isOriginalSelected && (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                                   {appLanguage === 'hi' ? 'आपका प्रयास' : 'Your Attempt'}
                                 </span>
                               )}
@@ -2279,7 +2293,7 @@ export default function QuizResult() {
                   {isRevealed && (
                     <>
                   {/* Correct Answer Confirmation Bar */}
-                  <div className="p-3.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white shadow-sm border dark:border-slate-700/60 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                     <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-400">
                       <CheckCircle2 size={18} />
                       <span>
@@ -2304,10 +2318,10 @@ export default function QuizResult() {
                     <div className="flex items-center gap-2.5 min-w-0">
                       <BookOpen size={18} className="text-indigo-500 shrink-0" />
                       <div className="min-w-0">
-                        <strong className="block text-xs sm:text-sm font-bold dark:text-indigo-200 text-indigo-950 truncate">
+                        <strong className="block text-xs sm:text-sm font-bold dark:text-indigo-200 text-indigo-950">
                           {language === 'hi' ? 'गलती नोटबुक (Mistake Vault)' : 'Mistake Notebook Revision'}
                         </strong>
-                        <span className="text-[11px] dark:text-slate-400 text-slate-600 block truncate">
+                        <span className="text-[11px] dark:text-slate-400 text-slate-600 block sm:truncate">
                           {language === 'hi'
                             ? 'इस सवाल को अंतराल पर दोहराने (Spaced Repetition) के लिए सहेजें'
                             : 'Save this question to revise at smart intervals'}
@@ -2432,19 +2446,19 @@ export default function QuizResult() {
                   )}
 
                   {/* Navigation Controls */}
-                  <div className="p-2.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 shadow-sm grid grid-cols-[auto_1fr_auto] items-center gap-2">
+                  <div className="p-2.5 rounded-2xl dark:bg-[#1E293B]/90 bg-white border dark:border-slate-700/60 border-slate-200 shadow-sm grid grid-cols-[auto_1fr_auto] items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => setCurrentSolutionIndex((prev) => Math.max(0, prev - 1))}
                       disabled={currentSolutionIndex === 0}
-                      className="px-3.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 min-h-[44px] whitespace-nowrap"
+                      className="px-2.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-200 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 min-h-[44px] whitespace-nowrap"
                     >
                       <ChevronLeft size={16} /> <span>{appLanguage === 'hi' ? 'पिछला' : 'Prev'}</span>
                     </button>
 
                     <Link
                       to="/tests"
-                      className="justify-self-center px-3.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800/70 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
+                      className="justify-self-center px-2.5 sm:px-4 py-2 rounded-xl dark:bg-slate-800/70 bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-700 hover:text-black dark:hover:text-white font-bold text-xs flex items-center gap-1.5 min-h-[44px] whitespace-nowrap"
                     >
                       <Target size={14} /> <span>{appLanguage === 'hi' ? 'टेस्ट हब' : 'Tests'}</span>
                     </Link>
@@ -2453,7 +2467,7 @@ export default function QuizResult() {
                       type="button"
                       onClick={() => setCurrentSolutionIndex((prev) => Math.min(solutions.length - 1, prev + 1))}
                       disabled={currentSolutionIndex === solutions.length - 1}
-                      className="px-4 sm:px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1 min-h-[44px] whitespace-nowrap"
+                      className="px-3 sm:px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1 min-h-[44px] whitespace-nowrap"
                     >
                       <span>{appLanguage === 'hi' ? 'अगला' : 'Next'}</span> <ChevronRight size={16} />
                     </button>
@@ -2529,7 +2543,7 @@ export default function QuizResult() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] dark:text-slate-400 text-slate-600 font-medium">
+                  <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-1 text-[11px] dark:text-slate-400 text-slate-600 font-medium">
                     <span>{item.correct} of {item.total} Solved Correctly</span>
                     <span>{item.incorrect} Incorrect • {item.unattempted} Skipped</span>
                   </div>
@@ -2575,7 +2589,7 @@ export default function QuizResult() {
                           style={{ width: `${diff.accuracy}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[11px] dark:text-slate-400 text-slate-600 font-medium">
+                      <div className="flex items-center justify-between flex-wrap gap-x-2 gap-y-0.5 text-[11px] dark:text-slate-400 text-slate-600 font-medium">
                         <span>{diff.correct}/{diff.total} Correct</span>
                         <span>{diff.timeSpent > 0 ? `${diff.avgTime}s avg` : `${diff.incorrect} Wrong`}</span>
                       </div>
@@ -2784,7 +2798,7 @@ export default function QuizResult() {
       {walkmanOpen && mistakeSolutions.length > 0 && (
         <aside
           aria-label="Audio Walkman"
-          className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-50 p-3 sm:p-4 rounded-3xl dark:bg-slate-900/95 bg-white/95 backdrop-blur-md border dark:border-indigo-500/40 border-indigo-200 shadow-2xl flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300"
+          className="fixed bottom-4 left-3 right-3 sm:left-4 sm:right-4 max-w-md mx-auto z-50 p-3 sm:p-4 rounded-3xl dark:bg-slate-900/95 bg-white/95 backdrop-blur-md border dark:border-indigo-500/40 border-indigo-200 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 animate-in slide-in-from-bottom duration-300"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -2800,7 +2814,7 @@ export default function QuizResult() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center justify-center sm:justify-end gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {

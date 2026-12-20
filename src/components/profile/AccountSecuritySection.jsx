@@ -33,9 +33,6 @@ export default function AccountSecuritySection({
         <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
           <span>{isHindi ? 'खाता और सुरक्षा' : 'Account & Security'}</span>
         </h3>
-        <span className="text-[11px] text-slate-400 font-semibold">
-          {isHindi ? 'सुरक्षा व सहायता' : 'Security & Help'}
-        </span>
       </div>
 
       <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
@@ -287,7 +284,7 @@ export default function AccountSecuritySection({
               </div>
               <span
                 lang={isHindi ? 'hi' : 'en'}
-                className={`text-[11px] dark:text-slate-400 text-slate-500 block truncate ${isHindi ? 'leading-[1.75]' : 'leading-snug'}`}
+                className={`text-[11px] dark:text-slate-400 text-slate-500 block ${isHindi ? 'leading-[1.75]' : 'leading-snug'}`}
               >
                 {isHindi
                   ? 'परीक्षा, टेस्ट अनलॉक, पेमेंट या कॉइन सहायता के लिए तुरंत चैट करें'

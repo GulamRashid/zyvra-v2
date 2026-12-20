@@ -527,13 +527,8 @@ export default function StudentProfile() {
                 <h2 className="text-sm sm:text-base font-black dark:text-white text-slate-900 tracking-tight truncate">
                   {isPro ? (isHindi ? 'ज़ीव्रा पास सक्रिय' : 'Zyvra Pass Active') : (isHindi ? 'ज़ीव्रा पास सदस्यता' : 'Zyvra Pass Membership')}
                 </h2>
-                {isPro && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500 text-white uppercase tracking-wider">
-                    PRO
-                  </span>
-                )}
               </div>
-              <p className="text-[11px] sm:text-xs dark:text-amber-200/90 text-amber-900/90 font-medium truncate mt-0.5">
+              <p className="text-[11px] sm:text-xs dark:text-amber-200/90 text-amber-900/90 font-medium leading-snug mt-0.5">
                 {accessStatus === 'loading'
                   ? (isHindi ? 'पास स्थिति जाँची जा रही है...' : 'Checking your pass status...')
                   : accessStatus === 'error'
@@ -628,7 +623,7 @@ export default function StudentProfile() {
                 setTargets(normalizeTargetExams(profile?.target_exams));
                 setGoalsModalOpen(true);
               }}
-              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-colors text-left"
+              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-amber-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm group active:scale-95 transition-colors"
             >
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-1.5">
                 <Target size={16} />
@@ -663,25 +658,37 @@ export default function StudentProfile() {
               </div>
             </Link>
 
-            {/* 4. Accuracy % */}
-            <Link
-              to="/analytics"
-              className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 hover:border-emerald-400/50 rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm active:scale-95 transition-colors"
-            >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-1.5">
-                <CheckCircle2 size={16} />
-              </div>
-              <div className="text-base sm:text-xl font-black tabular-nums dark:text-emerald-400 text-emerald-600 tracking-tight">
-                {statsLoading ? (
-                  <span className="inline-block h-5 w-10 rounded bg-emerald-500/20 opacity-60" aria-hidden="true" />
-                ) : (
-                  `${accuracyPercent}%`
-                )}
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                {isHindi ? 'सटीकता' : 'Accuracy'}
-              </div>
-            </Link>
+            {/* 4. Accuracy % (Semantic color based on real performance) */}
+            {(() => {
+              const accTone = testsAttemptedCount === 0
+                ? { icon: 'bg-slate-500/10 text-slate-500 dark:text-slate-400', text: 'text-slate-700 dark:text-slate-300', hover: 'hover:border-slate-400/50' }
+                : accuracyPercent >= 75
+                ? { icon: 'bg-emerald-500/15 text-emerald-500', text: 'dark:text-emerald-400 text-emerald-600', hover: 'hover:border-emerald-400/50' }
+                : accuracyPercent >= 50
+                ? { icon: 'bg-amber-500/15 text-amber-500', text: 'dark:text-amber-400 text-amber-600', hover: 'hover:border-amber-400/50' }
+                : { icon: 'bg-rose-500/15 text-rose-500', text: 'dark:text-rose-400 text-rose-600', hover: 'hover:border-rose-400/50' };
+
+              return (
+                <Link
+                  to="/analytics"
+                  className={`dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 ${accTone.hover} rounded-2xl p-2.5 sm:p-3 text-center flex flex-col items-center justify-center shadow-sm active:scale-95 transition-colors`}
+                >
+                  <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl ${accTone.icon} flex items-center justify-center mb-1.5`}>
+                    <CheckCircle2 size={16} />
+                  </div>
+                  <div className={`text-base sm:text-xl font-black tabular-nums ${accTone.text} tracking-tight`}>
+                    {statsLoading ? (
+                      <span className="inline-block h-5 w-10 rounded bg-slate-300 dark:bg-slate-700 opacity-60" aria-hidden="true" />
+                    ) : (
+                      `${accuracyPercent}%`
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold mt-0.5">
+                    {isHindi ? 'सटीकता' : 'Accuracy'}
+                  </div>
+                </Link>
+              );
+            })()}
           </div>
         </section>
 
@@ -730,7 +737,6 @@ export default function StudentProfile() {
             <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
               <span>{isHindi ? 'अध्ययन व अभ्यास' : 'Study & Practice'}</span>
             </h3>
-            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">{isHindi ? 'आपकी अध्ययन सामग्री' : 'Your Study Content'}</span>
           </div>
 
           <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
@@ -747,7 +753,7 @@ export default function StudentProfile() {
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'सहेजे गए प्रश्न व बुकमार्क्स' : 'Saved Questions & Bookmarks'}
                   </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
+                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block leading-snug">
                     {isHindi
                       ? 'रिवीजन के लिए सुरक्षित किए गए महत्वपूर्ण प्रश्न'
                       : 'Important questions saved for quick revision'}
@@ -775,7 +781,7 @@ export default function StudentProfile() {
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'मेरे स्टडी नोट्स व टूलबॉक्स' : 'My Study Notes & Toolbox'}
                   </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
+                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block leading-snug">
                     {isHindi
                       ? 'आपके बनाए हुए शॉर्ट नोट्स, फॉर्मूला और टूल्स'
                       : 'Your short notes, formula sheets & study tools'}
@@ -803,7 +809,7 @@ export default function StudentProfile() {
                   <span className="text-xs sm:text-sm font-bold dark:text-white text-slate-900 block truncate">
                     {isHindi ? 'टेस्ट इतिहास व स्कोर विश्लेषण' : 'Test History & Score Analysis'}
                   </span>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
+                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block leading-snug">
                     {isHindi
                       ? 'सभी टेस्ट्स का परिणाम, एक्यूरेसी और कमजोर विषय'
                       : 'Scores, accuracy & weak topics across tests'}
@@ -826,7 +832,6 @@ export default function StudentProfile() {
             <h3 className="text-xs font-black uppercase tracking-wider dark:text-slate-400 text-slate-500 flex items-center gap-1.5">
               <span>{isHindi ? 'पास, ऑर्डर और इनाम' : 'Pass, Orders & Rewards'}</span>
             </h3>
-            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold">{isHindi ? 'खरीदारी व रिवार्ड्स' : 'Purchases & Rewards'}</span>
           </div>
 
           <div className="dark:bg-[#1E293B] bg-white border dark:border-slate-800 border-slate-200 rounded-2xl divide-y dark:divide-slate-800/80 divide-slate-100 shadow-sm overflow-hidden">
@@ -870,7 +875,7 @@ export default function StudentProfile() {
                       {isHindi ? 'मुफ़्त कॉइन्स' : 'Free Coins'}
                     </span>
                   </div>
-                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block truncate">
+                  <span className="text-[11px] dark:text-slate-400 text-slate-500 block leading-snug">
                     {referralSettingsLoading ? (
                       <span className="inline-block h-3 w-48 rounded bg-slate-200 dark:bg-slate-700 opacity-60 align-middle" aria-hidden="true" />
                     ) : isHindi ? (
